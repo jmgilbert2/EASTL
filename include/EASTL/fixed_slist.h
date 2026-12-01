@@ -379,11 +379,11 @@ namespace eastl
 			base_type::splice_after(position, x, i);
 		else
 		{
-			// Like slist::splice_after(position, x, i), this takes every element after i.
+			// Like slist::splice_after(position, x, i), this takes the element after i.
 			const_iterator next(i);
 			++next;
-			base_type::insert_after(position, eastl::make_move_iterator(iterator(next.mpNode)), eastl::make_move_iterator(x.end()));
-			x.erase_after(i, x.end());
+			base_type::insert_after(position, eastl::move(*iterator(next.mpNode)));
+			x.erase_after(i);
 		}
 	}
 
@@ -395,13 +395,11 @@ namespace eastl
 			base_type::splice_after(position, x, first, last);
 		else if(first != last)
 		{
-			// Like slist::splice_after(position, x, first, last), this takes the elements in (first, last].
+			// Like slist::splice_after(position, x, first, last), this takes the elements in (first, last).
 			const_iterator afterFirst(first);
-			const_iterator afterLast(last);
 			++afterFirst;
-			++afterLast;
-			base_type::insert_after(position, eastl::make_move_iterator(iterator(afterFirst.mpNode)), eastl::make_move_iterator(iterator(afterLast.mpNode)));
-			x.erase_after(first, afterLast);
+			base_type::insert_after(position, eastl::make_move_iterator(iterator(afterFirst.mpNode)), eastl::make_move_iterator(iterator(last.mpNode)));
+			x.erase_after(first, last);
 		}
 	}
 

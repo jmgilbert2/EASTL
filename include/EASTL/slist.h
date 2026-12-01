@@ -338,6 +338,8 @@ namespace eastl
 		// splice splices to before position, like with the list container. However, in order to do so 
 		// it must walk the list from beginning to position, which is an O(n) operation that can thus 
 		// be slow. It's recommended that the splice_after functions be used whenever possible as they are O(1).
+		// splice_after takes the same elements as std::forward_list's: all of x, the element after i, or the
+		// elements in (first, last) (that version walks the range, as std's does).
 		// splice and splice_after relink x's nodes, so the two containers' allocators must compare equal, as in the
 		// C++ Standard (the behavior is undefined otherwise). fixed_slist moves the elements of another fixed_slist instead.
 		void splice(const_iterator position, this_type& x) EA_NOEXCEPT;
@@ -1377,7 +1379,8 @@ namespace eastl
 	{
 		EASTL_ASSERT_MSG(internalAllocator() == x.internalAllocator(), "slist::splice_after -- unequal allocators");
 
-		SListNodeSpliceAfter(position.mpNode, i.mpNode);
+		// Like std::forward_list, this moves the element after i; it does nothing if position is i or the element after i.
+		SListNodeSpliceAfter(position.mpNode, i.mpNode, i.mpNode->mpNext);
 
 		#if EASTL_SLIST_SIZE_CACHE
 			mSize++;
@@ -1393,17 +1396,27 @@ namespace eastl
 	{
 		EASTL_ASSERT_MSG(internalAllocator() == x.internalAllocator(), "slist::splice_after -- unequal allocators");
 
-		if(first != last) // If there is anything to splice...
+		// Like std::forward_list, this moves the elements in (first, last), so it walks them to find the one before last.
+		if((first != last) && (first.mpNode->mpNext != last.mpNode)) // If there is anything to splice...
 		{
+			SListNodeBase* pBeforeLast = first.mpNode->mpNext;
+			size_type      n           = 1;
+
+			while(pBeforeLast->mpNext != last.mpNode)
+			{
+				pBeforeLast = pBeforeLast->mpNext;
+				++n;
+			}
+
 			#if EASTL_SLIST_SIZE_CACHE
-				const size_type n = (size_type)eastl::distance(first, last);
 				mSize += n;
 				x.mSize -= n;
 			#else
 				EA_UNUSED(x);
+				EA_UNUSED(n);
 			#endif
 
-			SListNodeSpliceAfter(position.mpNode, first.mpNode, last.mpNode);
+			SListNodeSpliceAfter(position.mpNode, first.mpNode, pBeforeLast);
 		}
 	}
 

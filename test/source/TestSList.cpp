@@ -953,8 +953,20 @@ int TestSList()
 			slist<int> list1 = {0,1,2,3};
 			slist<int> list2 = {4,5,6,7};	
 
-			list1.splice_after(list1.begin(), eastl::move(list2), list2.begin());
-			VERIFY(list1 == slist<int>({0,5,6,7,1,2,3}));
+			list1.splice_after(list1.begin(), eastl::move(list2), list2.begin()); // Moves the element after list2.begin(), like std::forward_list.
+			VERIFY(list1 == slist<int>({0,5,1,2,3}));
+			VERIFY(list2 == slist<int>({4,6,7}));
+			VERIFY(list1.validate() && list2.validate());
+		}
+		{
+			slist<int> list1 = {0,1,2,3};
+
+			list1.splice_after(list1.begin(), list1, list1.begin());                 // position is i: no effect.
+			list1.splice_after(eastl::next(list1.begin()), list1, list1.begin());    // position is the element after i: no effect.
+			VERIFY(list1 == slist<int>({0,1,2,3}));
+			list1.splice_after(eastl::next(list1.begin(), 2), list1, list1.begin()); // Moves 1 after 2.
+			VERIFY(list1 == slist<int>({0,2,1,3}));
+			VERIFY(list1.validate());
 		}
 		{
 			slist<int> list1 = {0,1,2,3};
@@ -965,8 +977,21 @@ int TestSList()
 			e = list2.previous(e);
 			e = list2.previous(e);
 
-			list1.splice_after(list1.begin(), eastl::move(list2), b, e);
-			VERIFY(list1 == slist<int>({0,5,6,1,2,3}));
+			list1.splice_after(list1.begin(), eastl::move(list2), b, e); // Moves the elements in (b, e), like std::forward_list.
+			VERIFY(list1 == slist<int>({0,5,1,2,3}));
+			VERIFY(list2 == slist<int>({4,6,7}));
+			VERIFY(list1.validate() && list2.validate());
+		}
+		{
+			slist<int> list1 = {0,1,2,3};
+			slist<int> list2 = {4,5,6,7};
+
+			list1.splice_after(list1.begin(), list2, list2.begin(), list2.end()); // Everything after the first element.
+			VERIFY(list1 == slist<int>({0,5,6,7,1,2,3}));
+			VERIFY(list2 == slist<int>({4}));
+			list1.splice_after(list1.begin(), list2, list2.begin(), list2.end()); // (first, last) is empty.
+			VERIFY(list2 == slist<int>({4}));
+			VERIFY(list1.validate() && list2.validate());
 		}
 	}
 
