@@ -513,8 +513,9 @@ public:
 		}
 		else
 		{
-			this_type temp(eastl::move(*this));
-			temp.swap(x);
+			// Unequal allocators: move the elements one by one into storage from the given allocator, and leave x empty.
+			DoInitFromIterator(eastl::make_move_iterator(x.begin()), eastl::make_move_iterator(x.end()));
+			x.clear();
 		}
 	}
 
@@ -754,7 +755,8 @@ public:
 				swallow(::new ((Ts*)ppNewLeaf[Indices] + firstIdx) Ts(eastl::forward<Ts>(args))...);
 				swallow(TupleVecLeaf<Indices, Ts>::mpData = (Ts*)ppNewLeaf[Indices]...);
 
-				EASTLFree(get_allocator(), mpData, internalDataSize());
+				if (mpData)
+					EASTLFree(get_allocator(), mpData, internalDataSize());
 				mpData = allocation.first;
 				mNumCapacity = newCapacity;
 				internalDataSize() = allocation.second;
@@ -800,7 +802,8 @@ public:
 				swallow((eastl::uninitialized_fill((Ts*)ppNewLeaf[Indices] + firstIdx, (Ts*)ppNewLeaf[Indices] + lastIdx, args), 0)...);
 				swallow(TupleVecLeaf<Indices, Ts>::mpData = (Ts*)ppNewLeaf[Indices]...);
 		
-				EASTLFree(get_allocator(), mpData, internalDataSize());
+				if (mpData)
+					EASTLFree(get_allocator(), mpData, internalDataSize());
 				mpData = allocation.first;
 				mNumCapacity = newCapacity;
 				internalDataSize() = allocation.second;
@@ -854,7 +857,8 @@ public:
 						                       (Ts*)ppNewLeaf[Indices] + posIdx), 0)...);
 				swallow(TupleVecLeaf<Indices, Ts>::mpData = (Ts*)ppNewLeaf[Indices]...);
 				
-				EASTLFree(get_allocator(), mpData, internalDataSize());
+				if (mpData)
+					EASTLFree(get_allocator(), mpData, internalDataSize());
 				mpData = allocation.first;
 				mNumCapacity = newCapacity;
 				internalDataSize() = allocation.second;
@@ -909,7 +913,8 @@ public:
 				// Do this after mpData is updated so that we can use new iterators
 				DoUninitializedCopyFromTupleArray(begin() + posIdx, begin() + posIdx + numToInsert, first);
 
-				EASTLFree(get_allocator(), mpData, internalDataSize());
+				if (mpData)
+					EASTLFree(get_allocator(), mpData, internalDataSize());
 				mpData = allocation.first;
 				mNumCapacity = newCapacity;
 				internalDataSize() = allocation.second;
@@ -1139,8 +1144,24 @@ public:
 		return const_reference_tuple(*(TupleVecLeaf<Indices, Ts>::mpData + n)...); 
 	}
 	
-	reference_tuple operator[](size_type n) { return at(n); }
-	const_reference_tuple operator[](size_type n) const { return at(n); }
+	// Like vector's, operator[] only asserts the index; at() is the one that throws out_of_range.
+	reference_tuple operator[](size_type n) EA_NOEXCEPT
+	{
+#if EASTL_ASSERT_ENABLED
+		if (EASTL_UNLIKELY(n >= mNumElements))
+			EASTL_FAIL_MSG("tuple_vector::operator[] -- out of range");
+#endif
+		return reference_tuple(*(TupleVecLeaf<Indices, Ts>::mpData + n)...);
+	}
+
+	const_reference_tuple operator[](size_type n) const EA_NOEXCEPT
+	{
+#if EASTL_ASSERT_ENABLED
+		if (EASTL_UNLIKELY(n >= mNumElements))
+			EASTL_FAIL_MSG("tuple_vector::operator[] -- out of range");
+#endif
+		return const_reference_tuple(*(TupleVecLeaf<Indices, Ts>::mpData + n)...);
+	}
 	
 	reference_tuple front() EA_NOEXCEPT 
 	{
@@ -1407,7 +1428,8 @@ protected:
 		swallow((TupleVecLeaf<Indices, Ts>::DoUninitializedMoveAndDestruct(0, oldNumElements, (Ts*)ppNewLeaf[Indices]), 0)...);
 		swallow(TupleVecLeaf<Indices, Ts>::mpData = (Ts*)ppNewLeaf[Indices]...);
 
-		EASTLFree(get_allocator(), mpData, internalDataSize());
+		if (mpData) // Before the first allocation there is nothing to free (allocators needn't accept null).
+			EASTLFree(get_allocator(), mpData, internalDataSize());
 		mpData = allocation.first;
 		mNumCapacity = requiredCapacity;
 		internalDataSize() = allocation.second;

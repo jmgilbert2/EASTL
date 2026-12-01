@@ -39,6 +39,8 @@ namespace
 	static_assert(noexcept(eastl::declval<TVN&>().erase(eastl::declval<TVN::const_iterator>())), "tuple_vector::erase must be noexcept");
 	static_assert(noexcept(eastl::declval<TVN&>().erase_unsorted(eastl::declval<TVN::const_iterator>())), "tuple_vector::erase_unsorted must be noexcept");
 	static_assert(noexcept(eastl::declval<TVN&>().front()), "tuple_vector::front must be noexcept");
+	static_assert(noexcept(eastl::declval<TVN&>()[0]), "tuple_vector::operator[] must be noexcept (only at() throws)");
+	static_assert(noexcept(eastl::declval<const TVN&>()[0]), "tuple_vector::operator[] const must be noexcept (only at() throws)");
 	static_assert(noexcept(eastl::declval<TVN&>().template get<0>()), "tuple_vector::get<I> must be noexcept");
 	static_assert(noexcept(++eastl::declval<TVN::iterator&>()), "TupleVecIter::operator++ must be noexcept");
 	static_assert(noexcept(*eastl::declval<const TVN::iterator&>()), "TupleVecIter::operator* must be noexcept");
@@ -1672,6 +1674,25 @@ int TestTupleVector()
 		}
 		EATEST_VERIFY(TestObject::IsClear());
 		TestObject::Reset();
+	}
+
+	// Allocator-extended move with unequal allocators: the elements move into storage from the given allocator and x
+	// is left empty (before, they were destroyed and the new container stayed empty).
+	{
+		typedef tuple_vector_alloc<InstanceAllocator, int, TestObject> TupleVecInstance;
+		{
+			TupleVecInstance x(InstanceAllocator((uint8_t)1));
+			x.push_back(1, TestObject(1));
+			x.push_back(2, TestObject(2));
+			const int64_t copyCount = TestObject::sTOCopyCtorCount;
+
+			TupleVecInstance y(eastl::move(x), InstanceAllocator((uint8_t)2));
+			EATEST_VERIFY((y.size() == 2) && (y.get<0>()[0] == 1) && (y.get<0>()[1] == 2) && (y.get<1>()[1].mX == 2));
+			EATEST_VERIFY(y.get_allocator() == InstanceAllocator((uint8_t)2));
+			EATEST_VERIFY(x.empty() && x.validate() && y.validate());
+			EATEST_VERIFY(TestObject::sTOCopyCtorCount == copyCount);
+		}
+		EATEST_VERIFY_MSG(InstanceAllocator::reset_all(), "tuple_vector storage should be freed by the allocator that allocated it.");
 	}
 
 	// Test allocator manipulation
