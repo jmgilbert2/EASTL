@@ -145,7 +145,7 @@ namespace eastl
 		/// Example usage:
 		///    scoped_ptr<int> ptr(new int(3));
 		///    int x = *ptr;
-		typename add_lvalue_reference<T>::type operator*() const
+		typename add_lvalue_reference<T>::type operator*() const EA_NOEXCEPT
 		{
 			// assert(mpValue);
 			return *mpValue;
@@ -157,7 +157,7 @@ namespace eastl
 		///    struct X{ void DoSomething(); }; 
 		///    scoped_ptr<int> ptr(new X);
 		///    ptr->DoSomething();
-		T* operator->() const
+		T* operator->() const EA_NOEXCEPT
 		{
 			// assert(mpValue);
 			return mpValue;
@@ -213,7 +213,7 @@ namespace eastl
 	/// get_pointer
 	/// returns scoped_ptr::get() via the input scoped_ptr. 
 	template <typename T, typename D>
-	inline T* get_pointer(const scoped_ptr<T, D>& scopedPtr)
+	inline T* get_pointer(const scoped_ptr<T, D>& scopedPtr) EA_NOEXCEPT
 	{
 		return scopedPtr.get();
 	}
@@ -224,7 +224,7 @@ namespace eastl
 	/// This non-member version is useful for compatibility of scoped_ptr
 	/// objects with the C++ Standard Library and other libraries.
 	template <typename T, typename D>
-	inline void swap(scoped_ptr<T, D>& scopedPtr1, scoped_ptr<T, D>& scopedPtr2)
+	inline void swap(scoped_ptr<T, D>& scopedPtr1, scoped_ptr<T, D>& scopedPtr2) EA_NOEXCEPT
 	{
 		scopedPtr1.swap(scopedPtr2);
 	}
@@ -234,7 +234,7 @@ namespace eastl
 	/// Returns which scoped_ptr is 'less' than the other. Useful when storing
 	/// sorted containers of scoped_ptr objects.
 	template <typename T, typename D>
-	inline bool operator<(const scoped_ptr<T, D>& scopedPtr1, const scoped_ptr<T, D>& scopedPtr2)
+	inline bool operator<(const scoped_ptr<T, D>& scopedPtr1, const scoped_ptr<T, D>& scopedPtr2) EA_NOEXCEPT
 	{
 		return (scopedPtr1.get() < scopedPtr2.get()); // Alternatively use: std::less<T*>(scopedPtr1.get(), scopedPtr2.get());
 	}

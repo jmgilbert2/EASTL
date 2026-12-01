@@ -38,20 +38,20 @@ namespace eastl
 	class safe_object
 	{
 	public:
-		bool is_unreferenced() const;                 /// Returns true if there are zero references (by a smart_ptr) to this object (mpSafePtrList is NULL).
-		bool has_unique_reference() const;            /// Returns true if there is at most one reference (by a smart_ptr) to us.
+		bool is_unreferenced() const EA_NOEXCEPT;                 /// Returns true if there are zero references (by a smart_ptr) to this object (mpSafePtrList is NULL).
+		bool has_unique_reference() const EA_NOEXCEPT;            /// Returns true if there is at most one reference (by a smart_ptr) to us.
 
 	protected:
-		safe_object();
+		safe_object() EA_NOEXCEPT;
 	   ~safe_object();
 
-		void clear_references();                      /// Forcibly removes any references (by smart_ptrs) to this object. All safe_ptr mpObject values are set to NULL. 
+		void clear_references() EA_NOEXCEPT;                      /// Forcibly removes any references (by smart_ptrs) to this object. All safe_ptr mpObject values are set to NULL. 
 
 	private:
 		friend class safe_ptr_base;
 
-		void add(safe_ptr_base* pBase) const;         /// Link pBase into my list of safe pointers.
-		void remove(safe_ptr_base* pBase) const;      /// Unlink pBase from my list of safe pointers.
+		void add(safe_ptr_base* pBase) const EA_NOEXCEPT;         /// Link pBase into my list of safe pointers.
+		void remove(safe_ptr_base* pBase) const EA_NOEXCEPT;      /// Unlink pBase from my list of safe pointers.
 
 		mutable safe_ptr_base* mpSafePtrList;
 	};
@@ -65,16 +65,16 @@ namespace eastl
 	class safe_ptr_base
 	{
 	public:
-		bool unique() const;                    /// Returns true if there are no other smart pointers pointing to our object except us. True if mpObject is NUll
-		bool empty() const;                     /// Returns true if mpObject is NULL.
-		void reset(const safe_object* pObject); /// Make this point to pObject and enlist.
-		void reset();                           /// Make this point to NULL and delist.
+		bool unique() const EA_NOEXCEPT;                    /// Returns true if there are no other smart pointers pointing to our object except us. True if mpObject is NUll
+		bool empty() const EA_NOEXCEPT;                     /// Returns true if mpObject is NULL.
+		void reset(const safe_object* pObject) EA_NOEXCEPT; /// Make this point to pObject and enlist.
+		void reset() EA_NOEXCEPT;                           /// Make this point to NULL and delist.
 
 	protected:
 		// The following are protected and must be overridden in the safe_ptr<T> subclass.
-		safe_ptr_base();
-		safe_ptr_base(const safe_object* pObject);
-		safe_ptr_base(const safe_ptr_base& safePtrBase);
+		safe_ptr_base() EA_NOEXCEPT;
+		safe_ptr_base(const safe_object* pObject) EA_NOEXCEPT;
+		safe_ptr_base(const safe_ptr_base& safePtrBase) EA_NOEXCEPT;
 	   ~safe_ptr_base();
 
 	protected:
@@ -83,7 +83,7 @@ namespace eastl
 	private:
 		friend class safe_object;
 
-		safe_ptr_base& operator=(const safe_ptr_base& safePtrBase);
+		safe_ptr_base& operator=(const safe_ptr_base& safePtrBase) EA_NOEXCEPT;
 
 		safe_ptr_base* mpNext;
 	};
@@ -137,25 +137,25 @@ namespace eastl
 		typedef safe_ptr<T> this_type;
 
 	public:
-		safe_ptr();                                         /// Default constructor.
-		explicit safe_ptr(T* pObject);                      /// Construct a safeptr from a naked pointer.
-		safe_ptr(const this_type& safePtr);                 /// Copy constructor.
+		safe_ptr() EA_NOEXCEPT;                                         /// Default constructor.
+		explicit safe_ptr(T* pObject) EA_NOEXCEPT;                      /// Construct a safeptr from a naked pointer.
+		safe_ptr(const this_type& safePtr) EA_NOEXCEPT;                 /// Copy constructor.
 		//~safe_ptr() {}                                    /// No need to implement this; the compiler-generated destructor is OK.
 
-		this_type& operator=(const this_type& safePtr);     /// Assignment operator.
-		this_type& operator=(T* const pObject);             /// Assign this to a naked pointer.
+		this_type& operator=(const this_type& safePtr) EA_NOEXCEPT;     /// Assignment operator.
+		this_type& operator=(T* const pObject) EA_NOEXCEPT;             /// Assign this to a naked pointer.
 
-		bool operator==(const this_type& safePtr) const;    /// Returns true if safePtr points to the same object as this.
+		bool operator==(const this_type& safePtr) const EA_NOEXCEPT;    /// Returns true if safePtr points to the same object as this.
 
 	public:
-		T* get() const;                                     /// Get the naked pointer from this safe ptr.
-		operator T*() const;                                /// Implicit safe_ptr<T> -> T* conversion operator.
-		T* operator->() const;                              /// Member operator.
-		T& operator*() const;                               /// Dereference operator.
-		bool operator!() const;                             /// Boolean negation operator.
+		T* get() const EA_NOEXCEPT;                                     /// Get the naked pointer from this safe ptr.
+		operator T*() const EA_NOEXCEPT;                                /// Implicit safe_ptr<T> -> T* conversion operator.
+		T* operator->() const EA_NOEXCEPT;                              /// Member operator.
+		T& operator*() const EA_NOEXCEPT;                               /// Dereference operator.
+		bool operator!() const EA_NOEXCEPT;                             /// Boolean negation operator.
 
 		typedef T* (this_type::*bool_)() const;             /// Allows for a more portable version of testing an instance of this class as a bool.
-		operator bool_() const                              // A bug in the CodeWarrior compiler forces us to implement this inline instead of below.
+		operator bool_() const EA_NOEXCEPT                              // A bug in the CodeWarrior compiler forces us to implement this inline instead of below.
 		{
 			if(mpObject)
 				return &this_type::get;
@@ -179,19 +179,19 @@ namespace eastl
 // safe_object
 ///////////////////////////////////////////////////////////////////////////////
 
-inline eastl::safe_object::safe_object()
+inline eastl::safe_object::safe_object() EA_NOEXCEPT
   :  mpSafePtrList(0)
 {
 }
 
 
-inline bool eastl::safe_object::is_unreferenced() const
+inline bool eastl::safe_object::is_unreferenced() const EA_NOEXCEPT
 {
 	return (mpSafePtrList == NULL);
 }
 
 
-inline void eastl::safe_object::clear_references()
+inline void eastl::safe_object::clear_references() EA_NOEXCEPT
 {
 	while(mpSafePtrList != NULL)
 	{
@@ -217,14 +217,14 @@ inline eastl::safe_object::~safe_object()
 }
 
 
-inline void eastl::safe_object::add(safe_ptr_base* pBase) const
+inline void eastl::safe_object::add(safe_ptr_base* pBase) const EA_NOEXCEPT
 {
 	pBase->mpNext = mpSafePtrList;
 	mpSafePtrList = pBase;
 }
 
 
-inline void eastl::safe_object::remove(safe_ptr_base* pBase) const
+inline void eastl::safe_object::remove(safe_ptr_base* pBase) const EA_NOEXCEPT
 {
 	// We have a singly-linked list (starting with mpSafePtrList) and need to 
 	// remove an element from within it.
@@ -250,7 +250,7 @@ inline void eastl::safe_object::remove(safe_ptr_base* pBase) const
 // safe_ptr_base
 ///////////////////////////////////////////////////////////////////////////////
 
-inline eastl::safe_ptr_base::safe_ptr_base(const safe_ptr_base& safePtrBase)
+inline eastl::safe_ptr_base::safe_ptr_base(const safe_ptr_base& safePtrBase) EA_NOEXCEPT
   : mpObject(safePtrBase.mpObject),
 	mpNext(NULL)    
 {
@@ -261,14 +261,14 @@ inline eastl::safe_ptr_base::safe_ptr_base(const safe_ptr_base& safePtrBase)
 }
 
 
-inline eastl::safe_ptr_base::safe_ptr_base()
+inline eastl::safe_ptr_base::safe_ptr_base() EA_NOEXCEPT
   : mpObject(NULL),
 	mpNext(NULL)
 {
 }
 
 
-inline eastl::safe_ptr_base::safe_ptr_base(const safe_object* pObject)
+inline eastl::safe_ptr_base::safe_ptr_base(const safe_object* pObject) EA_NOEXCEPT
   : mpObject(pObject),
 	mpNext(NULL)
 {
@@ -284,7 +284,7 @@ inline eastl::safe_ptr_base::~safe_ptr_base()
 }
 
 
-inline void eastl::safe_ptr_base::reset()
+inline void eastl::safe_ptr_base::reset() EA_NOEXCEPT
 {
 	if(mpObject)
 	{
@@ -294,13 +294,13 @@ inline void eastl::safe_ptr_base::reset()
 }
 
 
-inline bool eastl::safe_ptr_base::empty() const
+inline bool eastl::safe_ptr_base::empty() const EA_NOEXCEPT
 {
 	return (mpObject == NULL);
 }
 
 
-inline void eastl::safe_ptr_base::reset(const safe_object* pNewObject)
+inline void eastl::safe_ptr_base::reset(const safe_object* pNewObject) EA_NOEXCEPT
 {
 	if(mpObject != pNewObject)
 	{
@@ -315,7 +315,7 @@ inline void eastl::safe_ptr_base::reset(const safe_object* pNewObject)
 }
 
 
-inline bool eastl::safe_ptr_base::unique() const
+inline bool eastl::safe_ptr_base::unique() const EA_NOEXCEPT
 {
 	return (mpNext == NULL) && ((mpObject == NULL) || (mpObject->mpSafePtrList == this));
 }
@@ -330,7 +330,7 @@ inline bool eastl::safe_ptr_base::unique() const
 // This function is defined here below safe_ptr_base because some compilers 
 // (GCC in particular) generate warnings about inline functions (e.g. unique below) 
 // being used before their inline implementations. 
-inline bool eastl::safe_object::has_unique_reference() const
+inline bool eastl::safe_object::has_unique_reference() const EA_NOEXCEPT
 {
 	return mpSafePtrList ? mpSafePtrList->unique() : false;
 }
@@ -341,28 +341,28 @@ inline bool eastl::safe_object::has_unique_reference() const
 ///////////////////////////////////////////////////////////////////////////////
 
 template<class T>
-inline eastl::safe_ptr<T>::safe_ptr() 
+inline eastl::safe_ptr<T>::safe_ptr() EA_NOEXCEPT 
   : safe_ptr_base()
 {
 }
 
 
 template<class T>
-inline eastl::safe_ptr<T>::safe_ptr(T* pObject)
+inline eastl::safe_ptr<T>::safe_ptr(T* pObject) EA_NOEXCEPT
   : safe_ptr_base(pObject)
 {
 }
 
 
 template<class T>
-inline eastl::safe_ptr<T>::safe_ptr(const this_type& safePtr)
+inline eastl::safe_ptr<T>::safe_ptr(const this_type& safePtr) EA_NOEXCEPT
   : safe_ptr_base(safePtr)
 {
 }
 
 
 template<class T>
-inline typename eastl::safe_ptr<T>::this_type& eastl::safe_ptr<T>::operator=(const this_type& safePtr)
+inline typename eastl::safe_ptr<T>::this_type& eastl::safe_ptr<T>::operator=(const this_type& safePtr) EA_NOEXCEPT
 {
 	if(this != &safePtr)
 		reset(safePtr.mpObject);
@@ -371,7 +371,7 @@ inline typename eastl::safe_ptr<T>::this_type& eastl::safe_ptr<T>::operator=(con
 
 
 template<class T>
-inline typename eastl::safe_ptr<T>::this_type& eastl::safe_ptr<T>::operator=(T* const pObject)
+inline typename eastl::safe_ptr<T>::this_type& eastl::safe_ptr<T>::operator=(T* const pObject) EA_NOEXCEPT
 {
 	reset(pObject);
 	return *this;
@@ -379,42 +379,42 @@ inline typename eastl::safe_ptr<T>::this_type& eastl::safe_ptr<T>::operator=(T* 
 
 
 template<class T>
-inline bool eastl::safe_ptr<T>::operator==(const this_type& rhs) const
+inline bool eastl::safe_ptr<T>::operator==(const this_type& rhs) const EA_NOEXCEPT
 {
 	return (mpObject == rhs.mpObject);
 }
 
 
 template<class T>
-inline T* eastl::safe_ptr<T>::get() const
+inline T* eastl::safe_ptr<T>::get() const EA_NOEXCEPT
 {
 	return static_cast<T*>(const_cast<safe_object*>(mpObject));
 }
 
 
 template<class T>
-inline eastl::safe_ptr<T>::operator T*() const
+inline eastl::safe_ptr<T>::operator T*() const EA_NOEXCEPT
 {
 	return static_cast<T*>(const_cast<safe_object*>(mpObject));
 }
 
 
 template<class T>
-inline T* eastl::safe_ptr<T>::operator->() const
+inline T* eastl::safe_ptr<T>::operator->() const EA_NOEXCEPT
 {
 	return static_cast<T*>(const_cast<safe_object*>(mpObject));
 }
 
 
 template<class T>
-inline T& eastl::safe_ptr<T>::operator*() const
+inline T& eastl::safe_ptr<T>::operator*() const EA_NOEXCEPT
 {
 	return *static_cast<T*>(const_cast<safe_object*>(mpObject));
 }
 
 
 template<class T>
-inline bool eastl::safe_ptr<T>::operator!() const
+inline bool eastl::safe_ptr<T>::operator!() const EA_NOEXCEPT
 {
 	return (mpObject == NULL);
 }

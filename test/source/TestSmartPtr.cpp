@@ -473,6 +473,56 @@ namespace SmartPtrTest
 
 
 
+///////////////////////////////////////////////////////////////////////////////
+// Exception specifications of the EASTL-only smart pointers: copying, comparing and resetting only link, count or
+// delete (deleters can't throw, as the C++ Standard requires of them); allocating a reference count can throw.
+// intrusive_ptr follows intrusive_ptr_add_ref and intrusive_ptr_release (by default, AddRef and Release).
+namespace SmartPtrNoexceptTest
+{
+	struct NothrowRefCounted
+	{
+		void AddRef() noexcept {}
+		void Release() noexcept {}
+	};
+
+	struct ThrowingRefCounted // AddRef may throw.
+	{
+		void AddRef() {}
+		void Release() noexcept {}
+	};
+
+	typedef eastl::intrusive_ptr<NothrowRefCounted> IPN;
+	typedef eastl::intrusive_ptr<ThrowingRefCounted> IPT;
+	static_assert(noexcept(IPN(eastl::declval<const IPN&>())), "intrusive_ptr(const intrusive_ptr&) with a nothrow AddRef must be noexcept");
+	static_assert(noexcept(eastl::declval<IPN&>() = eastl::declval<const IPN&>()), "intrusive_ptr::operator=(const intrusive_ptr&) with a nothrow AddRef and Release must be noexcept");
+	static_assert(noexcept(eastl::declval<IPN&>().reset()), "intrusive_ptr::reset with a nothrow Release must be noexcept");
+	static_assert(noexcept(IPT(eastl::declval<IPT&&>())), "intrusive_ptr(intrusive_ptr&&) must be noexcept");
+	static_assert(noexcept(eastl::declval<IPT&>().swap(eastl::declval<IPT&>())), "intrusive_ptr::swap must be noexcept");
+	static_assert(noexcept(eastl::declval<const IPT&>().get()), "intrusive_ptr::get must be noexcept");
+	static_assert(noexcept(eastl::declval<IPT&>().detach()), "intrusive_ptr::detach must be noexcept");
+	static_assert(noexcept(eastl::declval<const IPT&>() == eastl::declval<const IPT&>()), "intrusive_ptr operator== must be noexcept");
+	static_assert(!noexcept(IPT(eastl::declval<const IPT&>())), "intrusive_ptr's copy calls a throwing AddRef");
+
+	static_assert(noexcept(eastl::linked_ptr<int>(eastl::declval<const eastl::linked_ptr<int>&>())), "linked_ptr(const linked_ptr&) must be noexcept");
+	static_assert(noexcept(eastl::declval<eastl::linked_ptr<int>&>().reset()), "linked_ptr::reset must be noexcept");
+	static_assert(noexcept(eastl::declval<const eastl::linked_ptr<int>&>().use_count()), "linked_ptr::use_count must be noexcept");
+	static_assert(noexcept(eastl::linked_array<int>(eastl::declval<const eastl::linked_array<int>&>())), "linked_array(const linked_array&) must be noexcept");
+	static_assert(noexcept(eastl::declval<const eastl::linked_array<int>&>()[0]), "linked_array::operator[] must be noexcept");
+	static_assert(noexcept(eastl::declval<eastl::scoped_ptr<int>&>().swap(eastl::declval<eastl::scoped_ptr<int>&>())), "scoped_ptr::swap must be noexcept");
+	static_assert(noexcept(*eastl::declval<const eastl::scoped_ptr<int>&>()), "scoped_ptr::operator* must be noexcept");
+	static_assert(noexcept(eastl::declval<eastl::scoped_array<int>&>().reset()), "scoped_array::reset must be noexcept");
+	static_assert(noexcept(eastl::declval<const eastl::scoped_array<int>&>()[0]), "scoped_array::operator[] must be noexcept");
+	static_assert(noexcept(eastl::shared_array<int>(eastl::declval<const eastl::shared_array<int>&>())), "shared_array(const shared_array&) must be noexcept");
+	static_assert(noexcept(eastl::declval<eastl::shared_array<int>&>() = eastl::declval<const eastl::shared_array<int>&>()), "shared_array::operator=(const shared_array&) must be noexcept");
+	static_assert(noexcept(eastl::declval<const eastl::shared_array<int>&>().use_count()), "shared_array::use_count must be noexcept");
+	static_assert(!noexcept(eastl::declval<eastl::shared_array<int>&>().reset()), "shared_array::reset allocates a reference count");
+
+	static_assert(noexcept(eastl::smart_ptr_deleter<int>()(nullptr)), "smart_ptr_deleter::operator() must be noexcept");
+	static_assert(noexcept(eastl::smart_array_deleter<int>()(nullptr)), "smart_array_deleter::operator() must be noexcept");
+	static_assert(noexcept(eastl::declval<const eastl::shared_ptr<int>&>().equivalent_ownership(eastl::declval<const eastl::shared_ptr<int>&>())), "shared_ptr::equivalent_ownership must be noexcept");
+}
+
+
 static int Test_unique_ptr()
 {
 	using namespace SmartPtrTest;

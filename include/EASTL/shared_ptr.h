@@ -309,13 +309,13 @@ namespace eastl
 	template <typename T, typename U>
 	void do_enable_shared_from_this(const ref_count_sp* pRefCount,
 	                                const enable_shared_from_this<T>* pEnableSharedFromThis,
-	                                const U* pValue)
+	                                const U* pValue) EA_NOEXCEPT
 	{
 		if (pEnableSharedFromThis)
 			pEnableSharedFromThis->mWeakPtr.assign(const_cast<U*>(pValue), const_cast<ref_count_sp*>(pRefCount));
 	}
 
-	inline void do_enable_shared_from_this(const ref_count_sp*, ...) {} // Empty specialization. This no-op version is
+	inline void do_enable_shared_from_this(const ref_count_sp*, ...) EA_NOEXCEPT {} // Empty specialization. This no-op version is
 	                                                                    // called by shared_ptr when shared_ptr's T type
 	                                                                    // is anything but an enabled_shared_from_this
 	                                                                    // class.
@@ -889,7 +889,7 @@ namespace eastl
 
 		/// Returns true if the given shared_ptr ows the same T pointer that we do.
 		template <typename U>
-		bool equivalent_ownership(const shared_ptr<U>& sharedPtr) const
+		bool equivalent_ownership(const shared_ptr<U>& sharedPtr) const EA_NOEXCEPT
 		{
 			// We compare mpRefCount instead of mpValue, because it's feasible that there are two sets of shared_ptr 
 			// objects that are unconnected to each other but happen to own the same value pointer. 
@@ -1615,7 +1615,7 @@ namespace eastl
 		/// Assignment through a T/ref_count_sp pair. This is used by 
 		/// external utility functions.
 		///
-		void assign(element_type* pValue, ref_count_sp* pRefCount)
+		void assign(element_type* pValue, ref_count_sp* pRefCount) EA_NOEXCEPT
 		{
 			mpValue = pValue;
 
@@ -1646,7 +1646,7 @@ namespace eastl
 	/// Note that the C++11 Standard does not specify that weak_ptr has comparison operators,
 	/// though it does specify that the owner_before function exists in weak_ptr.
 	template <typename T, typename U>
-	inline bool operator<(const weak_ptr<T>& weakPtr1, const weak_ptr<U>& weakPtr2)
+	inline bool operator<(const weak_ptr<T>& weakPtr1, const weak_ptr<U>& weakPtr2) EA_NOEXCEPT
 	{
 		return weakPtr1.owner_before(weakPtr2);
 	}

@@ -65,7 +65,7 @@ namespace eastl
 		/// Construct a scoped_ptr from a pointer allocated via new.
 		/// Example usage:
 		///    scoped_array<int> ptr(new int[6]);
-		explicit scoped_array(T* pArray = NULL)
+		explicit scoped_array(T* pArray = NULL) EA_NOEXCEPT
 			: mpArray(pArray) {}
 
 		/// ~scoped_array
@@ -85,7 +85,7 @@ namespace eastl
 		///    scoped_array<int> ptr(new int[6]);
 		///    ptr.reset(new int[7]);  // deletes int[6]
 		///    ptr.reset(NULL);        // deletes int[7]
-		void reset(T* pArray = NULL)
+		void reset(T* pArray = NULL) EA_NOEXCEPT
 		{
 			if(pArray != mpArray)
 			{
@@ -103,7 +103,7 @@ namespace eastl
 		///    int* pIntArray = ptr.get();
 		///    ptr.detach();
 		///    delete[] pIntArray;
-		T* detach()
+		T* detach() EA_NOEXCEPT
 		{
 			T* const pTemp = mpArray;
 			mpArray = NULL;
@@ -112,7 +112,7 @@ namespace eastl
 
 		/// swap
 		/// Exchanges the owned pointer beween two scoped_array objects. 
-		void swap(this_type& scopedArray)
+		void swap(this_type& scopedArray) EA_NOEXCEPT
 		{
 			// std::swap(mpArray, scopedArray.mpArray); // Not used so that we can reduce a dependency.
 			T* const pArray     = scopedArray.mpArray;
@@ -126,7 +126,7 @@ namespace eastl
 		/// Example usage:
 		///    scoped_array<int> ptr(new int[6]);
 		///    int x = ptr[2];
-		typename add_lvalue_reference<T>::type operator[](ptrdiff_t i) const
+		typename add_lvalue_reference<T>::type operator[](ptrdiff_t i) const EA_NOEXCEPT
 		{
 			// assert(mpArray && (i >= 0));
 			return mpArray[i];
@@ -139,7 +139,7 @@ namespace eastl
 		///    scoped_array<int> ptr(new X[8]);
 		///    X** ppX = ptr.get();
 		///    ppX[2]->DoSomething();
-		T* get() const
+		T* get() const EA_NOEXCEPT
 		{
 			return mpArray;
 		}
@@ -155,7 +155,7 @@ namespace eastl
 		/// is that booleans automatically convert up to short, int, float, etc.
 		/// The result is that this: if(scopedArray == 1) would yield true (bad).
 		typedef T* (this_type::*bool_)() const;
-		operator bool_() const
+		operator bool_() const EA_NOEXCEPT
 		{
 			if(mpArray)
 				return &this_type::get;
@@ -168,7 +168,7 @@ namespace eastl
 		///    scoped_array<int> ptr(new int(3));
 		///    if(!ptr)
 		///        assert(false);
-		bool operator!() const
+		bool operator!() const EA_NOEXCEPT
 		{
 			return (mpArray == NULL);
 		}
@@ -196,7 +196,7 @@ namespace eastl
 	/// scoped_array
 	/// returns scoped_array::get() via the input scoped_array. 
 	template <typename T, typename D>
-	inline T* get_pointer(const scoped_array<T, D>& scopedArray)
+	inline T* get_pointer(const scoped_array<T, D>& scopedArray) EA_NOEXCEPT
 	{
 		return scopedArray.get();
 	}
@@ -207,7 +207,7 @@ namespace eastl
 	/// This non-member version is useful for compatibility of scoped_array
 	/// objects with the C++ Standard Library and other libraries.
 	template <typename T, typename D>
-	inline void swap(scoped_array<T, D>& scopedArray1, scoped_array<T, D>& scopedArray2)
+	inline void swap(scoped_array<T, D>& scopedArray1, scoped_array<T, D>& scopedArray2) EA_NOEXCEPT
 	{
 		scopedArray1.swap(scopedArray2);
 	}
@@ -217,7 +217,7 @@ namespace eastl
 	/// Returns which scoped_array is 'less' than the other. Useful when storing
 	/// sorted containers of scoped_array objects.
 	template <typename T, typename D>
-	inline bool operator<(const scoped_array<T, D>& scopedArray1, const scoped_array<T, D>& scopedArray2)
+	inline bool operator<(const scoped_array<T, D>& scopedArray1, const scoped_array<T, D>& scopedArray2) EA_NOEXCEPT
 	{
 		return (scopedArray1.get() < scopedArray2.get()); // Alternatively use: std::less<T*>(scopedArray1.get(), scopedArray2.get());
 	}
