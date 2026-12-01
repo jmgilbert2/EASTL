@@ -133,9 +133,8 @@ namespace eastl
 		template <class Allocator>
 		priority_queue(this_type&& x, const Allocator& allocator, typename eastl::enable_if<eastl::uses_allocator<container_type, Allocator>::value>::type* = NULL)
 			EA_NOEXCEPT_IF((eastl::is_nothrow_constructible_v<container_type, container_type, const Allocator&> && eastl::is_nothrow_move_constructible_v<compare_type>))
-			: c(eastl::move(x.c), allocator), comp(x.comp)
+			: c(eastl::move(x.c), allocator), comp(eastl::move(x.comp)) // x.c is a heap already.
 		{
-			eastl::make_heap(c.begin(), c.end(), comp);
 		}
 
 		explicit priority_queue(const compare_type& compare) EA_NOEXCEPT_IF((eastl::is_nothrow_default_constructible_v<container_type> && eastl::is_nothrow_copy_constructible_v<compare_type>));

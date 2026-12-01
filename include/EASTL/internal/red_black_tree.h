@@ -493,9 +493,9 @@ namespace eastl
 
 		this_type& operator=(const this_type& x);
 		this_type& operator=(std::initializer_list<value_type> ilist);
-		this_type& operator=(this_type&& x) EA_NOEXCEPT_IF(eastl::is_nothrow_move_assignable_v<Compare>); // EASTL behaves as if propagate_on_container_move_assignment were true (see swap).
+		this_type& operator=(this_type&& x) EA_NOEXCEPT_IF((eastl::is_nothrow_swappable_v<Compare> && !EASTL_RBTREE_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR)); // EASTL behaves as if propagate_on_container_move_assignment were true (see swap).
 
-		void swap(this_type& x) EA_NOEXCEPT_IF(eastl::is_nothrow_swappable_v<Compare>); // EASTL behaves as if propagate_on_container_swap were true: the allocator is swapped along with the storage.
+		void swap(this_type& x) EA_NOEXCEPT_IF((eastl::is_nothrow_swappable_v<Compare> && !EASTL_RBTREE_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR)); // EASTL behaves as if propagate_on_container_swap were true: the allocator is swapped along with the storage.
 
 	public: 
 		// iterators
@@ -628,7 +628,7 @@ namespace eastl
 		template<typename KX, typename Cmp = Compare, eastl::enable_if_t<eastl::detail::is_transparent_comparison_v<Cmp>, bool> = true>
 		const_iterator upper_bound(const KX& key) const { return DoUpperBound(key); }
 
-		bool validate() const EA_NOEXCEPT;
+		bool validate() const; // Calls the comparator.
 		int  validate_iterator(const_iterator i) const EA_NOEXCEPT;
 
 	protected:
@@ -1094,7 +1094,7 @@ namespace eastl
 
 	template <typename K, typename V, typename C, typename A, typename E, bool bM, bool bU>
 	inline typename rbtree<K, V, C, A, E, bM, bU>::this_type&
-	rbtree<K, V, C, A, E, bM, bU>::operator=(this_type&& x) EA_NOEXCEPT_IF(eastl::is_nothrow_move_assignable_v<C>)
+	rbtree<K, V, C, A, E, bM, bU>::operator=(this_type&& x) EA_NOEXCEPT_IF((eastl::is_nothrow_swappable_v<C> && !EASTL_RBTREE_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR))
 	{
 		if(this != &x)
 		{
@@ -1120,7 +1120,7 @@ namespace eastl
 
 
 	template <typename K, typename V, typename C, typename A, typename E, bool bM, bool bU>
-	void rbtree<K, V, C, A, E, bM, bU>::swap(this_type& x) EA_NOEXCEPT_IF(eastl::is_nothrow_swappable_v<C>)
+	void rbtree<K, V, C, A, E, bM, bU>::swap(this_type& x) EA_NOEXCEPT_IF((eastl::is_nothrow_swappable_v<C> && !EASTL_RBTREE_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR))
 	{
 	#if EASTL_RBTREE_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR
 		if(mAllocator == x.mAllocator) // If allocators are equivalent...
@@ -2032,7 +2032,7 @@ namespace eastl
 
 	// To do: Move this validate function entirely to a template-less implementation.
 	template <typename K, typename V, typename C, typename A, typename E, bool bM, bool bU>
-	bool rbtree<K, V, C, A, E, bM, bU>::validate() const EA_NOEXCEPT
+	bool rbtree<K, V, C, A, E, bM, bU>::validate() const
 	{
 		// Red-black trees have the following canonical properties which we validate here:
 		//   1 Every node is either red or black.

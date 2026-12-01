@@ -260,7 +260,7 @@ namespace eastl
 		}
 
 
-		this_type& operator=(this_type&& x) EA_NOEXCEPT_IF((eastl::is_nothrow_move_assignable_v<Hash> && eastl::is_nothrow_move_assignable_v<Predicate>))
+		this_type& operator=(this_type&& x) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<base_type&>() = eastl::declval<base_type&&>()))
 		{
 			return static_cast<this_type&>(base_type::operator=(eastl::move(x)));
 		}
@@ -475,7 +475,7 @@ namespace eastl
 		}
 
 
-		this_type& operator=(this_type&& x) EA_NOEXCEPT_IF((eastl::is_nothrow_move_assignable_v<Hash> && eastl::is_nothrow_move_assignable_v<Predicate>))
+		this_type& operator=(this_type&& x) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<base_type&>() = eastl::declval<base_type&&>()))
 		{
 			return static_cast<this_type&>(base_type::operator=(eastl::move(x)));
 		}

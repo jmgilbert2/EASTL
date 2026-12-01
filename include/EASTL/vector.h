@@ -91,6 +91,15 @@ namespace eastl
 		#define EASTL_VECTOR_DEFAULT_ALLOCATOR allocator_type(EASTL_VECTOR_DEFAULT_NAME)
 	#endif
 
+	/// EASTL_VECTOR_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR
+	///
+	/// 1 makes swap copy the contents when the allocators differ, as it used to. swap and the move assignment are then
+	/// potentially throwing; with 0, the default, they exchange the allocators with the storage and are noexcept.
+	///
+	#ifndef EASTL_VECTOR_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR
+		#define EASTL_VECTOR_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR 0
+	#endif
+
 	namespace internal
 	{
 		template <class SizeType, class IntSourceType>
@@ -256,9 +265,9 @@ namespace eastl
 
 		this_type& operator=(const this_type& x);
 		this_type& operator=(std::initializer_list<value_type> ilist);
-		this_type& operator=(this_type&& x) EA_NOEXCEPT; // EASTL behaves as if propagate_on_container_move_assignment were true (see swap).
+		this_type& operator=(this_type&& x) EA_NOEXCEPT_IF(!EASTL_VECTOR_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR); // EASTL behaves as if propagate_on_container_move_assignment were true (see swap).
 
-		void swap(this_type& x) EA_NOEXCEPT; // EASTL behaves as if propagate_on_container_swap were true: the allocator is swapped along with the storage.
+		void swap(this_type& x) EA_NOEXCEPT_IF(!EASTL_VECTOR_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR); // EASTL behaves as if propagate_on_container_swap were true: the allocator is swapped along with the storage.
 
 		void assign(size_type n, const value_type& value);
 
@@ -702,7 +711,7 @@ namespace eastl
 
 	template <typename T, typename Allocator>
 	typename vector<T, Allocator>::this_type&
-	vector<T, Allocator>::operator=(this_type&& x) EA_NOEXCEPT
+	vector<T, Allocator>::operator=(this_type&& x) EA_NOEXCEPT_IF(!EASTL_VECTOR_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR)
 	{
 		if(this != &x)
 		{
@@ -1419,7 +1428,7 @@ namespace eastl
 	// is false by default). EASTL doesn't have allocator_traits and so this doesn't directly apply,
 	// but EASTL has the effective behavior of propagate_on_container_swap = true for all allocators. 
 	template <typename T, typename Allocator>
-	inline void vector<T, Allocator>::swap(this_type& x) EA_NOEXCEPT
+	inline void vector<T, Allocator>::swap(this_type& x) EA_NOEXCEPT_IF(!EASTL_VECTOR_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR)
 	{
 	#if defined(EASTL_VECTOR_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR) && EASTL_VECTOR_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR
 		if(internalAllocator() == x.internalAllocator()) // If allocators are equivalent...

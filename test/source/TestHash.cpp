@@ -124,11 +124,32 @@ namespace
 	template struct HashNoexceptChecks<eastl::hash_set<int, HashThrowing, EqualNothrow>, false, false>;
 	template struct HashNoexceptChecks<eastl::hash_multiset<int, HashThrowing, EqualNothrow>, false, false>;
 
-	// With unique keys the standard library only requires the hasher to be nothrow for erase(const key_type&).
+	// Like MSVC STL's, erase(const key_type&) with unique keys is noexcept when the hasher is, though it also compares
+	// keys: a throwing comparison terminates (MSVC's _Noexcept_heterogeneous_erasure).
 	template struct HashNoexceptChecks<eastl::hash_map<int, int, HashNothrow, EqualThrowing>, false, true>;
 	template struct HashNoexceptChecks<eastl::hash_multimap<int, int, HashNothrow, EqualThrowing>, false, false>;
 	template struct HashNoexceptChecks<eastl::hash_set<int, HashNothrow, EqualThrowing>, false, true>;
 	template struct HashNoexceptChecks<eastl::hash_multiset<int, HashNothrow, EqualThrowing>, false, false>;
+}
+
+namespace HashNoexceptSwapTest
+{
+	// The move assignment clears and swaps, so it depends on the hasher's and the predicate's swap, not on their move assignment.
+	// The swaps are only declared: they're used in unevaluated operands.
+	struct HashSwapNothrow
+	{
+		size_t operator()(int x) const EA_NOEXCEPT { return static_cast<size_t>(x); }
+		HashSwapNothrow& operator=(const HashSwapNothrow&); // May throw.
+		friend void swap(HashSwapNothrow&, HashSwapNothrow&) EA_NOEXCEPT;
+	};
+	struct HashSwapThrowing
+	{
+		size_t operator()(int x) const EA_NOEXCEPT { return static_cast<size_t>(x); }
+		friend void swap(HashSwapThrowing&, HashSwapThrowing&); // May throw; the implicit move assignment doesn't.
+	};
+	static_assert(noexcept(eastl::declval<eastl::hash_map<int, int, HashSwapNothrow>&>() = eastl::declval<eastl::hash_map<int, int, HashSwapNothrow>&&>()), "hash_map::operator=(hash_map&&) swaps the hashers");
+	static_assert(!noexcept(eastl::declval<eastl::hash_map<int, int, HashSwapThrowing>&>() = eastl::declval<eastl::hash_map<int, int, HashSwapThrowing>&&>()), "hash_map::operator=(hash_map&&) swaps the hashers, whose swap may throw");
+	static_assert(!noexcept(eastl::declval<eastl::hash_set<int, HashSwapThrowing>&>() = eastl::declval<eastl::hash_set<int, HashSwapThrowing>&&>()), "hash_set::operator=(hash_set&&) swaps the hashers, whose swap may throw");
 }
 
 

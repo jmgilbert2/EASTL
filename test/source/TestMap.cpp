@@ -77,7 +77,7 @@ namespace
 		static_assert(noexcept(eastl::declval<M&>().erase(eastl::declval<CI>(), eastl::declval<CI>())), "map::erase(const_iterator, const_iterator) must be noexcept");
 		static_assert(noexcept(eastl::declval<M&>().erase(eastl::declval<CRI>())), "map::erase(const_reverse_iterator) must be noexcept");
 		static_assert(noexcept(eastl::declval<M&>().erase(eastl::declval<CRI>(), eastl::declval<CRI>())), "map::erase(const_reverse_iterator, const_reverse_iterator) must be noexcept");
-		static_assert(noexcept(eastl::declval<const M&>().validate()), "map::validate must be noexcept");
+		static_assert(!noexcept(eastl::declval<const M&>().validate()), "map::validate calls the comparator, so it is not noexcept");
 		static_assert(noexcept(eastl::declval<const M&>().validate_iterator(eastl::declval<CI>())), "map::validate_iterator must be noexcept");
 
 		// rbtree_iterator
@@ -105,6 +105,26 @@ namespace
 	template struct MapNoexceptChecks<eastl::multimap<int, MapNoexceptThrowing, MapNothrowCompare>, true>;
 	template struct MapNoexceptChecks<eastl::map<int, int, MapThrowingCompare>, false>;
 	template struct MapNoexceptChecks<eastl::multimap<int, int, MapThrowingCompare>, false>;
+}
+
+namespace MapNoexceptSwapTest
+{
+	// The move assignment clears and swaps, so it depends on the comparator's swap, not on its move assignment. The swaps
+	// are only declared: they're used in unevaluated operands.
+	struct MapSwapNothrowCompare
+	{
+		bool operator()(int a, int b) const EA_NOEXCEPT { return a < b; }
+		MapSwapNothrowCompare& operator=(const MapSwapNothrowCompare&); // May throw.
+		friend void swap(MapSwapNothrowCompare&, MapSwapNothrowCompare&) EA_NOEXCEPT;
+	};
+	struct MapSwapThrowingCompare
+	{
+		bool operator()(int a, int b) const EA_NOEXCEPT { return a < b; }
+		friend void swap(MapSwapThrowingCompare&, MapSwapThrowingCompare&); // May throw; the implicit move assignment doesn't.
+	};
+	static_assert(noexcept(eastl::declval<eastl::map<int, int, MapSwapNothrowCompare>&>() = eastl::declval<eastl::map<int, int, MapSwapNothrowCompare>&&>()), "map::operator=(map&&) swaps the comparators");
+	static_assert(!noexcept(eastl::declval<eastl::map<int, int, MapSwapThrowingCompare>&>() = eastl::declval<eastl::map<int, int, MapSwapThrowingCompare>&&>()), "map::operator=(map&&) swaps the comparators, whose swap may throw");
+	static_assert(!noexcept(eastl::declval<eastl::multimap<int, int, MapSwapThrowingCompare>&>() = eastl::declval<eastl::multimap<int, int, MapSwapThrowingCompare>&&>()), "multimap::operator=(multimap&&) swaps the comparators, whose swap may throw");
 }
 
 

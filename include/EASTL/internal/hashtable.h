@@ -965,7 +965,7 @@ namespace eastl
 
 		this_type& operator=(const this_type& x);
 		this_type& operator=(std::initializer_list<value_type> ilist);
-		this_type& operator=(this_type&& x) EA_NOEXCEPT_IF((eastl::is_nothrow_move_assignable_v<H1> && eastl::is_nothrow_move_assignable_v<Equal>)); // EASTL behaves as if propagate_on_container_move_assignment were true (see swap).
+		this_type& operator=(this_type&& x) EA_NOEXCEPT_IF((eastl::is_nothrow_swappable_v<H1> && eastl::is_nothrow_swappable_v<Equal>)); // EASTL behaves as if propagate_on_container_move_assignment were true (see swap).
 
 		void swap(this_type& x) EA_NOEXCEPT_IF((eastl::is_nothrow_swappable_v<H1> && eastl::is_nothrow_swappable_v<Equal>)); // EASTL behaves as if propagate_on_container_swap were true: the allocator is swapped along with the storage.
 
@@ -1712,7 +1712,7 @@ namespace eastl
 	template <typename K, typename V, typename A, typename EK, typename Eq,
 			  typename H1, typename H2, typename H, typename RP, bool bC, bool bM, bool bU>
 	inline typename hashtable<K, V, A, EK, Eq, H1, H2, H, RP, bC, bM, bU>::this_type&
-	hashtable<K, V, A, EK, Eq, H1, H2, H, RP, bC, bM, bU>::operator=(this_type&& x) EA_NOEXCEPT_IF((eastl::is_nothrow_move_assignable_v<H1> && eastl::is_nothrow_move_assignable_v<Eq>))
+	hashtable<K, V, A, EK, Eq, H1, H2, H, RP, bC, bM, bU>::operator=(this_type&& x) EA_NOEXCEPT_IF((eastl::is_nothrow_swappable_v<H1> && eastl::is_nothrow_swappable_v<Eq>))
 	{
 		if(this != &x)
 		{

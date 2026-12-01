@@ -124,6 +124,15 @@ namespace eastl
 		#define EASTL_DEQUE_DEFAULT_ALLOCATOR allocator_type(EASTL_DEQUE_DEFAULT_NAME)
 	#endif
 
+	/// EASTL_DEQUE_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR
+	///
+	/// 1 makes swap copy the contents when the allocators differ, as it used to. swap and the move assignment are then
+	/// potentially throwing; with 0, the default, they exchange the allocators with the storage and are noexcept.
+	///
+	#ifndef EASTL_DEQUE_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR
+		#define EASTL_DEQUE_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR 0
+	#endif
+
 
 	/// DEQUE_DEFAULT_SUBARRAY_SIZE
 	///
@@ -392,9 +401,9 @@ namespace eastl
 
 		this_type& operator=(const this_type& x);
 		this_type& operator=(std::initializer_list<value_type> ilist);
-		this_type& operator=(this_type&& x) EA_NOEXCEPT; // EASTL behaves as if propagate_on_container_move_assignment were true (see swap).
+		this_type& operator=(this_type&& x) EA_NOEXCEPT_IF(!EASTL_DEQUE_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR); // EASTL behaves as if propagate_on_container_move_assignment were true (see swap).
 
-		void swap(this_type& x) EA_NOEXCEPT; // EASTL behaves as if propagate_on_container_swap were true: the allocator is swapped along with the storage.
+		void swap(this_type& x) EA_NOEXCEPT_IF(!EASTL_DEQUE_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR); // EASTL behaves as if propagate_on_container_swap were true: the allocator is swapped along with the storage.
 
 		void assign(size_type n, const value_type& value);
 		void assign(std::initializer_list<value_type> ilist);
@@ -1354,7 +1363,7 @@ namespace eastl
 
 	template <typename T, typename Allocator, unsigned kDequeSubarraySize>
 	inline typename deque<T, Allocator, kDequeSubarraySize>::this_type& 
-	deque<T, Allocator, kDequeSubarraySize>::operator=(this_type&& x) EA_NOEXCEPT
+	deque<T, Allocator, kDequeSubarraySize>::operator=(this_type&& x) EA_NOEXCEPT_IF(!EASTL_DEQUE_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR)
 	{
 		if(this != &x)
 		{
@@ -2171,7 +2180,7 @@ namespace eastl
 
 
 	template <typename T, typename Allocator, unsigned kDequeSubarraySize>
-	void deque<T, Allocator, kDequeSubarraySize>::swap(deque& x) EA_NOEXCEPT
+	void deque<T, Allocator, kDequeSubarraySize>::swap(deque& x) EA_NOEXCEPT_IF(!EASTL_DEQUE_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR)
 	{
 	#if defined(EASTL_DEQUE_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR) && EASTL_DEQUE_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR
 		if(mAllocator == x.mAllocator) // If allocators are equivalent...
@@ -2832,7 +2841,7 @@ namespace eastl
 #endif
 
 	template <typename T, typename Allocator, unsigned kDequeSubarraySize>
-	inline void swap(deque<T, Allocator, kDequeSubarraySize>& a, deque<T, Allocator, kDequeSubarraySize>& b) EA_NOEXCEPT
+	inline void swap(deque<T, Allocator, kDequeSubarraySize>& a, deque<T, Allocator, kDequeSubarraySize>& b) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(a.swap(b)))
 	{
 		a.swap(b);
 	}

@@ -75,7 +75,7 @@ namespace
 		static_assert(noexcept(eastl::declval<S&>().erase(eastl::declval<CI>(), eastl::declval<CI>())), "set::erase(const_iterator, const_iterator) must be noexcept");
 		static_assert(noexcept(eastl::declval<S&>().erase(eastl::declval<CRI>())), "set::erase(const_reverse_iterator) must be noexcept");
 		static_assert(noexcept(eastl::declval<S&>().erase(eastl::declval<CRI>(), eastl::declval<CRI>())), "set::erase(const_reverse_iterator, const_reverse_iterator) must be noexcept");
-		static_assert(noexcept(eastl::declval<const S&>().validate()), "set::validate must be noexcept");
+		static_assert(!noexcept(eastl::declval<const S&>().validate()), "set::validate calls the comparator, so it is not noexcept");
 		static_assert(noexcept(eastl::declval<const S&>().validate_iterator(eastl::declval<CI>())), "set::validate_iterator must be noexcept");
 
 		// rbtree_iterator

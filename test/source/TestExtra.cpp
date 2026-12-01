@@ -780,6 +780,18 @@ static int TestPriorityQueue()
 		priority_queue<TestObject, vector<TestObject> > toPQ_B(eastl::move(toPQ_A), toPQ_A.get_container().get_allocator()); // It would be better if we also tested an alternative allocator.
 		EATEST_VERIFY((toPQ_B.size() == 1) && toPQ_A.empty());
 
+		// The moved container is a heap already: the elements still come out in order.
+		priority_queue<int, vector<int> > intPQ_A;
+		for(int i : {5, 1, 9, 3, 7, 2, 8})
+			intPQ_A.push(i);
+		priority_queue<int, vector<int> > intPQ_B(eastl::move(intPQ_A), intPQ_A.get_container().get_allocator());
+		EATEST_VERIFY(intPQ_A.empty() && (intPQ_B.size() == 7));
+		for(int expected : {9, 8, 7, 5, 3, 2, 1})
+		{
+			EATEST_VERIFY(intPQ_B.top() == expected);
+			intPQ_B.pop();
+		}
+
 		eastl::vector<TestObject> toVectorM(toVector);
 		priority_queue<TestObject, vector<TestObject> > toPQ_C(eastl::less<TestObject>(), eastl::move(toVectorM));
 		EATEST_VERIFY((toPQ_C.size() == toVector.size()) && toVectorM.empty());
