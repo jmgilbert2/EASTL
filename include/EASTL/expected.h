@@ -854,8 +854,8 @@ namespace eastl
 		};
 
 		template <class U>
-		// The exception specifications of value_or and error_or use is_nothrow_constructible instead of MSVC's
-		// is_nothrow_convertible: the same for the types the static_asserts allow, and no narrowing warning.
+		// value_or and error_or build the alternative with a static_cast, a direct-initialization, so their exception
+		// specifications use is_nothrow_constructible (MSVC STL's is_nothrow_convertible is the implicit conversion's).
 		constexpr T value_or(U&& alt) const&
 		    noexcept(is_nothrow_copy_constructible_v<T> && is_nothrow_constructible_v<T, U>)
 		{

@@ -22,8 +22,7 @@ EA_DISABLE_VC_WARNING(4512 4626);
 
 ///////////////////////////////////////////////////////////////////////////////
 // Exception specifications: hash<monostate> is noexcept, hash<variant> is noexcept if hashing every alternative is,
-// and the in_place_index constructor with an initializer_list is noexcept (like MSVC's STL, whose specification is
-// is_constructible_v and so always true).
+// and the in_place_index constructor with an initializer_list is noexcept if the alternative's constructor is.
 //
 namespace NoexceptVariantTest
 {
@@ -59,7 +58,7 @@ namespace NoexceptVariantTest
 	static_assert(!noexcept(eastl::hash<ThrowingHashVariant>()(declval<const ThrowingHashVariant&>())), "hash<variant> may throw if hashing an alternative may");
 
 	static_assert(noexcept(eastl::variant<ListElem<true>>(eastl::in_place_index<0>, declval<std::initializer_list<int>>(), 1)), "variant(in_place_index<I>, initializer_list, args...) is noexcept");
-	static_assert(noexcept(eastl::variant<ListElem<false>>(eastl::in_place_index<0>, declval<std::initializer_list<int>>(), 1)), "variant(in_place_index<I>, initializer_list, args...) is noexcept like MSVC's STL, even when the alternative's constructor may throw");
+	static_assert(!noexcept(eastl::variant<ListElem<false>>(eastl::in_place_index<0>, declval<std::initializer_list<int>>(), 1)), "variant(in_place_index<I>, initializer_list, args...) may throw if the alternative's constructor may");
 }
 
 

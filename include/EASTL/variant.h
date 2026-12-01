@@ -981,7 +981,7 @@ namespace eastl
 			enable_if_t<(I < sizeof...(Types)), bool> = true,
 			enable_if_t<is_constructible_v<meta::get_type_at_t<I, Types...>, std::initializer_list<U>&, Args...>, bool> = true>
 			EA_CONSTEXPR explicit variant(in_place_index_t<I>, std::initializer_list<U> il, Args&&... args)
-				EA_NOEXCEPT // Like MSVC STL, whose spec here is is_constructible_v (not is_nothrow_constructible_v): always true.
+				EA_NOEXCEPT(is_nothrow_constructible_v<meta::get_type_at_t<I, Types...>, std::initializer_list<U>&, Args...>)
 			: base_type(in_place_index<I>, il, eastl::forward<Args>(args)...)
 		{
 		}
