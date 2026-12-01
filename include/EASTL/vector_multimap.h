@@ -76,7 +76,7 @@ namespace eastl
 	class multimap_value_compare : public Compare
 	{
 	public:
-		explicit multimap_value_compare(const Compare& x)
+		explicit multimap_value_compare(const Compare& x) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<Compare>::value)
 			: Compare(x) {}
 
 		bool operator()(const Value& a, const Value& b) const
@@ -174,11 +174,11 @@ namespace eastl
 		// We have an empty ctor and a ctor that takes an allocator instead of one for both
 		// because this way our RandomAccessContainer wouldn't be required to have an constructor
 		// that takes allocator_type. 
-		vector_multimap();
-		explicit vector_multimap(const allocator_type& allocator);
-		explicit vector_multimap(const key_compare& comp, const allocator_type& allocator = EASTL_VECTOR_MULTIMAP_DEFAULT_ALLOCATOR);
+		vector_multimap() EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(value_compare(key_compare())) && eastl::is_nothrow_default_constructible<base_type>::value && EA_NOEXCEPT_EXPR(eastl::declval<allocator_type&>().set_name(eastl::declval<const char*>())));
+		explicit vector_multimap(const allocator_type& allocator) EA_NOEXCEPT_IF((EA_NOEXCEPT_EXPR(value_compare(key_compare())) && eastl::is_nothrow_constructible<base_type, const allocator_type&>::value));
+		explicit vector_multimap(const key_compare& comp, const allocator_type& allocator = EASTL_VECTOR_MULTIMAP_DEFAULT_ALLOCATOR) EA_NOEXCEPT_IF((EA_NOEXCEPT_EXPR(value_compare(eastl::declval<const key_compare&>())) && eastl::is_nothrow_constructible<base_type, const allocator_type&>::value));
 		vector_multimap(const this_type& x);
-		vector_multimap(this_type&& x);
+		vector_multimap(this_type&& x) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<value_compare>::value && eastl::is_nothrow_move_constructible<base_type>::value);
 		vector_multimap(this_type&& x, const allocator_type& allocator);
 		vector_multimap(std::initializer_list<value_type> ilist, const key_compare& compare = key_compare(), const allocator_type& allocator = EASTL_VECTOR_MULTIMAP_DEFAULT_ALLOCATOR);
 
@@ -190,15 +190,15 @@ namespace eastl
 
 		this_type& operator=(const this_type& x);
 		this_type& operator=(std::initializer_list<value_type> ilist);
-		this_type& operator=(this_type&& x);
+		this_type& operator=(this_type&& x) EA_NOEXCEPT_IF(eastl::is_nothrow_move_assignable<base_type>::value && eastl::is_nothrow_swappable<value_compare>::value);
 
-		void swap(this_type& x);
+		void swap(this_type& x) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<base_type&>().swap(eastl::declval<base_type&>())) && eastl::is_nothrow_swappable<value_compare>::value);
 
-		const key_compare& key_comp() const;
-		key_compare&       key_comp();
+		const key_compare& key_comp() const EA_NOEXCEPT;
+		key_compare&       key_comp() EA_NOEXCEPT;
 
-		const value_compare& value_comp() const;
-		value_compare&       value_comp();
+		const value_compare& value_comp() const EA_NOEXCEPT;
+		value_compare&       value_comp() EA_NOEXCEPT;
 
 		// Inherited from base class:
 		//
@@ -247,12 +247,12 @@ namespace eastl
 		template <typename InputIterator>
 		void insert(InputIterator first, InputIterator last);
 
-		iterator  erase(const_iterator position);
-		iterator  erase(const_iterator first, const_iterator last);
+		iterator  erase(const_iterator position) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<base_type&>().erase(eastl::declval<const_iterator>())));
+		iterator  erase(const_iterator first, const_iterator last) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<base_type&>().erase(eastl::declval<const_iterator>(), eastl::declval<const_iterator>())));
 		size_type erase(const key_type& k) { return DoErase(k); }
 
-		reverse_iterator erase(const_reverse_iterator position);
-		reverse_iterator erase(const_reverse_iterator first, const_reverse_iterator last);
+		reverse_iterator erase(const_reverse_iterator position) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<base_type&>().erase(eastl::declval<const_iterator>())));
+		reverse_iterator erase(const_reverse_iterator first, const_reverse_iterator last) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<base_type&>().erase(eastl::declval<const_iterator>(), eastl::declval<const_iterator>())));
 
 		template<typename KX, typename Cmp = Compare,
 			eastl::enable_if_t<!(eastl::is_convertible_v<KX&&, iterator> || eastl::is_convertible_v<KX&&, const_iterator>)
@@ -381,7 +381,7 @@ namespace eastl
 	///////////////////////////////////////////////////////////////////////
 
 	template <typename K, typename T, typename C, typename A, typename RAC>
-	inline vector_multimap<K, T, C, A, RAC>::vector_multimap()
+	inline vector_multimap<K, T, C, A, RAC>::vector_multimap() EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(value_compare(key_compare())) && eastl::is_nothrow_default_constructible<base_type>::value && EA_NOEXCEPT_EXPR(eastl::declval<allocator_type&>().set_name(eastl::declval<const char*>())))
 		: value_compare(C()), base_type()
 	{
 	#if EASTL_NAME_ENABLED
@@ -391,7 +391,7 @@ namespace eastl
 
 
 	template <typename K, typename T, typename C, typename A, typename RAC>
-	inline vector_multimap<K, T, C, A, RAC>::vector_multimap(const allocator_type& allocator)
+	inline vector_multimap<K, T, C, A, RAC>::vector_multimap(const allocator_type& allocator) EA_NOEXCEPT_IF((EA_NOEXCEPT_EXPR(value_compare(key_compare())) && eastl::is_nothrow_constructible<base_type, const allocator_type&>::value))
 		: value_compare(C()), base_type(allocator)
 	{
 		// Empty
@@ -399,7 +399,7 @@ namespace eastl
 
 
 	template <typename K, typename T, typename C, typename A, typename RAC>
-	inline vector_multimap<K, T, C, A, RAC>::vector_multimap(const key_compare& comp, const allocator_type& allocator)
+	inline vector_multimap<K, T, C, A, RAC>::vector_multimap(const key_compare& comp, const allocator_type& allocator) EA_NOEXCEPT_IF((EA_NOEXCEPT_EXPR(value_compare(eastl::declval<const key_compare&>())) && eastl::is_nothrow_constructible<base_type, const allocator_type&>::value))
 		: value_compare(comp), base_type(allocator)
 	{
 		// Empty
@@ -415,7 +415,7 @@ namespace eastl
 
 
 	template <typename K, typename T, typename C, typename A, typename RAC>
-	inline vector_multimap<K, T, C, A, RAC>::vector_multimap(this_type&& x)
+	inline vector_multimap<K, T, C, A, RAC>::vector_multimap(this_type&& x) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<value_compare>::value && eastl::is_nothrow_move_constructible<base_type>::value)
 		// careful to only copy / move the distinct base sub-objects of x:
 		: value_compare(static_cast<value_compare&>(x)), base_type(eastl::move(static_cast<base_type&&>(x)))
 	{
@@ -470,7 +470,7 @@ namespace eastl
 
 	template <typename K, typename T, typename C, typename A, typename RAC>
 	inline typename vector_multimap<K, T, C, A, RAC>::this_type&
-	vector_multimap<K, T, C, A, RAC>::operator=(this_type&& x)
+	vector_multimap<K, T, C, A, RAC>::operator=(this_type&& x) EA_NOEXCEPT_IF(eastl::is_nothrow_move_assignable<base_type>::value && eastl::is_nothrow_swappable<value_compare>::value)
 	{
 		base_type::operator=(eastl::move(x));
 		using eastl::swap;
@@ -490,7 +490,7 @@ namespace eastl
 
 
 	template <typename K, typename T, typename C, typename A, typename RAC>
-	inline void vector_multimap<K, T, C, A, RAC>::swap(this_type& x)
+	inline void vector_multimap<K, T, C, A, RAC>::swap(this_type& x) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<base_type&>().swap(eastl::declval<base_type&>())) && eastl::is_nothrow_swappable<value_compare>::value)
 	{
 		base_type::swap(x);
 		using eastl::swap;
@@ -500,7 +500,7 @@ namespace eastl
 
 	template <typename K, typename T, typename C, typename A, typename RAC>
 	inline const typename vector_multimap<K, T, C, A, RAC>::key_compare&
-	vector_multimap<K, T, C, A, RAC>::key_comp() const
+	vector_multimap<K, T, C, A, RAC>::key_comp() const EA_NOEXCEPT
 	{
 		return static_cast<const key_compare&>(*this);
 	}
@@ -508,7 +508,7 @@ namespace eastl
 
 	template <typename K, typename T, typename C, typename A, typename RAC>
 	inline typename vector_multimap<K, T, C, A, RAC>::key_compare&
-	vector_multimap<K, T, C, A, RAC>::key_comp()
+	vector_multimap<K, T, C, A, RAC>::key_comp() EA_NOEXCEPT
 	{
 		return static_cast<key_compare&>(*this);
 	}
@@ -516,7 +516,7 @@ namespace eastl
 
 	template <typename K, typename T, typename C, typename A, typename RAC>
 	inline const typename vector_multimap<K, T, C, A, RAC>::value_compare&
-	vector_multimap<K, T, C, A, RAC>::value_comp() const
+	vector_multimap<K, T, C, A, RAC>::value_comp() const EA_NOEXCEPT
 	{
 		return static_cast<const value_compare&>(*this);
 	}
@@ -524,7 +524,7 @@ namespace eastl
 
 	template <typename K, typename T, typename C, typename A, typename RAC>
 	inline typename vector_multimap<K, T, C, A, RAC>::value_compare&
-	vector_multimap<K, T, C, A, RAC>::value_comp()
+	vector_multimap<K, T, C, A, RAC>::value_comp() EA_NOEXCEPT
 	{
 		return static_cast<value_compare&>(*this);
 	}
@@ -658,7 +658,7 @@ namespace eastl
 
 	template <typename K, typename T, typename C, typename A, typename RAC>
 	inline typename vector_multimap<K, T, C, A, RAC>::iterator
-	vector_multimap<K, T, C, A, RAC>::erase(const_iterator position)           
+	vector_multimap<K, T, C, A, RAC>::erase(const_iterator position) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<base_type&>().erase(eastl::declval<const_iterator>())))           
 	{
 		// Note that we return iterator and not void. This allows for more efficient use of 
 		// the container and is consistent with the C++ language defect report #130 (DR 130)
@@ -668,7 +668,7 @@ namespace eastl
 
 	template <typename K, typename T, typename C, typename A, typename RAC>
 	inline typename vector_multimap<K, T, C, A, RAC>::iterator
-	vector_multimap<K, T, C, A, RAC>::erase(const_iterator first, const_iterator last)
+	vector_multimap<K, T, C, A, RAC>::erase(const_iterator first, const_iterator last) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<base_type&>().erase(eastl::declval<const_iterator>(), eastl::declval<const_iterator>())))
 	{
 		return base_type::erase(first, last);
 	}
@@ -690,7 +690,7 @@ namespace eastl
 
 	template <typename K, typename T, typename C, typename A, typename RAC>
 	inline typename vector_multimap<K, T, C, A, RAC>::reverse_iterator
-	vector_multimap<K, T, C, A, RAC>::erase(const_reverse_iterator position)           
+	vector_multimap<K, T, C, A, RAC>::erase(const_reverse_iterator position) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<base_type&>().erase(eastl::declval<const_iterator>())))           
 	{
 		return reverse_iterator(base_type::erase((++position).base()));
 	}
@@ -698,7 +698,7 @@ namespace eastl
 
 	template <typename K, typename T, typename C, typename A, typename RAC>
 	inline typename vector_multimap<K, T, C, A, RAC>::reverse_iterator
-	vector_multimap<K, T, C, A, RAC>::erase(const_reverse_iterator first, const_reverse_iterator last)
+	vector_multimap<K, T, C, A, RAC>::erase(const_reverse_iterator first, const_reverse_iterator last) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<base_type&>().erase(eastl::declval<const_iterator>(), eastl::declval<const_iterator>())))
 	{
 		return reverse_iterator(base_type::erase((++last).base(), (++first).base()));
 	}
@@ -904,7 +904,7 @@ namespace eastl
 
 	template <typename K, typename T, typename C, typename A, typename RAC>
 	inline void swap(vector_multimap<K, T, C, A, RAC>& a,
-					 vector_multimap<K, T, C, A, RAC>& b)
+					 vector_multimap<K, T, C, A, RAC>& b) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(a.swap(b)))
 	{
 		a.swap(b);
 	}
