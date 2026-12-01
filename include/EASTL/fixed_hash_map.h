@@ -104,14 +104,14 @@ namespace eastl
 		char        mNodeBuffer[fixed_allocator_type::kBufferSize]; // kBufferSize will take into account alignment requirements.
 
 	public:
-		explicit fixed_hash_map(const overflow_allocator_type& overflowAllocator);
+		explicit fixed_hash_map(const overflow_allocator_type& overflowAllocator) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<Hash>::value && eastl::is_nothrow_copy_constructible<Predicate>::value && eastl::is_nothrow_copy_constructible<fixed_allocator_type>::value && eastl::is_nothrow_default_constructible<Hash>::value && eastl::is_nothrow_default_constructible<Predicate>::value && EA_NOEXCEPT_EXPR(fixed_allocator_type(eastl::declval<void*>(), eastl::declval<void*>(), eastl::declval<const overflow_allocator_type&>())));
 
 		explicit fixed_hash_map(const Hash& hashFunction = Hash(), 
-								const Predicate& predicate = Predicate());
+								const Predicate& predicate = Predicate()) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<Hash>::value && eastl::is_nothrow_copy_constructible<Predicate>::value && eastl::is_nothrow_copy_constructible<fixed_allocator_type>::value && EA_NOEXCEPT_EXPR(fixed_allocator_type(eastl::declval<void*>(), eastl::declval<void*>())) && EA_NOEXCEPT_EXPR(eastl::declval<fixed_allocator_type&>().set_name(eastl::declval<const char*>())));
 
 		fixed_hash_map(const Hash& hashFunction, 
 					   const Predicate& predicate,
-					   const overflow_allocator_type& overflowAllocator);
+					   const overflow_allocator_type& overflowAllocator) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<Hash>::value && eastl::is_nothrow_copy_constructible<Predicate>::value && eastl::is_nothrow_copy_constructible<fixed_allocator_type>::value && EA_NOEXCEPT_EXPR(fixed_allocator_type(eastl::declval<void*>(), eastl::declval<void*>(), eastl::declval<const overflow_allocator_type&>())));
 
 		template <typename InputIterator>
 		fixed_hash_map(InputIterator first, InputIterator last, 
@@ -129,17 +129,17 @@ namespace eastl
 
 		void swap(this_type& x);
 
-		void reset_lose_memory(); // This is a unilateral reset to an initially empty state. No destructors are called, no deallocation occurs.
+		void reset_lose_memory() EA_NOEXCEPT; // This is a unilateral reset to an initially empty state. No destructors are called, no deallocation occurs.
 
-		size_type max_size() const;
+		size_type max_size() const EA_NOEXCEPT;
 
 		const overflow_allocator_type& get_overflow_allocator() const EA_NOEXCEPT;
 		overflow_allocator_type&       get_overflow_allocator() EA_NOEXCEPT;
-		void                           set_overflow_allocator(const overflow_allocator_type& allocator);
+		void                           set_overflow_allocator(const overflow_allocator_type& allocator) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<fixed_allocator_type&>().set_overflow_allocator(eastl::declval<const overflow_allocator_type&>())));
 
-		static constexpr bool can_overflow() { return bEnableOverflow; }
+		static constexpr bool can_overflow() EA_NOEXCEPT { return bEnableOverflow; }
 
-		void clear(bool clearBuckets); 
+		void clear(bool clearBuckets) EA_NOEXCEPT; 
 	}; // fixed_hash_map
 
 
@@ -198,14 +198,14 @@ namespace eastl
 		char        mNodeBuffer[fixed_allocator_type::kBufferSize]; // kBufferSize will take into account alignment requirements.
 
 	public:
-		explicit fixed_hash_multimap(const overflow_allocator_type& overflowAllocator);
+		explicit fixed_hash_multimap(const overflow_allocator_type& overflowAllocator) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<Hash>::value && eastl::is_nothrow_copy_constructible<Predicate>::value && eastl::is_nothrow_copy_constructible<fixed_allocator_type>::value && eastl::is_nothrow_default_constructible<Hash>::value && eastl::is_nothrow_default_constructible<Predicate>::value && EA_NOEXCEPT_EXPR(fixed_allocator_type(eastl::declval<void*>(), eastl::declval<void*>(), eastl::declval<const overflow_allocator_type&>())));
 
 		explicit fixed_hash_multimap(const Hash& hashFunction = Hash(), 
-										const Predicate& predicate = Predicate());
+										const Predicate& predicate = Predicate()) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<Hash>::value && eastl::is_nothrow_copy_constructible<Predicate>::value && eastl::is_nothrow_copy_constructible<fixed_allocator_type>::value && EA_NOEXCEPT_EXPR(fixed_allocator_type(eastl::declval<void*>(), eastl::declval<void*>())) && EA_NOEXCEPT_EXPR(eastl::declval<fixed_allocator_type&>().set_name(eastl::declval<const char*>())));
 
 		fixed_hash_multimap(const Hash& hashFunction,
 							const Predicate& predicate,
-							const overflow_allocator_type& overflowAllocator);
+							const overflow_allocator_type& overflowAllocator) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<Hash>::value && eastl::is_nothrow_copy_constructible<Predicate>::value && eastl::is_nothrow_copy_constructible<fixed_allocator_type>::value && EA_NOEXCEPT_EXPR(fixed_allocator_type(eastl::declval<void*>(), eastl::declval<void*>(), eastl::declval<const overflow_allocator_type&>())));
 
 		template <typename InputIterator>
 		fixed_hash_multimap(InputIterator first, InputIterator last, 
@@ -223,17 +223,17 @@ namespace eastl
 
 		void swap(this_type& x);
 
-		void reset_lose_memory(); // This is a unilateral reset to an initially empty state. No destructors are called, no deallocation occurs.
+		void reset_lose_memory() EA_NOEXCEPT; // This is a unilateral reset to an initially empty state. No destructors are called, no deallocation occurs.
 
-		size_type max_size() const;
+		size_type max_size() const EA_NOEXCEPT;
 
 		const overflow_allocator_type& get_overflow_allocator() const EA_NOEXCEPT;
 		overflow_allocator_type&       get_overflow_allocator() EA_NOEXCEPT;
-		void                           set_overflow_allocator(const overflow_allocator_type& allocator);
+		void                           set_overflow_allocator(const overflow_allocator_type& allocator) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<fixed_allocator_type&>().set_overflow_allocator(eastl::declval<const overflow_allocator_type&>())));
 
-		static constexpr bool can_overflow() { return bEnableOverflow; }
+		static constexpr bool can_overflow() EA_NOEXCEPT { return bEnableOverflow; }
 
-		void clear(bool clearBuckets); 
+		void clear(bool clearBuckets) EA_NOEXCEPT; 
 	}; // fixed_hash_multimap
 
 
@@ -247,7 +247,7 @@ namespace eastl
 
 	template <typename Key, typename T, size_t nodeCount, size_t bucketCount, bool bEnableOverflow, typename Hash, typename Predicate, bool bCacheHashCode, typename OverflowAllocator>
 	inline fixed_hash_map<Key, T, nodeCount, bucketCount, bEnableOverflow, Hash, Predicate, bCacheHashCode, OverflowAllocator>::
-	fixed_hash_map(const overflow_allocator_type& overflowAllocator)
+	fixed_hash_map(const overflow_allocator_type& overflowAllocator) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<Hash>::value && eastl::is_nothrow_copy_constructible<Predicate>::value && eastl::is_nothrow_copy_constructible<fixed_allocator_type>::value && eastl::is_nothrow_default_constructible<Hash>::value && eastl::is_nothrow_default_constructible<Predicate>::value && EA_NOEXCEPT_EXPR(fixed_allocator_type(eastl::declval<void*>(), eastl::declval<void*>(), eastl::declval<const overflow_allocator_type&>())))
 		: base_type(prime_rehash_policy::GetPrevBucketCountOnly(bucketCount), Hash(), 
 					Predicate(), fixed_allocator_type(NULL, mBucketBuffer, overflowAllocator))
 	{
@@ -263,7 +263,7 @@ namespace eastl
 	template <typename Key, typename T, size_t nodeCount, size_t bucketCount, bool bEnableOverflow, typename Hash, typename Predicate, bool bCacheHashCode, typename OverflowAllocator>
 	inline fixed_hash_map<Key, T, nodeCount, bucketCount, bEnableOverflow, Hash, Predicate, bCacheHashCode, OverflowAllocator>::
 	fixed_hash_map(const Hash& hashFunction, 
-				   const Predicate& predicate)
+				   const Predicate& predicate) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<Hash>::value && eastl::is_nothrow_copy_constructible<Predicate>::value && eastl::is_nothrow_copy_constructible<fixed_allocator_type>::value && EA_NOEXCEPT_EXPR(fixed_allocator_type(eastl::declval<void*>(), eastl::declval<void*>())) && EA_NOEXCEPT_EXPR(eastl::declval<fixed_allocator_type&>().set_name(eastl::declval<const char*>())))
 		: base_type(prime_rehash_policy::GetPrevBucketCountOnly(bucketCount), hashFunction, 
 					predicate, fixed_allocator_type(NULL, mBucketBuffer))
 	{
@@ -286,7 +286,7 @@ namespace eastl
 	inline fixed_hash_map<Key, T, nodeCount, bucketCount, bEnableOverflow, Hash, Predicate, bCacheHashCode, OverflowAllocator>::
 	fixed_hash_map(const Hash& hashFunction, 
 				   const Predicate& predicate,
-				   const overflow_allocator_type& overflowAllocator)
+				   const overflow_allocator_type& overflowAllocator) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<Hash>::value && eastl::is_nothrow_copy_constructible<Predicate>::value && eastl::is_nothrow_copy_constructible<fixed_allocator_type>::value && EA_NOEXCEPT_EXPR(fixed_allocator_type(eastl::declval<void*>(), eastl::declval<void*>(), eastl::declval<const overflow_allocator_type&>())))
 		: base_type(prime_rehash_policy::GetPrevBucketCountOnly(bucketCount), hashFunction, 
 					predicate, fixed_allocator_type(NULL, mBucketBuffer, overflowAllocator))
 	{
@@ -447,7 +447,7 @@ namespace eastl
 
 	template <typename Key, typename T, size_t nodeCount, size_t bucketCount, bool bEnableOverflow, typename Hash, typename Predicate, bool bCacheHashCode, typename OverflowAllocator>
 	inline void fixed_hash_map<Key, T, nodeCount, bucketCount, bEnableOverflow, Hash, Predicate, bCacheHashCode, OverflowAllocator>::
-	reset_lose_memory()
+	reset_lose_memory() EA_NOEXCEPT
 	{
 		base_type::mnBucketCount = (size_type)base_type::mRehashPolicy.GetPrevBucketCount((uint32_t)bucketCount);
 		base_type::mnElementCount = 0;
@@ -458,7 +458,7 @@ namespace eastl
 
 	template <typename Key, typename T, size_t nodeCount, size_t bucketCount, bool bEnableOverflow, typename Hash, typename Predicate, bool bCacheHashCode, typename OverflowAllocator>
 	inline typename fixed_hash_map<Key, T, nodeCount, bucketCount, bEnableOverflow, Hash, Predicate, bCacheHashCode, OverflowAllocator>::size_type 
-	fixed_hash_map<Key, T, nodeCount, bucketCount, bEnableOverflow, Hash, Predicate, bCacheHashCode, OverflowAllocator>::max_size() const
+	fixed_hash_map<Key, T, nodeCount, bucketCount, bEnableOverflow, Hash, Predicate, bCacheHashCode, OverflowAllocator>::max_size() const EA_NOEXCEPT
 	{
 		return kMaxSize;
 	}
@@ -482,7 +482,7 @@ namespace eastl
 
 	template <typename Key, typename T, size_t nodeCount, size_t bucketCount, bool bEnableOverflow, typename Hash, typename Predicate, bool bCacheHashCode, typename OverflowAllocator>
 	inline void fixed_hash_map<Key, T, nodeCount, bucketCount, bEnableOverflow, Hash, Predicate, bCacheHashCode, OverflowAllocator>::
-	set_overflow_allocator(const overflow_allocator_type& allocator)
+	set_overflow_allocator(const overflow_allocator_type& allocator) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<fixed_allocator_type&>().set_overflow_allocator(eastl::declval<const overflow_allocator_type&>())))
 	{
 		mAllocator.set_overflow_allocator(allocator);
 	}
@@ -490,7 +490,7 @@ namespace eastl
 
 	template <typename Key, typename T, size_t nodeCount, size_t bucketCount, bool bEnableOverflow, typename Hash, typename Predicate, bool bCacheHashCode, typename OverflowAllocator>
 	inline void fixed_hash_map<Key, T, nodeCount, bucketCount, bEnableOverflow, Hash, Predicate, bCacheHashCode, OverflowAllocator>::
-	clear(bool clearBuckets)
+	clear(bool clearBuckets) EA_NOEXCEPT
 	{
 		base_type::DoFreeNodes(base_type::mpBucketArray, base_type::mnBucketCount);
 		if(clearBuckets)
@@ -524,7 +524,7 @@ namespace eastl
 
 	template <typename Key, typename T, size_t nodeCount, size_t bucketCount, bool bEnableOverflow, typename Hash, typename Predicate, bool bCacheHashCode, typename OverflowAllocator>
 	inline fixed_hash_multimap<Key, T, nodeCount, bucketCount, bEnableOverflow, Hash, Predicate, bCacheHashCode, OverflowAllocator>::
-	fixed_hash_multimap(const overflow_allocator_type& overflowAllocator)
+	fixed_hash_multimap(const overflow_allocator_type& overflowAllocator) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<Hash>::value && eastl::is_nothrow_copy_constructible<Predicate>::value && eastl::is_nothrow_copy_constructible<fixed_allocator_type>::value && eastl::is_nothrow_default_constructible<Hash>::value && eastl::is_nothrow_default_constructible<Predicate>::value && EA_NOEXCEPT_EXPR(fixed_allocator_type(eastl::declval<void*>(), eastl::declval<void*>(), eastl::declval<const overflow_allocator_type&>())))
 		: base_type(prime_rehash_policy::GetPrevBucketCountOnly(bucketCount), Hash(), 
 					Predicate(), fixed_allocator_type(NULL, mBucketBuffer, overflowAllocator))
 	{
@@ -542,7 +542,7 @@ namespace eastl
 	template <typename Key, typename T, size_t nodeCount, size_t bucketCount, bool bEnableOverflow, typename Hash, typename Predicate, bool bCacheHashCode, typename OverflowAllocator>
 	inline fixed_hash_multimap<Key, T, nodeCount, bucketCount, bEnableOverflow, Hash, Predicate, bCacheHashCode, OverflowAllocator>::
 	fixed_hash_multimap(const Hash& hashFunction, 
-						const Predicate& predicate)
+						const Predicate& predicate) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<Hash>::value && eastl::is_nothrow_copy_constructible<Predicate>::value && eastl::is_nothrow_copy_constructible<fixed_allocator_type>::value && EA_NOEXCEPT_EXPR(fixed_allocator_type(eastl::declval<void*>(), eastl::declval<void*>())) && EA_NOEXCEPT_EXPR(eastl::declval<fixed_allocator_type&>().set_name(eastl::declval<const char*>())))
 		: base_type(prime_rehash_policy::GetPrevBucketCountOnly(bucketCount), hashFunction, 
 					predicate, fixed_allocator_type(NULL, mBucketBuffer))
 	{
@@ -563,7 +563,7 @@ namespace eastl
 	inline fixed_hash_multimap<Key, T, nodeCount, bucketCount, bEnableOverflow, Hash, Predicate, bCacheHashCode, OverflowAllocator>::
 	fixed_hash_multimap(const Hash& hashFunction,
 						const Predicate& predicate,
-						const overflow_allocator_type& overflowAllocator)
+						const overflow_allocator_type& overflowAllocator) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<Hash>::value && eastl::is_nothrow_copy_constructible<Predicate>::value && eastl::is_nothrow_copy_constructible<fixed_allocator_type>::value && EA_NOEXCEPT_EXPR(fixed_allocator_type(eastl::declval<void*>(), eastl::declval<void*>(), eastl::declval<const overflow_allocator_type&>())))
 		: base_type(prime_rehash_policy::GetPrevBucketCountOnly(bucketCount), hashFunction, 
 					predicate, fixed_allocator_type(NULL, mBucketBuffer, overflowAllocator))
 	{
@@ -722,7 +722,7 @@ namespace eastl
 
 	template <typename Key, typename T, size_t nodeCount, size_t bucketCount, bool bEnableOverflow, typename Hash, typename Predicate, bool bCacheHashCode, typename OverflowAllocator>
 	inline void fixed_hash_multimap<Key, T, nodeCount, bucketCount, bEnableOverflow, Hash, Predicate, bCacheHashCode, OverflowAllocator>::
-	reset_lose_memory()
+	reset_lose_memory() EA_NOEXCEPT
 	{
 		base_type::mnBucketCount = (size_type)base_type::mRehashPolicy.GetPrevBucketCount((uint32_t)bucketCount);
 		base_type::mnElementCount = 0;
@@ -733,7 +733,7 @@ namespace eastl
 
 	template <typename Key, typename T, size_t nodeCount, size_t bucketCount, bool bEnableOverflow, typename Hash, typename Predicate, bool bCacheHashCode, typename OverflowAllocator>
 	inline typename fixed_hash_multimap<Key, T, nodeCount, bucketCount, bEnableOverflow, Hash, Predicate, bCacheHashCode, OverflowAllocator>::size_type
-	fixed_hash_multimap<Key, T, nodeCount, bucketCount, bEnableOverflow, Hash, Predicate, bCacheHashCode, OverflowAllocator>::max_size() const
+	fixed_hash_multimap<Key, T, nodeCount, bucketCount, bEnableOverflow, Hash, Predicate, bCacheHashCode, OverflowAllocator>::max_size() const EA_NOEXCEPT
 	{
 		return kMaxSize;
 	}
@@ -756,7 +756,7 @@ namespace eastl
 
 
 	template <typename Key, typename T, size_t nodeCount, size_t bucketCount, bool bEnableOverflow, typename Hash, typename Predicate, bool bCacheHashCode, typename OverflowAllocator>
-	inline void fixed_hash_multimap<Key, T, nodeCount, bucketCount, bEnableOverflow, Hash, Predicate, bCacheHashCode, OverflowAllocator>::set_overflow_allocator(const overflow_allocator_type& allocator)
+	inline void fixed_hash_multimap<Key, T, nodeCount, bucketCount, bEnableOverflow, Hash, Predicate, bCacheHashCode, OverflowAllocator>::set_overflow_allocator(const overflow_allocator_type& allocator) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<fixed_allocator_type&>().set_overflow_allocator(eastl::declval<const overflow_allocator_type&>())))
 	{
 		mAllocator.set_overflow_allocator(allocator);
 	}
@@ -764,7 +764,7 @@ namespace eastl
 
 	template <typename Key, typename T, size_t nodeCount, size_t bucketCount, bool bEnableOverflow, typename Hash, typename Predicate, bool bCacheHashCode, typename OverflowAllocator>
 	inline void fixed_hash_multimap<Key, T, nodeCount, bucketCount, bEnableOverflow, Hash, Predicate, bCacheHashCode, OverflowAllocator>::
-	clear(bool clearBuckets)
+	clear(bool clearBuckets) EA_NOEXCEPT
 	{
 		base_type::DoFreeNodes(base_type::mpBucketArray, base_type::mnBucketCount);
 		if(clearBuckets)

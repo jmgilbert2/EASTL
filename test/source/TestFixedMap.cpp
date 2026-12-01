@@ -50,6 +50,22 @@ typedef eastl::fixed_multimap<TestObject, TestObject, kContainerSize> VMM4;
 ///////////////////////////////////////////////////////////////////////////////
 
 
+///////////////////////////////////////////////////////////////////////////////
+// Exception specifications (EASTL extensions). Without overflow, a fixed_map never allocates from the heap, so
+// constructing it empty and its observers can't throw.
+namespace
+{
+	typedef fixed_map<int, int, 8, false> FixedMapNoexcept;
+	static_assert(noexcept(FixedMapNoexcept()), "fixed_map() without overflow must be noexcept");
+	static_assert(noexcept(FixedMapNoexcept(eastl::declval<const FixedMapNoexcept::overflow_allocator_type&>())), "fixed_map(const overflow_allocator_type&) without overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedMapNoexcept&>().reset_lose_memory()), "fixed_map::reset_lose_memory must be noexcept");
+	static_assert(noexcept(eastl::declval<const FixedMapNoexcept&>().max_size()), "fixed_map::max_size must be noexcept");
+	static_assert(noexcept(FixedMapNoexcept::can_overflow()), "fixed_map::can_overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedMapNoexcept&>().set_overflow_allocator(eastl::declval<const FixedMapNoexcept::overflow_allocator_type&>())), "fixed_map::set_overflow_allocator without overflow must be noexcept");
+	static_assert(noexcept(FixedMapNoexcept(eastl::declval<const FixedMapNoexcept::key_compare&>())), "fixed_map(const Compare&) without overflow must be noexcept");
+}
+
+
 EA_DISABLE_VC_WARNING(6262)
 int TestFixedMap()
 {

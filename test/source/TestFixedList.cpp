@@ -40,6 +40,29 @@ namespace FixedListTest
 }
 
 
+///////////////////////////////////////////////////////////////////////////////
+// Exception specifications (EASTL extensions). Without overflow, a fixed_list never allocates from the heap, so
+// constructing it empty and its observers can't throw.
+namespace
+{
+	typedef fixed_list<int, 8, false> FixedListNoexcept;
+	static_assert(noexcept(FixedListNoexcept()), "fixed_list() without overflow must be noexcept");
+	static_assert(noexcept(FixedListNoexcept(eastl::declval<const FixedListNoexcept::overflow_allocator_type&>())), "fixed_list(const overflow_allocator_type&) without overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedListNoexcept&>().reset_lose_memory()), "fixed_list::reset_lose_memory must be noexcept");
+	static_assert(noexcept(eastl::declval<const FixedListNoexcept&>().max_size()), "fixed_list::max_size must be noexcept");
+	static_assert(noexcept(FixedListNoexcept::can_overflow()), "fixed_list::can_overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedListNoexcept&>().set_overflow_allocator(eastl::declval<const FixedListNoexcept::overflow_allocator_type&>())), "fixed_list::set_overflow_allocator without overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<const FixedListNoexcept&>().full()), "fixed_list::full must be noexcept");
+	static_assert(noexcept(eastl::declval<const FixedListNoexcept&>().has_overflowed()), "fixed_list::has_overflowed must be noexcept");
+
+	typedef FixedListNoexcept::fixed_allocator_type FixedListNoexceptA;
+	static_assert(noexcept(eastl::declval<FixedListNoexceptA&>().allocate(size_t(1))), "fixed_node_allocator::allocate without overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedListNoexceptA&>().deallocate(nullptr, size_t(1))), "fixed_node_allocator::deallocate must be noexcept");
+	static_assert(noexcept(FixedListNoexceptA(eastl::declval<const FixedListNoexceptA&>())), "fixed_node_allocator copy without overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<const FixedListNoexceptA&>() == eastl::declval<const FixedListNoexceptA&>()), "fixed_node_allocator == must be noexcept");
+}
+
+
 EA_DISABLE_VC_WARNING(6262)
 int TestFixedList()
 {

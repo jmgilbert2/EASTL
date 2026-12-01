@@ -199,6 +199,23 @@ static bool FixedStringHashMatchesString(const FixedStringType& fs)
 }
 
 
+///////////////////////////////////////////////////////////////////////////////
+// Exception specifications (EASTL extensions). Without overflow, a fixed_string never allocates from the heap, so
+// constructing it empty and its observers can't throw.
+namespace
+{
+	typedef fixed_string<char, 8, false> FixedStringNoexcept;
+	static_assert(noexcept(FixedStringNoexcept()), "fixed_string() without overflow must be noexcept");
+	static_assert(noexcept(FixedStringNoexcept(eastl::declval<const FixedStringNoexcept::overflow_allocator_type&>())), "fixed_string(const overflow_allocator_type&) without overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedStringNoexcept&>().reset_lose_memory()), "fixed_string::reset_lose_memory must be noexcept");
+	static_assert(noexcept(eastl::declval<const FixedStringNoexcept&>().max_size()), "fixed_string::max_size must be noexcept");
+	static_assert(noexcept(FixedStringNoexcept::can_overflow()), "fixed_string::can_overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedStringNoexcept&>().set_overflow_allocator(eastl::declval<const FixedStringNoexcept::overflow_allocator_type&>())), "fixed_string::set_overflow_allocator without overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<const FixedStringNoexcept&>().full()), "fixed_string::full must be noexcept");
+	static_assert(noexcept(eastl::declval<const FixedStringNoexcept&>().has_overflowed()), "fixed_string::has_overflowed must be noexcept");
+}
+
+
 int TestFixedString()
 {
 	int nErrorCount = 0;

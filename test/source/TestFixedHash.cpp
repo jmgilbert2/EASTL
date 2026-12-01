@@ -184,6 +184,30 @@ int TestFixedHashMapClearBuckets()
 }
 
 
+///////////////////////////////////////////////////////////////////////////////
+// Exception specifications (EASTL extensions). Without overflow, a fixed hash container (its buckets are in the object too) never allocates from the heap, so
+// constructing it empty and its observers can't throw.
+namespace
+{
+	typedef fixed_hash_map<int, int, 8, 9, false> FixedHashMapNoexcept;
+	typedef fixed_hash_set<int, 8, 9, false> FixedHashSetNoexcept;
+	static_assert(noexcept(FixedHashMapNoexcept()), "fixed_hash_map() without overflow must be noexcept");
+	static_assert(noexcept(FixedHashMapNoexcept(eastl::declval<const FixedHashMapNoexcept::overflow_allocator_type&>())), "fixed_hash_map(const overflow_allocator_type&) without overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedHashMapNoexcept&>().reset_lose_memory()), "fixed_hash_map::reset_lose_memory must be noexcept");
+	static_assert(noexcept(eastl::declval<const FixedHashMapNoexcept&>().max_size()), "fixed_hash_map::max_size must be noexcept");
+	static_assert(noexcept(FixedHashMapNoexcept::can_overflow()), "fixed_hash_map::can_overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedHashMapNoexcept&>().set_overflow_allocator(eastl::declval<const FixedHashMapNoexcept::overflow_allocator_type&>())), "fixed_hash_map::set_overflow_allocator without overflow must be noexcept");
+	static_assert(noexcept(FixedHashSetNoexcept()), "fixed_hash_set() without overflow must be noexcept");
+	static_assert(noexcept(FixedHashSetNoexcept(eastl::declval<const FixedHashSetNoexcept::overflow_allocator_type&>())), "fixed_hash_set(const overflow_allocator_type&) without overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedHashSetNoexcept&>().reset_lose_memory()), "fixed_hash_set::reset_lose_memory must be noexcept");
+	static_assert(noexcept(eastl::declval<const FixedHashSetNoexcept&>().max_size()), "fixed_hash_set::max_size must be noexcept");
+	static_assert(noexcept(FixedHashSetNoexcept::can_overflow()), "fixed_hash_set::can_overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedHashSetNoexcept&>().set_overflow_allocator(eastl::declval<const FixedHashSetNoexcept::overflow_allocator_type&>())), "fixed_hash_set::set_overflow_allocator without overflow must be noexcept");
+	static_assert(noexcept(FixedHashMapNoexcept(eastl::declval<const eastl::hash<int>&>(), eastl::declval<const eastl::equal_to<int>&>())), "fixed_hash_map(const Hash&, const Predicate&) without overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedHashMapNoexcept&>().clear(true)), "fixed_hash_map::clear(bool) must be noexcept");
+}
+
+
 EA_DISABLE_VC_WARNING(6262)
 int TestFixedHash()
 {

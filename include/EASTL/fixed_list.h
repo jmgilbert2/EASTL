@@ -92,8 +92,8 @@ namespace eastl
 		using base_type::internalAllocator;
 
 	public:
-		fixed_list();
-		explicit fixed_list(const overflow_allocator_type& overflowAllocator); // Only applicable if bEnableOverflow is true.
+		fixed_list() EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(base_type(fixed_allocator_type(eastl::declval<void*>()))) && EA_NOEXCEPT_EXPR(eastl::declval<fixed_allocator_type&>().set_name(eastl::declval<const char*>())));
+		explicit fixed_list(const overflow_allocator_type& overflowAllocator) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(base_type(fixed_allocator_type(eastl::declval<void*>(), eastl::declval<const overflow_allocator_type&>())))); // Only applicable if bEnableOverflow is true.
 		explicit fixed_list(size_type n);                                      // Currently we don't support overflowAllocator specification for other constructors, for simplicity.
 		fixed_list(size_type n, const value_type& value);
 		fixed_list(const this_type& x);
@@ -109,11 +109,11 @@ namespace eastl
 		this_type& operator=(this_type&& x);
 
 		void      swap(this_type& x);
-		void      reset_lose_memory();      // This is a unilateral reset to an initially empty state. No destructors are called, no deallocation occurs.
-		size_type max_size() const;         // Returns the max fixed size, which is the user-supplied nodeCount parameter.
-		bool      full() const;             // Returns true if the fixed space has been fully allocated. Note that if overflow is enabled, the container size can be greater than nodeCount but full() could return true because the fixed space may have a recently freed slot. 
-		bool      has_overflowed() const;   // Returns true if the allocations spilled over into the overflow allocator. Meaningful only if overflow is enabled.
-		static constexpr bool can_overflow() { return bEnableOverflow; } // Returns the value of the bEnableOverflow template parameter.
+		void      reset_lose_memory() EA_NOEXCEPT;      // This is a unilateral reset to an initially empty state. No destructors are called, no deallocation occurs.
+		size_type max_size() const EA_NOEXCEPT;         // Returns the max fixed size, which is the user-supplied nodeCount parameter.
+		bool      full() const EA_NOEXCEPT;             // Returns true if the fixed space has been fully allocated. Note that if overflow is enabled, the container size can be greater than nodeCount but full() could return true because the fixed space may have a recently freed slot. 
+		bool      has_overflowed() const EA_NOEXCEPT;   // Returns true if the allocations spilled over into the overflow allocator. Meaningful only if overflow is enabled.
+		static constexpr bool can_overflow() EA_NOEXCEPT { return bEnableOverflow; } // Returns the value of the bEnableOverflow template parameter.
 
 		// list's splice and merge relink x's nodes, which requires equal allocators. Another fixed_list's nodes live in
 		// its own buffer, so these move its elements instead (and relink when x is this list).
@@ -136,7 +136,7 @@ namespace eastl
 		// OverflowAllocator
 		const overflow_allocator_type& get_overflow_allocator() const EA_NOEXCEPT;
 		overflow_allocator_type&       get_overflow_allocator() EA_NOEXCEPT;
-		void                           set_overflow_allocator(const overflow_allocator_type& allocator);
+		void                           set_overflow_allocator(const overflow_allocator_type& allocator) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<fixed_allocator_type&>().set_overflow_allocator(eastl::declval<const overflow_allocator_type&>())));
 	}; // fixed_list
 
 
@@ -146,7 +146,7 @@ namespace eastl
 	///////////////////////////////////////////////////////////////////////
 
 	template <typename T, size_t nodeCount, bool bEnableOverflow, typename OverflowAllocator>
-	inline fixed_list<T, nodeCount, bEnableOverflow, OverflowAllocator>::fixed_list()
+	inline fixed_list<T, nodeCount, bEnableOverflow, OverflowAllocator>::fixed_list() EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(base_type(fixed_allocator_type(eastl::declval<void*>()))) && EA_NOEXCEPT_EXPR(eastl::declval<fixed_allocator_type&>().set_name(eastl::declval<const char*>())))
 		: base_type(fixed_allocator_type(mBuffer))
 	{
 		#if EASTL_NAME_ENABLED
@@ -156,7 +156,7 @@ namespace eastl
 
 
 	template <typename T, size_t nodeCount, bool bEnableOverflow, typename OverflowAllocator>
-	inline fixed_list<T, nodeCount, bEnableOverflow, OverflowAllocator>::fixed_list(const overflow_allocator_type& overflowAllocator)
+	inline fixed_list<T, nodeCount, bEnableOverflow, OverflowAllocator>::fixed_list(const overflow_allocator_type& overflowAllocator) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(base_type(fixed_allocator_type(eastl::declval<void*>(), eastl::declval<const overflow_allocator_type&>()))))
 		: base_type(fixed_allocator_type(mBuffer, overflowAllocator))
 	{
 	}
@@ -409,7 +409,7 @@ namespace eastl
 
 
 	template <typename T, size_t nodeCount, bool bEnableOverflow, typename OverflowAllocator>
-	inline void fixed_list<T, nodeCount, bEnableOverflow, OverflowAllocator>::reset_lose_memory()
+	inline void fixed_list<T, nodeCount, bEnableOverflow, OverflowAllocator>::reset_lose_memory() EA_NOEXCEPT
 	{
 		base_type::reset_lose_memory();
 		get_allocator().reset(mBuffer);
@@ -418,14 +418,14 @@ namespace eastl
 
 	template <typename T, size_t nodeCount, bool bEnableOverflow, typename OverflowAllocator>
 	inline typename fixed_list<T, nodeCount, bEnableOverflow, OverflowAllocator>::size_type
-	fixed_list<T, nodeCount, bEnableOverflow, OverflowAllocator>::max_size() const
+	fixed_list<T, nodeCount, bEnableOverflow, OverflowAllocator>::max_size() const EA_NOEXCEPT
 	{
 		return kMaxSize;
 	}
 
 
 	template <typename T, size_t nodeCount, bool bEnableOverflow, typename OverflowAllocator>
-	inline bool fixed_list<T, nodeCount, bEnableOverflow, OverflowAllocator>::full() const
+	inline bool fixed_list<T, nodeCount, bEnableOverflow, OverflowAllocator>::full() const EA_NOEXCEPT
 	{
 		// Note: This implementation isn't right in the case of bEnableOverflow = true because it will return 
 		// false for the case that  there are free nodes from the buffer but also nodes from the dynamic heap. 
@@ -437,7 +437,7 @@ namespace eastl
 
 
 	template <typename T, size_t nodeCount, bool bEnableOverflow, typename OverflowAllocator>
-	inline bool fixed_list<T, nodeCount, bEnableOverflow, OverflowAllocator>::has_overflowed() const
+	inline bool fixed_list<T, nodeCount, bEnableOverflow, OverflowAllocator>::has_overflowed() const EA_NOEXCEPT
 	{
 		#if EASTL_FIXED_SIZE_TRACKING_ENABLED // If we can use this faster pathway (as size() may be slow)...
 			return (internalAllocator().mPool.mnPeakSize > kMaxSize);
@@ -465,7 +465,7 @@ namespace eastl
 
 	template <typename T, size_t nodeCount, bool bEnableOverflow, typename OverflowAllocator>
 	inline void 
-	fixed_list<T, nodeCount, bEnableOverflow, OverflowAllocator>::set_overflow_allocator(const overflow_allocator_type& allocator)
+	fixed_list<T, nodeCount, bEnableOverflow, OverflowAllocator>::set_overflow_allocator(const overflow_allocator_type& allocator) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<fixed_allocator_type&>().set_overflow_allocator(eastl::declval<const overflow_allocator_type&>())))
 	{
 		internalAllocator().set_overflow_allocator(allocator);
 	}

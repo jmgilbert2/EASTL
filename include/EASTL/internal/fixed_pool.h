@@ -133,7 +133,7 @@ namespace eastl
 	public:
 		/// fixed_pool_base
 		///
-		fixed_pool_base(void* pMemory = NULL)
+		fixed_pool_base(void* pMemory = NULL) EA_NOEXCEPT
 			: mpHead((Link*)pMemory)
 			, mpNext((Link*)pMemory)
 			, mpCapacity((Link*)pMemory)
@@ -158,7 +158,7 @@ namespace eastl
 
 		/// operator=
 		///
-		fixed_pool_base& operator=(const fixed_pool_base&)
+		fixed_pool_base& operator=(const fixed_pool_base&) EA_NOEXCEPT
 		{
 			// By design we do nothing. We don't attempt to deep-copy member data. 
 			return *this;
@@ -173,7 +173,7 @@ namespace eastl
 		/// after constructing the fixed_pool with the default constructor.
 		///
 		EASTL_API void init(void* pMemory, size_t memorySize, size_t nodeSize,
-							size_t alignment, size_t alignmentOffset = 0);
+							size_t alignment, size_t alignmentOffset = 0) EA_NOEXCEPT;
 
 
 		/// peak_size
@@ -181,7 +181,7 @@ namespace eastl
 		/// Returns the maximum number of outstanding allocations there have been
 		/// at any one time. This represents a high water mark for the allocation count.
 		///
-		size_t peak_size() const
+		size_t peak_size() const EA_NOEXCEPT
 		{
 			#if EASTL_FIXED_SIZE_TRACKING_ENABLED
 				return mnPeakSize;
@@ -195,7 +195,7 @@ namespace eastl
 		///
 		/// Returns true if there are any free links.
 		///
-		bool can_allocate() const
+		bool can_allocate() const EA_NOEXCEPT
 		{
 			return (mpHead != NULL) || (mpNext != mpCapacity);
 		}
@@ -246,7 +246,7 @@ namespace eastl
 		/// Even though init may have a pMemory argument, this arg is useful 
 		/// for temporary storage, as per copy construction.
 		///
-		fixed_pool(void* pMemory = NULL)
+		fixed_pool(void* pMemory = NULL) EA_NOEXCEPT
 			: fixed_pool_base(pMemory)
 		{
 		}
@@ -257,7 +257,7 @@ namespace eastl
 		/// Constructs a fixed_pool with a given set of parameters.
 		///
 		fixed_pool(void* pMemory, size_t memorySize, size_t nodeSize, 
-					size_t alignment, size_t alignmentOffset = 0)
+					size_t alignment, size_t alignmentOffset = 0) EA_NOEXCEPT
 		{
 			init(pMemory, memorySize, nodeSize, alignment, alignmentOffset);
 		}
@@ -275,7 +275,7 @@ namespace eastl
 
 		/// operator=
 		///
-		fixed_pool& operator=(const fixed_pool&)
+		fixed_pool& operator=(const fixed_pool&) EA_NOEXCEPT
 		{
 			// By design we do nothing. We don't attempt to deep-copy member data. 
 			return *this;
@@ -287,7 +287,7 @@ namespace eastl
 		/// Allocates a new object of the size specified upon class initialization.
 		/// Returns NULL if there is no more memory. 
 		///
-		void* allocate()
+		void* allocate() EA_NOEXCEPT
 		{
 			Link* pLink = mpHead;
 
@@ -324,7 +324,7 @@ namespace eastl
 			}
 		}
 
-		void* allocate(size_t /*alignment*/, size_t /*offset*/)
+		void* allocate(size_t /*alignment*/, size_t /*offset*/) EA_NOEXCEPT
 		{
 			return allocate();
 		}
@@ -335,7 +335,7 @@ namespace eastl
 		/// If the given node was not allocated by allocate() then the behaviour 
 		/// is undefined.
 		///
-		void deallocate(void* p)
+		void deallocate(void* p) EA_NOEXCEPT
 		{
 			#if EASTL_FIXED_SIZE_TRACKING_ENABLED
 				--mnCurrentSize;
@@ -349,13 +349,13 @@ namespace eastl
 		using fixed_pool_base::can_allocate;
 
 
-		const char* get_name() const
+		const char* get_name() const EA_NOEXCEPT
 		{
 			return EASTL_FIXED_POOL_DEFAULT_NAME;
 		}
 
 
-		void set_name(const char*)
+		void set_name(const char*) EA_NOEXCEPT
 		{
 			// Nothing to do. We don't allocate memory.
 		}
@@ -380,7 +380,7 @@ namespace eastl
 		EASTL_ALLOCATOR_EXPLICIT_CHECK(OverflowAllocator);
 
 
-		fixed_pool_with_overflow(void* pMemory = NULL)
+		fixed_pool_with_overflow(void* pMemory = NULL) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<OverflowAllocator, const char*>::value))
 			: fixed_pool_base(pMemory),
 			  mOverflowAllocator(EASTL_FIXED_POOL_DEFAULT_NAME)
 		{
@@ -388,7 +388,7 @@ namespace eastl
 		}
 
 
-		fixed_pool_with_overflow(void* pMemory, const overflow_allocator_type& allocator)
+		fixed_pool_with_overflow(void* pMemory, const overflow_allocator_type& allocator) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<OverflowAllocator>::value)
 			: fixed_pool_base(pMemory),
 			  mOverflowAllocator(allocator)
 		{
@@ -397,7 +397,7 @@ namespace eastl
 
 
 		fixed_pool_with_overflow(void* pMemory, size_t memorySize, size_t nodeSize, 
-								 size_t alignment, size_t alignmentOffset = 0)
+								 size_t alignment, size_t alignmentOffset = 0) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<OverflowAllocator, const char*>::value))
 			: mOverflowAllocator(EASTL_FIXED_POOL_DEFAULT_NAME)
 		{
 			fixed_pool_base::init(pMemory, memorySize, nodeSize, alignment, alignmentOffset);
@@ -408,7 +408,7 @@ namespace eastl
 
 		fixed_pool_with_overflow(void* pMemory, size_t memorySize, size_t nodeSize, 
 								 size_t alignment, size_t alignmentOffset,
-								 const overflow_allocator_type& allocator)
+								 const overflow_allocator_type& allocator) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<OverflowAllocator>::value)
 			: mOverflowAllocator(allocator)
 		{
 			fixed_pool_base::init(pMemory, memorySize, nodeSize, alignment, alignmentOffset);
@@ -426,7 +426,7 @@ namespace eastl
 		//}
 
 
-		fixed_pool_with_overflow& operator=(const fixed_pool_with_overflow& x)
+		fixed_pool_with_overflow& operator=(const fixed_pool_with_overflow& x) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_assignable<OverflowAllocator>::value)
 		{
 			#if EASTL_ALLOCATOR_COPY_ENABLED
 				mOverflowAllocator = x.mOverflowAllocator;
@@ -439,7 +439,7 @@ namespace eastl
 
 
 		void init(void* pMemory, size_t memorySize, size_t nodeSize,
-					size_t alignment, size_t alignmentOffset = 0)
+					size_t alignment, size_t alignmentOffset = 0) EA_NOEXCEPT
 		{
 			fixed_pool_base::init(pMemory, memorySize, nodeSize, alignment, alignmentOffset);
 
@@ -518,7 +518,7 @@ namespace eastl
 			return p;
 		}
 
-		void deallocate(void* p)
+		void deallocate(void* p) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR((eastl::declval<OverflowAllocator&>().deallocate(eastl::declval<void*>(), size_t()))))
 		{
 			#if EASTL_FIXED_SIZE_TRACKING_ENABLED
 				--mnCurrentSize;
@@ -537,31 +537,31 @@ namespace eastl
 		using fixed_pool_base::can_allocate;
 
 
-		const char* get_name() const
+		const char* get_name() const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<const OverflowAllocator&>().get_name()))
 		{
 			return mOverflowAllocator.get_name();
 		}
 
 
-		void set_name(const char* pName)
+		void set_name(const char* pName) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<OverflowAllocator&>().set_name(eastl::declval<const char*>())))
 		{
 			mOverflowAllocator.set_name(pName);
 		}
 
 
-		const overflow_allocator_type& get_overflow_allocator() const
+		const overflow_allocator_type& get_overflow_allocator() const EA_NOEXCEPT
 		{
 			return mOverflowAllocator;
 		}
 
 
-		overflow_allocator_type& get_overflow_allocator()
+		overflow_allocator_type& get_overflow_allocator() EA_NOEXCEPT
 		{
 			return mOverflowAllocator;
 		}
 		
 
-		void set_overflow_allocator(const overflow_allocator_type& overflowAllocator)
+		void set_overflow_allocator(const overflow_allocator_type& overflowAllocator) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_assignable<OverflowAllocator>::value)
 		{
 			mOverflowAllocator = overflowAllocator;
 		}
@@ -630,13 +630,13 @@ namespace eastl
 		//}
 
 
-		EASTL_ALLOCATOR_EXPLICIT fixed_node_allocator(void* pNodeBuffer)
+		EASTL_ALLOCATOR_EXPLICIT fixed_node_allocator(void* pNodeBuffer) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<pool_type, void*, size_t, size_t, size_t, size_t>::value))
 			: mPool(pNodeBuffer, kNodesSize, kNodeSize, kNodeAlignment, kNodeAlignmentOffset)
 		{
 		}
 
 
-		fixed_node_allocator(void* pNodeBuffer, const overflow_allocator_type& allocator)
+		fixed_node_allocator(void* pNodeBuffer, const overflow_allocator_type& allocator) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<pool_type, void*, size_t, size_t, size_t, size_t, const overflow_allocator_type&>::value))
 			: mPool(pNodeBuffer, kNodesSize, kNodeSize, kNodeAlignment, kNodeAlignmentOffset, allocator)
 		{
 		}
@@ -656,13 +656,13 @@ namespace eastl
 		/// is also a mechanism to prevent that situation from existing and being used. 
 		/// Perhaps some day we'll find a more elegant yet costless way around this. 
 		///
-		fixed_node_allocator(const this_type& x)
+		fixed_node_allocator(const this_type& x) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<pool_type, void*, size_t, size_t, size_t, size_t, const overflow_allocator_type&>::value))
 			: mPool(x.mPool.mpNext, kNodesSize, kNodeSize, kNodeAlignment, kNodeAlignmentOffset, x.mPool.mOverflowAllocator)
 		{
 		}
 
 
-		this_type& operator=(const this_type& x)
+		this_type& operator=(const this_type& x) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_assignable<pool_type>::value)
 		{
 			mPool = x.mPool;
 			return *this;
@@ -685,7 +685,7 @@ namespace eastl
 		}
 
 
-		void deallocate(void* p, size_t)
+		void deallocate(void* p, size_t) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<pool_type&>().deallocate(eastl::declval<void*>())))
 		{
 			mPool.deallocate(p);
 		}
@@ -695,7 +695,7 @@ namespace eastl
 		///
 		/// Returns true if there are any free links.
 		///
-		bool can_allocate() const
+		bool can_allocate() const EA_NOEXCEPT
 		{
 			return mPool.can_allocate();
 		}
@@ -706,19 +706,19 @@ namespace eastl
 		/// This function unilaterally resets the fixed pool back to a newly initialized
 		/// state. This is useful for using in tandem with container reset functionality.
 		///
-		void reset(void* pNodeBuffer)
+		void reset(void* pNodeBuffer) EA_NOEXCEPT
 		{
 			mPool.init(pNodeBuffer, kBufferSize, kNodeSize, kNodeAlignment, kNodeAlignmentOffset);
 		}
 
 
-		const char* get_name() const
+		const char* get_name() const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<const pool_type&>().get_name()))
 		{
 			return mPool.get_name();
 		}
 
 
-		void set_name(const char* pName)
+		void set_name(const char* pName) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<pool_type&>().set_name(eastl::declval<const char*>())))
 		{
 			mPool.set_name(pName);
 		}
@@ -736,13 +736,13 @@ namespace eastl
 		}
 
 
-		void set_overflow_allocator(const overflow_allocator_type& allocator)
+		void set_overflow_allocator(const overflow_allocator_type& allocator) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_assignable<overflow_allocator_type>::value)
 		{
 			mPool.mOverflowAllocator = allocator;
 		}
 
 
-		void copy_overflow_allocator(const this_type& x)  // This function exists so we can write generic code that works for allocators that do and don't have overflow allocators.
+		void copy_overflow_allocator(const this_type& x) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_assignable<overflow_allocator_type>::value)  // This function exists so we can write generic code that works for allocators that do and don't have overflow allocators.
 		{
 			mPool.mOverflowAllocator = x.mPool.mOverflowAllocator;
 		}
@@ -776,13 +776,13 @@ namespace eastl
 		pool_type mPool;
 
 	public:
-		EASTL_ALLOCATOR_EXPLICIT fixed_node_allocator(void* pNodeBuffer)
+		EASTL_ALLOCATOR_EXPLICIT fixed_node_allocator(void* pNodeBuffer) EA_NOEXCEPT
 			: mPool(pNodeBuffer, kNodesSize, kNodeSize, kNodeAlignment, kNodeAlignmentOffset)
 		{
 		}
 
 
-		fixed_node_allocator(void* pNodeBuffer, const overflow_allocator_type& /*allocator*/) // allocator is unused because bEnableOverflow is false in this specialization.
+		fixed_node_allocator(void* pNodeBuffer, const overflow_allocator_type& /*allocator*/) EA_NOEXCEPT // allocator is unused because bEnableOverflow is false in this specialization.
 			: mPool(pNodeBuffer, kNodesSize, kNodeSize, kNodeAlignment, kNodeAlignmentOffset)
 		{
 		}
@@ -802,20 +802,20 @@ namespace eastl
 		/// is also a mechanism to prevent that situation from existing and being used. 
 		/// Perhaps some day we'll find a more elegant yet costless way around this. 
 		///
-		fixed_node_allocator(const this_type& x)            // No need to copy the overflow allocator, because bEnableOverflow is false in this specialization.
+		fixed_node_allocator(const this_type& x) EA_NOEXCEPT            // No need to copy the overflow allocator, because bEnableOverflow is false in this specialization.
 			: mPool(x.mPool.mpNext, kNodesSize, kNodeSize, kNodeAlignment, kNodeAlignmentOffset)
 		{
 		}
 
 
-		this_type& operator=(const this_type& x)
+		this_type& operator=(const this_type& x) EA_NOEXCEPT
 		{
 			mPool = x.mPool;
 			return *this;
 		}
 
 
-		void* allocate(size_t n, int /*flags*/ = 0)
+		void* allocate(size_t n, int /*flags*/ = 0) EA_NOEXCEPT
 		{
 			(void)n;
 			EASTL_ASSERT(n == kNodeSize);
@@ -823,7 +823,7 @@ namespace eastl
 		}
 
 
-		void* allocate(size_t n, size_t alignment, size_t offset, int /*flags*/ = 0)
+		void* allocate(size_t n, size_t alignment, size_t offset, int /*flags*/ = 0) EA_NOEXCEPT
 		{
 			(void)n;
 			EASTL_ASSERT(n == kNodeSize);
@@ -831,31 +831,31 @@ namespace eastl
 		}
 
 
-		void deallocate(void* p, size_t)
+		void deallocate(void* p, size_t) EA_NOEXCEPT
 		{
 			mPool.deallocate(p);
 		}
 
 
-		bool can_allocate() const
+		bool can_allocate() const EA_NOEXCEPT
 		{
 			return mPool.can_allocate();
 		}
 
 
-		void reset(void* pNodeBuffer)
+		void reset(void* pNodeBuffer) EA_NOEXCEPT
 		{
 			mPool.init(pNodeBuffer, kBufferSize, kNodeSize, kNodeAlignment, kNodeAlignmentOffset);
 		}
 
 
-		const char* get_name() const
+		const char* get_name() const EA_NOEXCEPT
 		{
 			return mPool.get_name();
 		}
 
 
-		void set_name(const char* pName)
+		void set_name(const char* pName) EA_NOEXCEPT
 		{
 			mPool.set_name(pName);
 		}
@@ -877,14 +877,14 @@ namespace eastl
 		}
 
 
-		void set_overflow_allocator(const overflow_allocator_type& /*allocator*/)
+		void set_overflow_allocator(const overflow_allocator_type& /*allocator*/) EA_NOEXCEPT
 		{
 			// We don't have an overflow allocator.
 			EASTL_ASSERT(false);
 		}
 
 
-		void copy_overflow_allocator(const this_type&)  // This function exists so we can write generic code that works for allocators that do and don't have overflow allocators.
+		void copy_overflow_allocator(const this_type&) EA_NOEXCEPT  // This function exists so we can write generic code that works for allocators that do and don't have overflow allocators.
 		{
 			// We don't have an overflow allocator.
 		}
@@ -900,7 +900,7 @@ namespace eastl
 
 	template <size_t nodeSize, size_t nodeCount, size_t nodeAlignment, size_t nodeAlignmentOffset, bool bEnableOverflow, typename OverflowAllocator>
 	inline bool operator==(const fixed_node_allocator<nodeSize, nodeCount, nodeAlignment, nodeAlignmentOffset, bEnableOverflow, OverflowAllocator>& a, 
-						   const fixed_node_allocator<nodeSize, nodeCount, nodeAlignment, nodeAlignmentOffset, bEnableOverflow, OverflowAllocator>& b)
+						   const fixed_node_allocator<nodeSize, nodeCount, nodeAlignment, nodeAlignmentOffset, bEnableOverflow, OverflowAllocator>& b) EA_NOEXCEPT
 	{
 		return (&a == &b); // They are only equal if they are the same object.
 	}
@@ -908,7 +908,7 @@ namespace eastl
 
 	template <size_t nodeSize, size_t nodeCount, size_t nodeAlignment, size_t nodeAlignmentOffset, bool bEnableOverflow, typename OverflowAllocator>
 	inline bool operator!=(const fixed_node_allocator<nodeSize, nodeCount, nodeAlignment, nodeAlignmentOffset, bEnableOverflow, OverflowAllocator>& a, 
-						   const fixed_node_allocator<nodeSize, nodeCount, nodeAlignment, nodeAlignmentOffset, bEnableOverflow, OverflowAllocator>& b)
+						   const fixed_node_allocator<nodeSize, nodeCount, nodeAlignment, nodeAlignmentOffset, bEnableOverflow, OverflowAllocator>& b) EA_NOEXCEPT
 	{
 		return (&a != &b); // They are only equal if they are the same object.
 	}
@@ -968,7 +968,7 @@ namespace eastl
 		//    mPool.set_name(pName);
 		//}
 
-		EASTL_ALLOCATOR_EXPLICIT fixed_hashtable_allocator(void* pNodeBuffer)
+		EASTL_ALLOCATOR_EXPLICIT fixed_hashtable_allocator(void* pNodeBuffer) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<pool_type, void*, size_t, size_t, size_t, size_t>::value))
 			: mPool(pNodeBuffer, kBufferSize, kNodeSize, kNodeAlignment, kNodeAlignmentOffset),
 			  mpBucketBuffer(NULL)
 		{
@@ -976,7 +976,7 @@ namespace eastl
 		}
 
 
-		fixed_hashtable_allocator(void* pNodeBuffer, const overflow_allocator_type& allocator)
+		fixed_hashtable_allocator(void* pNodeBuffer, const overflow_allocator_type& allocator) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<pool_type, void*, size_t, size_t, size_t, size_t, const overflow_allocator_type&>::value))
 			: mPool(pNodeBuffer, kBufferSize, kNodeSize, kNodeAlignment, kNodeAlignmentOffset, allocator),
 			  mpBucketBuffer(NULL)
 		{
@@ -984,14 +984,14 @@ namespace eastl
 		}
 
 
-		fixed_hashtable_allocator(void* pNodeBuffer, void* pBucketBuffer)
+		fixed_hashtable_allocator(void* pNodeBuffer, void* pBucketBuffer) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<pool_type, void*, size_t, size_t, size_t, size_t>::value))
 			: mPool(pNodeBuffer, kBufferSize, kNodeSize, kNodeAlignment, kNodeAlignmentOffset),
 			  mpBucketBuffer(pBucketBuffer)
 		{
 		}
 
 
-		fixed_hashtable_allocator(void* pNodeBuffer, void* pBucketBuffer, const overflow_allocator_type& allocator)
+		fixed_hashtable_allocator(void* pNodeBuffer, void* pBucketBuffer, const overflow_allocator_type& allocator) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<pool_type, void*, size_t, size_t, size_t, size_t, const overflow_allocator_type&>::value))
 			: mPool(pNodeBuffer, kBufferSize, kNodeSize, kNodeAlignment, kNodeAlignmentOffset, allocator),
 			  mpBucketBuffer(pBucketBuffer)
 		{
@@ -1003,14 +1003,14 @@ namespace eastl
 		/// Note that we are copying x.mpHead and mpBucketBuffer to our own fixed_pool. 
 		/// See the discussion above in fixed_node_allocator for important information about this.
 		///
-		fixed_hashtable_allocator(const this_type& x)
+		fixed_hashtable_allocator(const this_type& x) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<pool_type, void*, size_t, size_t, size_t, size_t, const overflow_allocator_type&>::value))
 			: mPool(x.mPool.mpHead, kBufferSize, kNodeSize, kNodeAlignment, kNodeAlignmentOffset, x.mPool.mOverflowAllocator),
 			  mpBucketBuffer(x.mpBucketBuffer)
 		{
 		}
 
 
-		fixed_hashtable_allocator& operator=(const fixed_hashtable_allocator& x)
+		fixed_hashtable_allocator& operator=(const fixed_hashtable_allocator& x) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_assignable<pool_type>::value)
 		{
 			mPool = x.mPool;
 			return *this;
@@ -1055,57 +1055,57 @@ namespace eastl
 		}
 
 
-		void deallocate(void* p, size_t)
+		void deallocate(void* p, size_t) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<pool_type&>().deallocate(eastl::declval<void*>())))
 		{
 			if(p != mpBucketBuffer) // If we are freeing a node and not buckets...
 				mPool.deallocate(p);
 		}
 
 
-		bool can_allocate() const
+		bool can_allocate() const EA_NOEXCEPT
 		{
 			return mPool.can_allocate();
 		}
 
 
-		void reset(void* pNodeBuffer)
+		void reset(void* pNodeBuffer) EA_NOEXCEPT
 		{
 			// No need to modify mpBucketBuffer, as that is constant.
 			mPool.init(pNodeBuffer, kBufferSize, kNodeSize, kNodeAlignment, kNodeAlignmentOffset);
 		}
 
 
-		const char* get_name() const
+		const char* get_name() const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<const pool_type&>().get_name()))
 		{
 			return mPool.get_name();
 		}
 
 
-		void set_name(const char* pName)
+		void set_name(const char* pName) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<pool_type&>().set_name(eastl::declval<const char*>())))
 		{
 			mPool.set_name(pName);
 		}
 
 
-		const overflow_allocator_type& get_overflow_allocator() const
+		const overflow_allocator_type& get_overflow_allocator() const EA_NOEXCEPT
 		{
 			return mPool.mOverflowAllocator;
 		}
 
 
-		overflow_allocator_type& get_overflow_allocator()
+		overflow_allocator_type& get_overflow_allocator() EA_NOEXCEPT
 		{
 			return mPool.mOverflowAllocator;
 		}
 
 
-		void set_overflow_allocator(const overflow_allocator_type& allocator)
+		void set_overflow_allocator(const overflow_allocator_type& allocator) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_assignable<overflow_allocator_type>::value)
 		{
 			mPool.mOverflowAllocator = allocator;
 		}
 
 
-		void copy_overflow_allocator(const this_type& x)  // This function exists so we can write generic code that works for allocators that do and don't have overflow allocators.
+		void copy_overflow_allocator(const this_type& x) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_assignable<overflow_allocator_type>::value)  // This function exists so we can write generic code that works for allocators that do and don't have overflow allocators.
 		{
 			mPool.mOverflowAllocator = x.mPool.mOverflowAllocator;
 		}
@@ -1149,14 +1149,14 @@ namespace eastl
 		//    mPool.set_name(pName);
 		//}
 
-		EASTL_ALLOCATOR_EXPLICIT fixed_hashtable_allocator(void* pNodeBuffer)
+		EASTL_ALLOCATOR_EXPLICIT fixed_hashtable_allocator(void* pNodeBuffer) EA_NOEXCEPT
 			: mPool(pNodeBuffer, kBufferSize, kNodeSize, kNodeAlignment, kNodeAlignmentOffset),
 			  mpBucketBuffer(NULL)
 		{
 			// EASTL_ASSERT(false); // As it stands now, this is not supposed to be called.
 		}
 
-		fixed_hashtable_allocator(void* pNodeBuffer, const overflow_allocator_type& /*allocator*/) // allocator is unused because bEnableOverflow is false in this specialization.
+		fixed_hashtable_allocator(void* pNodeBuffer, const overflow_allocator_type& /*allocator*/) EA_NOEXCEPT // allocator is unused because bEnableOverflow is false in this specialization.
 			: mPool(pNodeBuffer, kBufferSize, kNodeSize, kNodeAlignment, kNodeAlignmentOffset),
 			  mpBucketBuffer(NULL)
 		{
@@ -1164,14 +1164,14 @@ namespace eastl
 		}
 
 
-		fixed_hashtable_allocator(void* pNodeBuffer, void* pBucketBuffer)
+		fixed_hashtable_allocator(void* pNodeBuffer, void* pBucketBuffer) EA_NOEXCEPT
 			: mPool(pNodeBuffer, kBufferSize, kNodeSize, kNodeAlignment, kNodeAlignmentOffset),
 			  mpBucketBuffer(pBucketBuffer)
 		{
 		}
 
 
-		fixed_hashtable_allocator(void* pNodeBuffer, void* pBucketBuffer, const overflow_allocator_type& /*allocator*/) // allocator is unused because bEnableOverflow is false in this specialization.
+		fixed_hashtable_allocator(void* pNodeBuffer, void* pBucketBuffer, const overflow_allocator_type& /*allocator*/) EA_NOEXCEPT // allocator is unused because bEnableOverflow is false in this specialization.
 			: mPool(pNodeBuffer, kBufferSize, kNodeSize, kNodeAlignment, kNodeAlignmentOffset),
 			  mpBucketBuffer(pBucketBuffer)
 		{
@@ -1183,21 +1183,21 @@ namespace eastl
 		/// Note that we are copying x.mpHead and mpBucketBuffer to our own fixed_pool. 
 		/// See the discussion above in fixed_node_allocator for important information about this.
 		///
-		fixed_hashtable_allocator(const this_type& x)   // No need to copy the overflow allocator, because bEnableOverflow is false in this specialization.
+		fixed_hashtable_allocator(const this_type& x) EA_NOEXCEPT   // No need to copy the overflow allocator, because bEnableOverflow is false in this specialization.
 			: mPool(x.mPool.mpHead, kBufferSize, kNodeSize, kNodeAlignment, kNodeAlignmentOffset),
 			  mpBucketBuffer(x.mpBucketBuffer)
 		{
 		}
 
 
-		fixed_hashtable_allocator& operator=(const fixed_hashtable_allocator& x)
+		fixed_hashtable_allocator& operator=(const fixed_hashtable_allocator& x) EA_NOEXCEPT
 		{
 			mPool = x.mPool;
 			return *this;
 		}
 
 
-		void* allocate(size_t n, int flags = 0)
+		void* allocate(size_t n, int flags = 0) EA_NOEXCEPT
 		{
 			// We expect that the caller uses kAllocFlagBuckets when it wants us to allocate buckets instead of nodes.
 			EASTL_CT_ASSERT(kAllocFlagBuckets == 0x00400000); // Currently we expect this to be so, because the hashtable has a copy of this enum.
@@ -1213,7 +1213,7 @@ namespace eastl
 		}
 
 
-		void* allocate(size_t n, size_t alignment, size_t offset, int flags = 0)
+		void* allocate(size_t n, size_t alignment, size_t offset, int flags = 0) EA_NOEXCEPT
 		{
 			// We expect that the caller uses kAllocFlagBuckets when it wants us to allocate buckets instead of nodes.
 			if((flags & kAllocFlagBuckets) == 0) // If we are allocating nodes and (probably) not buckets...
@@ -1228,33 +1228,33 @@ namespace eastl
 		}
 
 
-		void deallocate(void* p, size_t)
+		void deallocate(void* p, size_t) EA_NOEXCEPT
 		{
 			if(p != mpBucketBuffer) // If we are freeing a node and not buckets...
 				mPool.deallocate(p);
 		}
 
 
-		bool can_allocate() const
+		bool can_allocate() const EA_NOEXCEPT
 		{
 			return mPool.can_allocate();
 		}
 
 
-		void reset(void* pNodeBuffer)
+		void reset(void* pNodeBuffer) EA_NOEXCEPT
 		{
 			// No need to modify mpBucketBuffer, as that is constant.
 			mPool.init(pNodeBuffer, kBufferSize, kNodeSize, kNodeAlignment, kNodeAlignmentOffset);
 		}
 
 
-		const char* get_name() const
+		const char* get_name() const EA_NOEXCEPT
 		{
 			return mPool.get_name();
 		}
 
 
-		void set_name(const char* pName)
+		void set_name(const char* pName) EA_NOEXCEPT
 		{
 			mPool.set_name(pName);
 		}
@@ -1275,13 +1275,13 @@ namespace eastl
 			return *pNULL; // This is not pretty, but it should never execute. This is here only to allow this to compile.
 		}
 
-		void set_overflow_allocator(const overflow_allocator_type& /*allocator*/)
+		void set_overflow_allocator(const overflow_allocator_type& /*allocator*/) EA_NOEXCEPT
 		{
 			// We don't have an overflow allocator.
 			EASTL_ASSERT(false);
 		}
 
-		void copy_overflow_allocator(const this_type&)  // This function exists so we can write generic code that works for allocators that do and don't have overflow allocators.
+		void copy_overflow_allocator(const this_type&) EA_NOEXCEPT  // This function exists so we can write generic code that works for allocators that do and don't have overflow allocators.
 		{
 			// We don't have an overflow allocator.
 		}
@@ -1295,7 +1295,7 @@ namespace eastl
 
 	template <size_t bucketCount, size_t nodeSize, size_t nodeCount, size_t nodeAlignment, size_t nodeAlignmentOffset, bool bEnableOverflow, typename OverflowAllocator>
 	inline bool operator==(const fixed_hashtable_allocator<bucketCount, nodeSize, nodeCount, nodeAlignment, nodeAlignmentOffset, bEnableOverflow, OverflowAllocator>& a, 
-						   const fixed_hashtable_allocator<bucketCount, nodeSize, nodeCount, nodeAlignment, nodeAlignmentOffset, bEnableOverflow, OverflowAllocator>& b)
+						   const fixed_hashtable_allocator<bucketCount, nodeSize, nodeCount, nodeAlignment, nodeAlignmentOffset, bEnableOverflow, OverflowAllocator>& b) EA_NOEXCEPT
 	{
 		return (&a == &b); // They are only equal if they are the same object.
 	}
@@ -1303,7 +1303,7 @@ namespace eastl
 
 	template <size_t bucketCount, size_t nodeSize, size_t nodeCount, size_t nodeAlignment, size_t nodeAlignmentOffset, bool bEnableOverflow, typename OverflowAllocator>
 	inline bool operator!=(const fixed_hashtable_allocator<bucketCount, nodeSize, nodeCount, nodeAlignment, nodeAlignmentOffset, bEnableOverflow, OverflowAllocator>& a, 
-						   const fixed_hashtable_allocator<bucketCount, nodeSize, nodeCount, nodeAlignment, nodeAlignmentOffset, bEnableOverflow, OverflowAllocator>& b)
+						   const fixed_hashtable_allocator<bucketCount, nodeSize, nodeCount, nodeAlignment, nodeAlignmentOffset, bEnableOverflow, OverflowAllocator>& b) EA_NOEXCEPT
 	{
 		return (&a != &b); // They are only equal if they are the same object.
 	}
@@ -1356,27 +1356,27 @@ namespace eastl
 		//    mOverflowAllocator.set_name(pName);
 		//}
 
-		fixed_vector_allocator()
+		fixed_vector_allocator() EA_NOEXCEPT_IF(eastl::is_nothrow_default_constructible<overflow_allocator_type>::value)
 			: mpPoolBegin(nullptr)
 		{
 		}
 
-		EASTL_ALLOCATOR_EXPLICIT fixed_vector_allocator(void* pNodeBuffer)
+		EASTL_ALLOCATOR_EXPLICIT fixed_vector_allocator(void* pNodeBuffer) EA_NOEXCEPT_IF(eastl::is_nothrow_default_constructible<overflow_allocator_type>::value)
 			: mpPoolBegin(pNodeBuffer)
 		{
 		}
 
-		fixed_vector_allocator(void* pNodeBuffer, const overflow_allocator_type& allocator)
+		fixed_vector_allocator(void* pNodeBuffer, const overflow_allocator_type& allocator) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<overflow_allocator_type>::value)
 			: mOverflowAllocator(allocator), mpPoolBegin(pNodeBuffer)
 		{
 		}
 
-		fixed_vector_allocator(const fixed_vector_allocator& x)
+		fixed_vector_allocator(const fixed_vector_allocator& x) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<overflow_allocator_type>::value)
 			: mOverflowAllocator(x.mOverflowAllocator), mpPoolBegin(x.mpPoolBegin)
 		{
 		}
 
-		fixed_vector_allocator& operator=(const fixed_vector_allocator& x)
+		fixed_vector_allocator& operator=(const fixed_vector_allocator& x) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_assignable<overflow_allocator_type>::value)
 		{
 			// We leave our mpPoolBegin variable alone.
 
@@ -1401,19 +1401,19 @@ namespace eastl
 
 		// GCC 11 to 15 report that the overflow allocator may free the fixed buffer, which the test rules out.
 		EA_DISABLE_GCC_WARNING(-Wfree-nonheap-object)
-		void deallocate(void* p, size_t n)
+		void deallocate(void* p, size_t n) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR((eastl::declval<overflow_allocator_type&>().deallocate(eastl::declval<void*>(), size_t()))))
 		{
 			if(p != mpPoolBegin)
 				mOverflowAllocator.deallocate(p, n); // Can't do this to our own allocation.
 		}
 		EA_RESTORE_GCC_WARNING()
 
-		const char* get_name() const
+		const char* get_name() const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<const overflow_allocator_type&>().get_name()))
 		{
 			return mOverflowAllocator.get_name();
 		}
 
-		void set_name(const char* pName)
+		void set_name(const char* pName) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<overflow_allocator_type&>().set_name(eastl::declval<const char*>())))
 		{
 			mOverflowAllocator.set_name(pName);
 		}
@@ -1428,12 +1428,12 @@ namespace eastl
 			return mOverflowAllocator;
 		}
 
-		void set_overflow_allocator(const overflow_allocator_type& allocator)
+		void set_overflow_allocator(const overflow_allocator_type& allocator) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_assignable<overflow_allocator_type>::value)
 		{
 			mOverflowAllocator = allocator;
 		}
 
-		void copy_overflow_allocator(const this_type& x)  // This function exists so we can write generic code that works for allocators that do and don't have overflow allocators.
+		void copy_overflow_allocator(const this_type& x) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_assignable<overflow_allocator_type>::value)  // This function exists so we can write generic code that works for allocators that do and don't have overflow allocators.
 		{
 			mOverflowAllocator = x.mOverflowAllocator;
 		}
@@ -1464,15 +1464,15 @@ namespace eastl
 		//{
 		//}
 
-		fixed_vector_allocator()
+		fixed_vector_allocator() EA_NOEXCEPT
 		{
 		}
 
-		EASTL_ALLOCATOR_EXPLICIT fixed_vector_allocator(void* /*pNodeBuffer*/)
+		EASTL_ALLOCATOR_EXPLICIT fixed_vector_allocator(void* /*pNodeBuffer*/) EA_NOEXCEPT
 		{
 		}
 
-		fixed_vector_allocator(void* /*pNodeBuffer*/, const overflow_allocator_type& /*allocator*/)  // allocator is unused because bEnableOverflow is false in this specialization.
+		fixed_vector_allocator(void* /*pNodeBuffer*/, const overflow_allocator_type& /*allocator*/) EA_NOEXCEPT  // allocator is unused because bEnableOverflow is false in this specialization.
 		{
 		}
 
@@ -1489,30 +1489,30 @@ namespace eastl
 		//    return *this;
 		//}
 
-		void* allocate(size_t /*n*/, int /*flags*/ = 0)
+		void* allocate(size_t /*n*/, int /*flags*/ = 0) EA_NOEXCEPT
 		{
 			EASTL_ASSERT(false); // A fixed_vector should not reallocate, else the user has exhausted its space.
 			EASTL_CRASH();		 // We choose to crash here since the owning vector can't handle an allocator returning null. Better to crash earlier.
 			return NULL;
 		}
 
-		void* allocate(size_t /*n*/, size_t /*alignment*/, size_t /*offset*/, int /*flags*/ = 0)
+		void* allocate(size_t /*n*/, size_t /*alignment*/, size_t /*offset*/, int /*flags*/ = 0) EA_NOEXCEPT
 		{
 			EASTL_ASSERT(false); // A fixed_vector should not reallocate, else the user has exhausted its space.
 			EASTL_CRASH();		 // We choose to crash here since the owning vector can't handle an allocator returning null. Better to crash earlier.
 			return NULL;
 		}
 
-		void deallocate(void* /*p*/, size_t /*n*/)
+		void deallocate(void* /*p*/, size_t /*n*/) EA_NOEXCEPT
 		{
 		}
 
-		const char* get_name() const
+		const char* get_name() const EA_NOEXCEPT
 		{
 			return EASTL_FIXED_POOL_DEFAULT_NAME;
 		}
 
-		void set_name(const char* /*pName*/)
+		void set_name(const char* /*pName*/) EA_NOEXCEPT
 		{
 		}
 
@@ -1530,13 +1530,13 @@ namespace eastl
 			return *pNULL; // This is not pretty, but it should never execute. This is here only to allow this to compile.
 		}
 
-		void set_overflow_allocator(const overflow_allocator_type& /*allocator*/)
+		void set_overflow_allocator(const overflow_allocator_type& /*allocator*/) EA_NOEXCEPT
 		{
 			// We don't have an overflow allocator.
 			EASTL_ASSERT(false);
 		}
 
-		void copy_overflow_allocator(const this_type&)  // This function exists so we can write generic code that works for allocators that do and don't have overflow allocators.
+		void copy_overflow_allocator(const this_type&) EA_NOEXCEPT  // This function exists so we can write generic code that works for allocators that do and don't have overflow allocators.
 		{
 			// We don't have an overflow allocator.
 		}
@@ -1550,7 +1550,7 @@ namespace eastl
 
 	template <size_t nodeSize, size_t nodeCount, size_t nodeAlignment, size_t nodeAlignmentOffset, bool bEnableOverflow, typename OverflowAllocator>
 	inline bool operator==(const fixed_vector_allocator<nodeSize, nodeCount, nodeAlignment, nodeAlignmentOffset, bEnableOverflow, OverflowAllocator>& a, 
-						   const fixed_vector_allocator<nodeSize, nodeCount, nodeAlignment, nodeAlignmentOffset, bEnableOverflow, OverflowAllocator>& b)
+						   const fixed_vector_allocator<nodeSize, nodeCount, nodeAlignment, nodeAlignmentOffset, bEnableOverflow, OverflowAllocator>& b) EA_NOEXCEPT
 	{
 		return (&a == &b); // They are only equal if they are the same object.
 	}
@@ -1558,7 +1558,7 @@ namespace eastl
 
 	template <size_t nodeSize, size_t nodeCount, size_t nodeAlignment, size_t nodeAlignmentOffset, bool bEnableOverflow, typename OverflowAllocator>
 	inline bool operator!=(const fixed_vector_allocator<nodeSize, nodeCount, nodeAlignment, nodeAlignmentOffset, bEnableOverflow, OverflowAllocator>& a, 
-						   const fixed_vector_allocator<nodeSize, nodeCount, nodeAlignment, nodeAlignmentOffset, bEnableOverflow, OverflowAllocator>& b)
+						   const fixed_vector_allocator<nodeSize, nodeCount, nodeAlignment, nodeAlignmentOffset, bEnableOverflow, OverflowAllocator>& b) EA_NOEXCEPT
 	{
 		return (&a != &b); // They are only equal if they are the same object.
 	}
@@ -1596,7 +1596,7 @@ namespace eastl
 	class fixed_swap_impl<Container, false>
 	{
 	public:
-		static void swap(Container& a, Container& b)
+		static void swap(Container& a, Container& b) EA_NOEXCEPT_IF(eastl::is_nothrow_move_constructible<Container>::value && eastl::is_nothrow_move_assignable<Container>::value)
 		{
 			Container temp(EASTL_MOVE(a)); // Can't use global swap because that could
 			a = EASTL_MOVE(b);             // itself call this swap function in return.
@@ -1628,7 +1628,7 @@ namespace eastl
 
 
 	template<typename Container>
-	void fixed_swap(Container& a, Container& b)
+	void fixed_swap(Container& a, Container& b) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR((fixed_swap_impl<Container, (sizeof(Container) >= EASTL_MAX_STACK_USAGE)>::swap(a, b))))
 	{
 		return fixed_swap_impl<Container, sizeof(Container) >= EASTL_MAX_STACK_USAGE>::swap(a, b);
 	}

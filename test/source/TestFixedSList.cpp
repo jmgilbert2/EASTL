@@ -39,6 +39,23 @@ struct StructWithContainerOfStructs
 */
 
 
+///////////////////////////////////////////////////////////////////////////////
+// Exception specifications (EASTL extensions). Without overflow, a fixed_slist never allocates from the heap, so
+// constructing it empty and its observers can't throw.
+namespace
+{
+	typedef fixed_slist<int, 8, false> FixedSListNoexcept;
+	static_assert(noexcept(FixedSListNoexcept()), "fixed_slist() without overflow must be noexcept");
+	static_assert(noexcept(FixedSListNoexcept(eastl::declval<const FixedSListNoexcept::overflow_allocator_type&>())), "fixed_slist(const overflow_allocator_type&) without overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedSListNoexcept&>().reset_lose_memory()), "fixed_slist::reset_lose_memory must be noexcept");
+	static_assert(noexcept(eastl::declval<const FixedSListNoexcept&>().max_size()), "fixed_slist::max_size must be noexcept");
+	static_assert(noexcept(FixedSListNoexcept::can_overflow()), "fixed_slist::can_overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedSListNoexcept&>().set_overflow_allocator(eastl::declval<const FixedSListNoexcept::overflow_allocator_type&>())), "fixed_slist::set_overflow_allocator without overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<const FixedSListNoexcept&>().full()), "fixed_slist::full must be noexcept");
+	static_assert(noexcept(eastl::declval<const FixedSListNoexcept&>().has_overflowed()), "fixed_slist::has_overflowed must be noexcept");
+}
+
+
 int TestFixedSList()
 {
 	int nErrorCount = 0;

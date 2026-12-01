@@ -51,6 +51,22 @@ typedef eastl::fixed_multiset<TestObject, kContainerSize> VMS4;
 ///////////////////////////////////////////////////////////////////////////////
 
 
+///////////////////////////////////////////////////////////////////////////////
+// Exception specifications (EASTL extensions). Without overflow, a fixed_set never allocates from the heap, so
+// constructing it empty and its observers can't throw.
+namespace
+{
+	typedef fixed_set<int, 8, false> FixedSetNoexcept;
+	static_assert(noexcept(FixedSetNoexcept()), "fixed_set() without overflow must be noexcept");
+	static_assert(noexcept(FixedSetNoexcept(eastl::declval<const FixedSetNoexcept::overflow_allocator_type&>())), "fixed_set(const overflow_allocator_type&) without overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedSetNoexcept&>().reset_lose_memory()), "fixed_set::reset_lose_memory must be noexcept");
+	static_assert(noexcept(eastl::declval<const FixedSetNoexcept&>().max_size()), "fixed_set::max_size must be noexcept");
+	static_assert(noexcept(FixedSetNoexcept::can_overflow()), "fixed_set::can_overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedSetNoexcept&>().set_overflow_allocator(eastl::declval<const FixedSetNoexcept::overflow_allocator_type&>())), "fixed_set::set_overflow_allocator without overflow must be noexcept");
+	static_assert(noexcept(FixedSetNoexcept(eastl::declval<const FixedSetNoexcept::key_compare&>())), "fixed_set(const Compare&) without overflow must be noexcept");
+}
+
+
 EA_DISABLE_VC_WARNING(6262)
 int TestFixedSet()
 {

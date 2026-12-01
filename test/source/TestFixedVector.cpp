@@ -51,6 +51,59 @@ namespace
 }
 
 
+///////////////////////////////////////////////////////////////////////////////
+// Exception specifications (EASTL extensions). Without overflow, a fixed_vector never allocates from the heap, so
+// constructing it empty and its observers can't throw.
+namespace
+{
+	struct FixedVectorThrowingCopy
+	{
+		FixedVectorThrowingCopy() noexcept {}
+		FixedVectorThrowingCopy(const FixedVectorThrowingCopy&) noexcept(false) {}
+		FixedVectorThrowingCopy(FixedVectorThrowingCopy&&) noexcept {}
+		FixedVectorThrowingCopy& operator=(const FixedVectorThrowingCopy&) noexcept(false) { return *this; }
+		FixedVectorThrowingCopy& operator=(FixedVectorThrowingCopy&&) noexcept { return *this; }
+	};
+
+	typedef eastl::fixed_vector<int, 8, false> FixedVectorNoexcept;
+	typedef eastl::fixed_vector<FixedVectorThrowingCopy, 8, false> FixedVectorNoexceptT;
+	typedef eastl::fixed_vector<int, 8, true> FixedVectorNoexceptO;
+	static_assert(noexcept(FixedVectorNoexcept()), "fixed_vector() without overflow must be noexcept");
+	static_assert(noexcept(FixedVectorNoexcept(eastl::declval<const FixedVectorNoexcept::overflow_allocator_type&>())), "fixed_vector(const overflow_allocator_type&) without overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedVectorNoexcept&>().reset_lose_memory()), "fixed_vector::reset_lose_memory must be noexcept");
+	static_assert(noexcept(eastl::declval<const FixedVectorNoexcept&>().max_size()), "fixed_vector::max_size must be noexcept");
+	static_assert(noexcept(FixedVectorNoexcept::can_overflow()), "fixed_vector::can_overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedVectorNoexcept&>().set_overflow_allocator(eastl::declval<const FixedVectorNoexcept::overflow_allocator_type&>())), "fixed_vector::set_overflow_allocator without overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<const FixedVectorNoexcept&>().full()), "fixed_vector::full must be noexcept");
+	static_assert(noexcept(eastl::declval<const FixedVectorNoexcept&>().has_overflowed()), "fixed_vector::has_overflowed must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedVectorNoexcept&>().clear(true)), "fixed_vector::clear(bool) must be noexcept");
+
+	// Moving and push_back only construct elements in the buffer, so they are noexcept when the element operation is.
+	static_assert(noexcept(eastl::declval<FixedVectorNoexcept&>() = eastl::declval<FixedVectorNoexcept&&>()), "fixed_vector::operator=(fixed_vector&&) without overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedVectorNoexcept&>().swap(eastl::declval<FixedVectorNoexcept&>())), "fixed_vector::swap without overflow must be noexcept");
+	static_assert(noexcept(eastl::swap(eastl::declval<FixedVectorNoexcept&>(), eastl::declval<FixedVectorNoexcept&>())), "swap(fixed_vector&, fixed_vector&) without overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedVectorNoexcept&>().push_back_uninitialized()), "fixed_vector::push_back_uninitialized without overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedVectorNoexcept&>().push_back()), "fixed_vector::push_back() without overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedVectorNoexcept&>().push_back(eastl::declval<const int&>())), "fixed_vector::push_back(const T&) without overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedVectorNoexcept&>().push_back(1)), "fixed_vector::push_back(T&&) without overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedVectorNoexceptT&>().push_back(eastl::declval<FixedVectorThrowingCopy&&>())), "push_back(T&&) moves");
+	static_assert(!noexcept(eastl::declval<FixedVectorNoexceptT&>().push_back(eastl::declval<const FixedVectorThrowingCopy&>())), "push_back(const T&) copies");
+
+	// With overflow, growing allocates from the overflow allocator.
+	static_assert(!noexcept(eastl::declval<FixedVectorNoexceptO&>().push_back(1)), "fixed_vector::push_back with overflow may allocate");
+	static_assert(!noexcept(eastl::declval<FixedVectorNoexceptO&>() = eastl::declval<FixedVectorNoexceptO&&>()), "fixed_vector::operator=(fixed_vector&&) with overflow may allocate");
+
+	// The fixed allocators: without overflow they only hand out buffer space (or null when it's exhausted).
+	typedef FixedVectorNoexcept::fixed_allocator_type FixedVectorNoexceptA;
+	static_assert(noexcept(eastl::declval<FixedVectorNoexceptA&>().allocate(size_t(1))), "fixed_vector_allocator::allocate without overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedVectorNoexceptA&>().deallocate(nullptr, size_t(1))), "fixed_vector_allocator::deallocate must be noexcept");
+	static_assert(noexcept(eastl::declval<eastl::fixed_pool&>().allocate()), "fixed_pool::allocate must be noexcept");
+	static_assert(noexcept(eastl::declval<eastl::fixed_pool&>().deallocate(nullptr)), "fixed_pool::deallocate must be noexcept");
+	static_assert(noexcept(eastl::declval<eastl::fixed_pool_base&>().init(nullptr, 0, 0, 0)), "fixed_pool_base::init must be noexcept");
+	static_assert(!noexcept(eastl::declval<FixedVectorNoexceptO::fixed_allocator_type&>().allocate(size_t(1))), "overflow allocation may throw");
+}
+
+
 int TestFixedVector()
 {
 	int nErrorCount = 0;
