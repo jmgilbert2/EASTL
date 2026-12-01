@@ -588,34 +588,34 @@ int TestFixedVector()
 
 		fvmv2 = eastl::move(fvmv1); // Test move assignment operator
 
+		EATEST_VERIFY(fvmv1.empty()); // The moves leave the source empty.
 		for (unsigned int i = 0; i < FV_SIZE; ++i)
 		{
-			EATEST_VERIFY(!fvmv1[i]);
 			EATEST_VERIFY(*fvmv2[i] == i);
 		}
 		EATEST_VERIFY(fvmv2.validate());
 		
 		swap(fvmv1, fvmv2); // Test swap with move-only objects
+		EATEST_VERIFY(fvmv2.empty()); // The moves leave the source empty.
 		for (unsigned int i = 0; i < FV_SIZE; ++i)
 		{
 			EATEST_VERIFY(*fvmv1[i] == i);
-			EATEST_VERIFY(!fvmv2[i]);
 		}
 		EATEST_VERIFY(fvmv1.validate());
 		EATEST_VERIFY(fvmv2.validate());
 
 		fixed_vector<unique_ptr<unsigned int>, FV_SIZE> fvmv3 = eastl::move(fvmv1); // Test move copy constructor
+		EATEST_VERIFY(fvmv1.empty()); // The moves leave the source empty.
 		for (unsigned int i = 0; i < FV_SIZE; ++i)
 		{
-			EATEST_VERIFY(!fvmv1[i]);
 			EATEST_VERIFY(*fvmv3[i] == i);
 		}
 		EATEST_VERIFY(fvmv3.validate());
 
 		fixed_vector<unique_ptr<unsigned int>, FV_SIZE> fvmv4{eastl::move(fvmv3), fvmv3.get_overflow_allocator()};
+		EATEST_VERIFY(fvmv3.empty()); // The moves leave the source empty.
 		for (unsigned int i = 0; i < FV_SIZE; ++i)
 		{
-			EATEST_VERIFY(!fvmv3[i]);
 			EATEST_VERIFY(*fvmv4[i] == i);
 		}
 		EATEST_VERIFY(fvmv4.validate());
@@ -624,9 +624,9 @@ int TestFixedVector()
 		EATEST_VERIFY(fvmv4.has_overflowed());
 
 		fixed_vector<unique_ptr<unsigned int>, FV_SIZE> fvmv5{eastl::move(fvmv4), fvmv4.get_overflow_allocator()};
+		EATEST_VERIFY(fvmv4.empty()); // The moves leave the source empty.
 		for (unsigned int i = 0; i <= FV_SIZE; ++i)
 		{
-			EATEST_VERIFY(!fvmv4[i]);
 			EATEST_VERIFY(*fvmv5[i] == i);
 		}
 		EATEST_VERIFY(fvmv5.validate());

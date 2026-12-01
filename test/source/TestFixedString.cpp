@@ -231,6 +231,16 @@ int TestFixedString()
 	int nErrorCount = 0;
 
 	{
+		// The moves leave the source empty, like the other containers'.
+		eastl::fixed_string<char, 16, false> a("abc");
+		eastl::fixed_string<char, 16, false> b(eastl::move(a));
+		VERIFY(a.empty() && (b == "abc"));
+		eastl::fixed_string<char, 16, false> c;
+		c = eastl::move(b);
+		VERIFY(b.empty() && (c == "abc"));
+	}
+
+	{
 		fixed_string<char, 64>::CtorSprintf cs;
 
 		fixed_string<char, 64> s8(cs, "hello world %d.", 1);

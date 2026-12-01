@@ -417,7 +417,8 @@ namespace eastl
 
 		*internalLayout().HeapBeginPtr() = 0;
 
-		append(x); // Let x destruct its own items.
+		append(x);
+		x.clear(); // Like the other containers, a moved-from fixed_string is empty.
 	}
 
 	template <typename T, int nodeCount, bool bEnableOverflow, typename OverflowAllocator>
@@ -430,7 +431,8 @@ namespace eastl
 
 		*internalLayout().HeapBeginPtr() = 0;
 
-		append(x); // Let x destruct its own items.
+		append(x);
+		x.clear(); // Like the other containers, a moved-from fixed_string is empty.
 	}
 
 
@@ -517,7 +519,8 @@ namespace eastl
 				get_allocator() = x.get_allocator();
 			#endif
 
-			append(x); // Let x destruct its own items.
+			append(x);
+			x.clear(); // Like the other containers, a moved-from fixed_string is empty.
 		}
 		return *this;
 	}

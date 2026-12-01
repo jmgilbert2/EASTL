@@ -273,6 +273,7 @@ namespace eastl
 		mpBegin = mpEnd = (value_type*)&mBuffer.buffer[0];
 		internalCapacityPtr() = mpBegin + nodeCount;
 		base_type::template DoAssign<move_iterator<iterator>, true>(eastl::make_move_iterator(x.begin()), eastl::make_move_iterator(x.end()), false_type());
+		x.clear(); // Like the other containers, a moved-from fixed_vector is empty.
 	}
 
 
@@ -284,6 +285,7 @@ namespace eastl
 		mpBegin = mpEnd = (value_type*)&mBuffer.buffer[0];
 		internalCapacityPtr() = mpBegin + nodeCount;
 		base_type::template DoAssign<move_iterator<iterator>, true>(eastl::make_move_iterator(x.begin()), eastl::make_move_iterator(x.end()), false_type());
+		x.clear(); // Like the other containers, a moved-from fixed_vector is empty.
 	}
 
 
@@ -364,6 +366,7 @@ namespace eastl
 			#endif
 
 			base_type::template DoAssign<move_iterator<iterator>, true>(eastl::make_move_iterator(x.begin()), eastl::make_move_iterator(x.end()), false_type()); // Shorter route.
+			x.clear(); // Like the other containers, a moved-from fixed_vector is empty.
 		}
 		return *this;
 	}
