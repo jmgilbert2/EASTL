@@ -75,6 +75,23 @@ bool VerifyListMapSequence(const char* pName,
 }
 
 
+///////////////////////////////////////////////////////////////////////////////
+// Exception specifications (EASTL extensions): erasing finds the key with the comparator; everything else only relinks nodes.
+namespace
+{
+	struct ListMapNothrowLess { bool operator()(int a, int b) const noexcept { return a < b; } };
+	typedef eastl::list_map<int, int, ListMapNothrowLess> ListMapNoexcept;
+	static_assert(noexcept(ListMapNoexcept(eastl::declval<const ListMapNoexcept::allocator_type&>())), "list_map(const allocator_type&) must be noexcept");
+	static_assert(noexcept(eastl::declval<ListMapNoexcept&>().front()), "list_map::front must be noexcept");
+	static_assert(noexcept(eastl::declval<ListMapNoexcept&>().pop_front()), "list_map::pop_front must be noexcept");
+	static_assert(noexcept(eastl::declval<ListMapNoexcept&>().erase(0)), "list_map::erase(const key_type&) must be noexcept");
+	static_assert(noexcept(eastl::declval<ListMapNoexcept&>().erase(eastl::declval<ListMapNoexcept::const_iterator>())), "list_map::erase(const_iterator) must be noexcept");
+	static_assert(noexcept(eastl::declval<ListMapNoexcept&>().clear()), "list_map::clear must be noexcept");
+	static_assert(noexcept(++eastl::declval<ListMapNoexcept::iterator&>()), "list_map_iterator::operator++ must be noexcept");
+	static_assert(!noexcept(eastl::declval<ListMapNoexcept&>().push_back(0, 0)), "push_back allocates");
+}
+
+
 int TestListMap()
 {
 	int nErrorCount = 0;

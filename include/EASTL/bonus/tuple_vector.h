@@ -369,25 +369,25 @@ public:
 	typedef tuple<Ts*...> pointer;
 	typedef tuple<Ts&... > reference;
 
-	TupleVecIter() = default;
+	TupleVecIter() EA_NOEXCEPT = default;
 
 	template<typename VecImplType>
-	TupleVecIter(VecImplType* tupleVec, size_type index)
+	TupleVecIter(VecImplType* tupleVec, size_type index) EA_NOEXCEPT
 		: mIndex(index)
 		, mpData{(void*)tupleVec->TupleVecLeaf<Indices, Ts>::mpData...}
 	{ }
 
 	template <typename OtherIndicesType, typename... Us,
 			  typename = typename enable_if<TupleVecIterCompatible<TupleTypes<Us...>, TupleTypes<Ts...>>::value, bool>::type>
-	TupleVecIter(const TupleVecIter<OtherIndicesType, Us...>& other)
+	TupleVecIter(const TupleVecIter<OtherIndicesType, Us...>& other) EA_NOEXCEPT
 		: mIndex(other.mIndex)
 		, mpData{other.mpData[Indices]...}
 	{
 	}
 
-	bool operator==(const TupleVecIter& other) const { return mIndex == other.mIndex && mpData[0] == other.mpData[0]; }
-	bool operator!=(const TupleVecIter& other) const { return mIndex != other.mIndex || mpData[0] != other.mpData[0]; }
-	reference operator*() const { return MakeReference(); }
+	bool operator==(const TupleVecIter& other) const EA_NOEXCEPT { return mIndex == other.mIndex && mpData[0] == other.mpData[0]; }
+	bool operator!=(const TupleVecIter& other) const EA_NOEXCEPT { return mIndex != other.mIndex || mpData[0] != other.mpData[0]; }
+	reference operator*() const EA_NOEXCEPT { return MakeReference(); }
 
 	// Moves the elements through a tuple of rvalue references, like move_iterator<TupleVecIter> below.
 	friend tuple<Ts&&...> iter_move(const this_type& it) EA_NOEXCEPT
@@ -395,53 +395,53 @@ public:
 		return tuple<Ts&&...>(eastl::move(((Ts*)it.mpData[Indices])[it.mIndex])...);
 	}
 
-	this_type& operator++() { ++mIndex; return *this; }
-	this_type operator++(int)
+	this_type& operator++() EA_NOEXCEPT { ++mIndex; return *this; }
+	this_type operator++(int) EA_NOEXCEPT
 	{
 		this_type temp = *this;
 		++mIndex;
 		return temp;
 	}
 
-	this_type& operator--() { --mIndex; return *this; }
-	this_type operator--(int)
+	this_type& operator--() EA_NOEXCEPT { --mIndex; return *this; }
+	this_type operator--(int) EA_NOEXCEPT
 	{
 		this_type temp = *this;
 		--mIndex;
 		return temp;
 	}
 
-	this_type& operator+=(difference_type n) { mIndex += n; return *this; }
-	this_type operator+(difference_type n) const
+	this_type& operator+=(difference_type n) EA_NOEXCEPT { mIndex += n; return *this; }
+	this_type operator+(difference_type n) const EA_NOEXCEPT
 	{
 		this_type temp = *this;
 		return temp += n;
 	}
-	friend this_type operator+(difference_type n, const this_type& rhs)
+	friend this_type operator+(difference_type n, const this_type& rhs) EA_NOEXCEPT
 	{
 		this_type temp = rhs;
 		return temp += n;
 	}
 
-	this_type& operator-=(difference_type n) { mIndex -= n; return *this; }
-	this_type operator-(difference_type n) const
+	this_type& operator-=(difference_type n) EA_NOEXCEPT { mIndex -= n; return *this; }
+	this_type operator-(difference_type n) const EA_NOEXCEPT
 	{
 		this_type temp = *this;
 		return temp -= n;
 	}
-	friend this_type operator-(difference_type n, const this_type& rhs)
+	friend this_type operator-(difference_type n, const this_type& rhs) EA_NOEXCEPT
 	{
 		this_type temp = rhs;
 		return temp -= n;
 	}
 
-	difference_type operator-(const this_type& rhs) const { return difference_type(mIndex - rhs.mIndex); }
-	bool operator<(const this_type& rhs) const { return mIndex < rhs.mIndex; }
-	bool operator>(const this_type& rhs) const { return mIndex > rhs.mIndex; }
-	bool operator>=(const this_type& rhs) const { return mIndex >= rhs.mIndex; }
-	bool operator<=(const this_type& rhs) const { return mIndex <= rhs.mIndex; }
+	difference_type operator-(const this_type& rhs) const EA_NOEXCEPT { return difference_type(mIndex - rhs.mIndex); }
+	bool operator<(const this_type& rhs) const EA_NOEXCEPT { return mIndex < rhs.mIndex; }
+	bool operator>(const this_type& rhs) const EA_NOEXCEPT { return mIndex > rhs.mIndex; }
+	bool operator>=(const this_type& rhs) const EA_NOEXCEPT { return mIndex >= rhs.mIndex; }
+	bool operator<=(const this_type& rhs) const EA_NOEXCEPT { return mIndex <= rhs.mIndex; }
 
-	reference operator[](const size_type n) const
+	reference operator[](const size_type n) const EA_NOEXCEPT
 	{
 		return *(*this + n);
 	}
@@ -453,12 +453,12 @@ private:
 		return value_type(((Ts*)mpData[Indices])[mIndex]...);
 	}
 
-	reference MakeReference() const
+	reference MakeReference() const EA_NOEXCEPT
 	{
 		return reference(((Ts*)mpData[Indices])[mIndex]...);
 	}
 
-	pointer MakePointer() const
+	pointer MakePointer() const EA_NOEXCEPT
 	{
 		return pointer(&((Ts*)mpData[Indices])[mIndex]...);
 	}
@@ -490,15 +490,15 @@ public:
 	typedef eastl::tuple<const Ts*...> const_ptr_tuple;
 	typedef eastl::tuple<Ts&&...> rvalue_tuple;
 
-	TupleVecImpl()
+	TupleVecImpl() EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(EASTL_TUPLE_VECTOR_DEFAULT_ALLOCATOR))
 		: mDataSizeAndAllocator(0, EASTL_TUPLE_VECTOR_DEFAULT_ALLOCATOR)
 	{}
 
-	explicit TupleVecImpl(const allocator_type& allocator)
+	explicit TupleVecImpl(const allocator_type& allocator) EA_NOEXCEPT
 		: mDataSizeAndAllocator(0, allocator)
 	{}
 
-	TupleVecImpl(this_type&& x)
+	TupleVecImpl(this_type&& x) EA_NOEXCEPT
 		: mDataSizeAndAllocator(0, eastl::move(x.get_allocator()))
 	{
 		swap(x);
@@ -582,7 +582,7 @@ public:
 
 protected:
 	// ctor to provide a pre-allocated field of data that the container will own, specifically for fixed_tuple_vector
-	TupleVecImpl(const allocator_type& allocator, void* pData, size_type capacity, size_type dataSize)
+	TupleVecImpl(const allocator_type& allocator, void* pData, size_type capacity, size_type dataSize) EA_NOEXCEPT
 		: mpData(pData), mNumCapacity(capacity), mDataSizeAndAllocator(dataSize, allocator)
 	{
 		TupleRecurser<Ts...>::template SetNewData<this_type, 0>(*this, mpData, mNumCapacity, 0);
@@ -947,7 +947,7 @@ public:
 		return begin() + posIdx;
 	}
 
-	iterator erase(const_iterator first, const_iterator last)
+	iterator erase(const_iterator first, const_iterator last) EA_NOEXCEPT_IF(eastl::conjunction<eastl::is_nothrow_move_assignable<Ts>...>::value)
 	{
 #if EASTL_ASSERT_ENABLED
 		if (EASTL_UNLIKELY(validate_iterator(first) == isf_none || validate_iterator(last) == isf_none))
@@ -971,7 +971,7 @@ public:
 		return begin() + first.mIndex;
 	}
 	
-	iterator erase_unsorted(const_iterator pos)
+	iterator erase_unsorted(const_iterator pos) EA_NOEXCEPT_IF(eastl::conjunction<eastl::is_nothrow_move_assignable<Ts>...>::value)
 	{
 #if EASTL_ASSERT_ENABLED
 		if (EASTL_UNLIKELY(validate_iterator(pos) == isf_none))
@@ -1047,7 +1047,7 @@ public:
 		swallow((eastl::destruct(TupleVecLeaf<Indices, Ts>::mpData, TupleVecLeaf<Indices, Ts>::mpData + oldNumElements), 0)...);
 	}
 
-	void pop_back()
+	void pop_back() EA_NOEXCEPT
 	{
 #if EASTL_ASSERT_ENABLED
 		if (EASTL_UNLIKELY(mNumElements <= 0))
@@ -1058,7 +1058,7 @@ public:
 				           TupleVecLeaf<Indices, Ts>::mpData + oldNumElements), 0)...);
 	}
 
-	void swap(this_type& x)
+	void swap(this_type& x) EA_NOEXCEPT
 	{
 		swallow((eastl::swap(TupleVecLeaf<Indices, Ts>::mpData, x.TupleVecLeaf<Indices, Ts>::mpData), 0)...);
 		eastl::swap(mpData, x.mpData);
@@ -1085,10 +1085,10 @@ public:
 	iterator insert(const_iterator pos, size_type n, const_reference_tuple tup) { return insert(pos, n, eastl::get<Indices>(tup)...); }
 	iterator insert(const_iterator pos, std::initializer_list<value_tuple> iList) { return insert(pos, iList.begin(), iList.end()); }
 
-	iterator erase(const_iterator pos) { return erase(pos, pos + 1); }
-	reverse_iterator erase(const_reverse_iterator pos) { return reverse_iterator(erase((pos + 1).base(), (pos).base())); }
-	reverse_iterator erase(const_reverse_iterator first, const_reverse_iterator last) { return reverse_iterator(erase((last).base(), (first).base())); }
-	reverse_iterator erase_unsorted(const_reverse_iterator pos) { return reverse_iterator(erase_unsorted((pos + 1).base())); }
+	iterator erase(const_iterator pos) EA_NOEXCEPT_IF(eastl::conjunction<eastl::is_nothrow_move_assignable<Ts>...>::value) { return erase(pos, pos + 1); }
+	reverse_iterator erase(const_reverse_iterator pos) EA_NOEXCEPT_IF(eastl::conjunction<eastl::is_nothrow_move_assignable<Ts>...>::value) { return reverse_iterator(erase((pos + 1).base(), (pos).base())); }
+	reverse_iterator erase(const_reverse_iterator first, const_reverse_iterator last) EA_NOEXCEPT_IF(eastl::conjunction<eastl::is_nothrow_move_assignable<Ts>...>::value) { return reverse_iterator(erase((last).base(), (first).base())); }
+	reverse_iterator erase_unsorted(const_reverse_iterator pos) EA_NOEXCEPT_IF(eastl::conjunction<eastl::is_nothrow_move_assignable<Ts>...>::value) { return reverse_iterator(erase_unsorted((pos + 1).base())); }
 
 	void resize(size_type n, const_reference_tuple tup) { resize(n, eastl::get<Indices>(tup)...); }
 
@@ -1142,7 +1142,7 @@ public:
 	reference_tuple operator[](size_type n) { return at(n); }
 	const_reference_tuple operator[](size_type n) const { return at(n); }
 	
-	reference_tuple front() 
+	reference_tuple front() EA_NOEXCEPT 
 	{
 		#if EASTL_ASSERT_ENABLED && EASTL_EMPTY_REFERENCE_ASSERT_ENABLED
 			if (EASTL_UNLIKELY(mNumElements == 0)) // We don't allow the user to reference an empty container.
@@ -1154,7 +1154,7 @@ public:
 		return at(0); 
 	}
 
-	const_reference_tuple front() const
+	const_reference_tuple front() const EA_NOEXCEPT
 	{
 		#if EASTL_ASSERT_ENABLED && EASTL_EMPTY_REFERENCE_ASSERT_ENABLED
 			if (EASTL_UNLIKELY(mNumElements == 0)) // We don't allow the user to reference an empty container.
@@ -1166,7 +1166,7 @@ public:
 		return at(0); 
 	}
 	
-	reference_tuple back() 
+	reference_tuple back() EA_NOEXCEPT 
 	{
 		#if EASTL_ASSERT_ENABLED
 			if (EASTL_UNLIKELY(mNumElements == 0)) // We don't allow the user to reference an empty container.
@@ -1176,7 +1176,7 @@ public:
 		return at(size() - 1); 
 	}
 
-	const_reference_tuple back() const 
+	const_reference_tuple back() const EA_NOEXCEPT 
 	{
 		#if EASTL_ASSERT_ENABLED
 			if (EASTL_UNLIKELY(mNumElements == 0)) // We don't allow the user to reference an empty container.
@@ -1187,26 +1187,26 @@ public:
 	}
 
 	template <size_type I>
-	tuplevec_element_t<I, Ts...>* get() 
+	tuplevec_element_t<I, Ts...>* get() EA_NOEXCEPT 
 	{
 		typedef tuplevec_element_t<I, Ts...> Element;
 		return TupleVecLeaf<I, Element>::mpData;
 	}
 	template <size_type I>
-	const tuplevec_element_t<I, Ts...>* get() const
+	const tuplevec_element_t<I, Ts...>* get() const EA_NOEXCEPT
 	{
 		typedef tuplevec_element_t<I, Ts...> Element;
 		return TupleVecLeaf<I, Element>::mpData;
 	}
 
 	template <typename T>
-	T* get() 
+	T* get() EA_NOEXCEPT 
 	{ 
 		typedef tuplevec_index<T, TupleTypes<Ts...>> Index;
 		return TupleVecLeaf<Index::index, T>::mpData;
 	}
 	template <typename T>
-	const T* get() const
+	const T* get() const EA_NOEXCEPT
 	{
 		typedef tuplevec_index<T, TupleTypes<Ts...>> Index;
 		return TupleVecLeaf<Index::index, T>::mpData;
@@ -1222,7 +1222,7 @@ public:
 		return *this;
 	}
 
-	this_type& operator=(this_type&& other)
+	this_type& operator=(this_type&& other) EA_NOEXCEPT
 	{
 		if (this != &other)
 		{
@@ -1441,62 +1441,62 @@ protected:
 	iterator_type mIterator;
 
 public:
-	move_iterator() : mIterator() {}
-	explicit move_iterator(iterator_type mi) : mIterator(mi) {}
+	move_iterator() EA_NOEXCEPT : mIterator() {}
+	explicit move_iterator(iterator_type mi) EA_NOEXCEPT : mIterator(mi) {}
 
 	template <typename U>
-	move_iterator(const move_iterator<U>& mi) : mIterator(mi.base()) {}
+	move_iterator(const move_iterator<U>& mi) EA_NOEXCEPT : mIterator(mi.base()) {}
 
-	iterator_type base() const { return mIterator; }
-	reference operator*() const { return eastl::move(MakeReference()); }
-	pointer operator->() const { return mIterator; }
+	iterator_type base() const EA_NOEXCEPT { return mIterator; }
+	reference operator*() const EA_NOEXCEPT { return eastl::move(MakeReference()); }
+	pointer operator->() const EA_NOEXCEPT { return mIterator; }
 
-	this_type& operator++() { ++mIterator; return *this; }
-	this_type operator++(int) {
+	this_type& operator++() EA_NOEXCEPT { ++mIterator; return *this; }
+	this_type operator++(int) EA_NOEXCEPT {
 		this_type tempMoveIterator = *this;
 		++mIterator;
 		return tempMoveIterator;
 	}
 
-	this_type& operator--() { --mIterator; return *this; }
-	this_type operator--(int)
+	this_type& operator--() EA_NOEXCEPT { --mIterator; return *this; }
+	this_type operator--(int) EA_NOEXCEPT
 	{
 		this_type tempMoveIterator = *this;
 		--mIterator;
 		return tempMoveIterator;
 	}
 
-	this_type operator+(difference_type n) const { return move_iterator(mIterator + n); }
-	this_type& operator+=(difference_type n)
+	this_type operator+(difference_type n) const EA_NOEXCEPT { return move_iterator(mIterator + n); }
+	this_type& operator+=(difference_type n) EA_NOEXCEPT
 	{
 		mIterator += n;
 		return *this;
 	}
 
-	this_type operator-(difference_type n) const { return move_iterator(mIterator - n); }
-	this_type& operator-=(difference_type n)
+	this_type operator-(difference_type n) const EA_NOEXCEPT { return move_iterator(mIterator - n); }
+	this_type& operator-=(difference_type n) EA_NOEXCEPT
 	{
 		mIterator -= n;
 		return *this;
 	}
 
-	difference_type operator-(const this_type& rhs) const { return mIterator - rhs.mIterator; }
-	bool operator<(const this_type& rhs) const { return mIterator < rhs.mIterator; }
-	bool operator>(const this_type& rhs) const { return mIterator > rhs.mIterator; }
-	bool operator>=(const this_type& rhs) const { return mIterator >= rhs.mIterator; }
-	bool operator<=(const this_type& rhs) const { return mIterator <= rhs.mIterator; }
+	difference_type operator-(const this_type& rhs) const EA_NOEXCEPT { return mIterator - rhs.mIterator; }
+	bool operator<(const this_type& rhs) const EA_NOEXCEPT { return mIterator < rhs.mIterator; }
+	bool operator>(const this_type& rhs) const EA_NOEXCEPT { return mIterator > rhs.mIterator; }
+	bool operator>=(const this_type& rhs) const EA_NOEXCEPT { return mIterator >= rhs.mIterator; }
+	bool operator<=(const this_type& rhs) const EA_NOEXCEPT { return mIterator <= rhs.mIterator; }
 
-	reference operator[](difference_type n) const { return *(*this + n); }
+	reference operator[](difference_type n) const EA_NOEXCEPT { return *(*this + n); }
 
 private:
-	reference MakeReference() const
+	reference MakeReference() const EA_NOEXCEPT
 	{
 		return reference(eastl::move(((Ts*)mIterator.mpData[Indices])[mIterator.mIndex])...);
 	}
 
 	EASTL_INTERNAL_DISABLE_DEPRECATED() // 'is_iterator_wrapper': was declared deprecated
 	// Unwrapping interface, not part of the public API.
-	EASTL_REMOVE_AT_2024_SEPT iterator_type unwrap() const { return mIterator; }
+	EASTL_REMOVE_AT_2024_SEPT iterator_type unwrap() const EA_NOEXCEPT { return mIterator; }
 
 	// The unwrapper helpers need access to unwrap().
 	friend is_iterator_wrapper_helper<this_type, true>;
@@ -1548,7 +1548,7 @@ inline bool operator>=(const TupleVecInternal::TupleVecImpl<AllocatorA, Indices,
 
 template <typename AllocatorA, typename AllocatorB, typename Indices, typename... Ts>
 inline void swap(TupleVecInternal::TupleVecImpl<AllocatorA, Indices, Ts...>& a,
-				TupleVecInternal::TupleVecImpl<AllocatorB, Indices, Ts...>& b)
+				TupleVecInternal::TupleVecImpl<AllocatorB, Indices, Ts...>& b) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(a.swap(b)))
 {
 	a.swap(b);
 }

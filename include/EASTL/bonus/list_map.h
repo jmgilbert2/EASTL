@@ -54,7 +54,7 @@ namespace eastl
 	{
 		typedef Value       value_type;
 
-		list_map_data(const value_type& value);
+		list_map_data(const value_type& value) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<value_type>::value);
 
 		value_type mValue; // This is a pair of key/value.
 	};
@@ -81,36 +81,36 @@ namespace eastl
 		base_node_type* mpNode;
 
 	public:
-		list_map_iterator();
-		list_map_iterator(const base_node_type* pNode);
+		list_map_iterator() EA_NOEXCEPT;
+		list_map_iterator(const base_node_type* pNode) EA_NOEXCEPT;
 
 		// This is the converting constructor of a non-const iterator to a const iterator
 		// This is never a copy constructor (due to enable_if)
 		template <typename This = this_type, enable_if_t<!is_same_v<This, iterator>, bool> = true>
-		inline list_map_iterator(const iterator& x)
+		inline list_map_iterator(const iterator& x) EA_NOEXCEPT
 			: mpNode(x.mpNode)
 		{
 			// Empty
 		}
 
-		reference operator*() const;
-		pointer   operator->() const;
+		reference operator*() const EA_NOEXCEPT;
+		pointer   operator->() const EA_NOEXCEPT;
 
-		this_type& operator++();
-		this_type  operator++(int);
+		this_type& operator++() EA_NOEXCEPT;
+		this_type  operator++(int) EA_NOEXCEPT;
 
-		this_type& operator--();
-		this_type  operator--(int);
+		this_type& operator--() EA_NOEXCEPT;
+		this_type  operator--(int) EA_NOEXCEPT;
 
 	private:
 		template<class U, class PtrA, class RefA, class PtrB, class RefB>
-		friend bool operator==(const list_map_iterator<U, PtrA, RefA>&, const list_map_iterator<U, PtrB, RefB>&);
+		friend bool operator==(const list_map_iterator<U, PtrA, RefA>&, const list_map_iterator<U, PtrB, RefB>&) EA_NOEXCEPT;
 
 		template<class U, class PtrA, class RefA, class PtrB, class RefB>
-		friend bool operator!=(const list_map_iterator<U, PtrA, RefA>&, const list_map_iterator<U, PtrB, RefB>&);
+		friend bool operator!=(const list_map_iterator<U, PtrA, RefA>&, const list_map_iterator<U, PtrB, RefB>&) EA_NOEXCEPT;
 
 		template<class U, class PtrA, class RefA>
-		friend bool operator!=(const list_map_iterator<U, PtrA, RefA>&, const list_map_iterator<U, PtrA, RefA>&);
+		friend bool operator!=(const list_map_iterator<U, PtrA, RefA>&, const list_map_iterator<U, PtrA, RefA>&) EA_NOEXCEPT;
 
 		// list_map uses mpNode
 		template <typename Key, typename U, typename Compare, typename Allocator>
@@ -135,7 +135,7 @@ namespace eastl
 		typedef Object argument_type;
 		typedef typename Object::value_type::first_type result_type;
 
-		const result_type& operator()(const Object& x) const
+		const result_type& operator()(const Object& x) const EA_NOEXCEPT
 			{ return x.mValue.first; }
 	};
 
@@ -234,9 +234,9 @@ namespace eastl
 		list_map_data_base mNode;
 
 	public:
-		list_map();
-		explicit list_map(const allocator_type& allocator);
-		list_map(const Compare& compare, const allocator_type& allocator = EASTL_MAP_DEFAULT_ALLOCATOR);
+		list_map() EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(this_type(EASTL_LIST_MAP_DEFAULT_ALLOCATOR)));
+		explicit list_map(const allocator_type& allocator) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<base_type, const allocator_type&>::value));
+		list_map(const Compare& compare, const allocator_type& allocator = EASTL_MAP_DEFAULT_ALLOCATOR) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<base_type, const Compare&, const allocator_type&>::value));
 
 		// To do: Implement the following:
 
@@ -274,11 +274,11 @@ namespace eastl
 
 	public:
 		// List like methods
-		reference       front();
-		const_reference front() const;
+		reference       front() EA_NOEXCEPT;
+		const_reference front() const EA_NOEXCEPT;
 
-		reference       back();
-		const_reference back() const;
+		reference       back() EA_NOEXCEPT;
+		const_reference back() const EA_NOEXCEPT;
 
 		// push_front and push_back which takes in a key/value pair
 		bool            push_front(const value_type& value);
@@ -288,8 +288,8 @@ namespace eastl
 		bool            push_front(const key_type& key, const mapped_type& value);
 		bool            push_back(const key_type& key, const mapped_type& value);
 
-		void            pop_front();
-		void            pop_back();
+		void            pop_front() EA_NOEXCEPT_IF((eastl::is_nothrow_invocable<const Compare&, const key_type&, const key_type&>::value));
+		void            pop_back() EA_NOEXCEPT_IF((eastl::is_nothrow_invocable<const Compare&, const key_type&, const key_type&>::value));
 
 	public:
 		// Map like methods
@@ -302,7 +302,7 @@ namespace eastl
 		const_iterator find_as(const U& u, Compare2 compare2) const;
 
 		size_type count(const key_type& key) const;
-		size_type erase(const key_type& key);
+		size_type erase(const key_type& key) EA_NOEXCEPT_IF((eastl::is_nothrow_invocable<const Compare&, const key_type&, const key_type&>::value));
 
 		// todo: add heterogenous lookup support (using a heterogeneous comparator - a type 'Comp' where 'Comp::is_transparent' is valid and denotes a type):
 		// template<typename KX, typename Cmp = Compare, eastl::enable_if_t<eastl::detail::is_transparent_comparison_v<Cmp>, bool> = true>
@@ -313,14 +313,14 @@ namespace eastl
 
 	public:
 		// Shared methods which are common to list and map
-		iterator erase(const_iterator position);
-		reverse_iterator erase(const_reverse_iterator position);
+		iterator erase(const_iterator position) EA_NOEXCEPT_IF((eastl::is_nothrow_invocable<const Compare&, const key_type&, const key_type&>::value));
+		reverse_iterator erase(const_reverse_iterator position) EA_NOEXCEPT_IF((eastl::is_nothrow_invocable<const Compare&, const key_type&, const key_type&>::value));
 
-		void clear();
-		void reset_lose_memory();
+		void clear() EA_NOEXCEPT;
+		void reset_lose_memory() EA_NOEXCEPT;
 
 		bool validate() const;
-		int validate_iterator(const_iterator i) const;
+		int validate_iterator(const_iterator i) const EA_NOEXCEPT;
 
 	public:
 		// list like functionality which is in consideration for implementation:
@@ -410,7 +410,7 @@ namespace eastl
 	///////////////////////////////////////////////////////////////////////
 
 	template <typename Value>
-	inline list_map_data<Value>::list_map_data(const Value& value)
+	inline list_map_data<Value>::list_map_data(const Value& value) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<value_type>::value)
 	  : mValue(value)
 	{
 		mpNext = NULL; // GCC 4.8 is generating warnings about referencing these values in list_map::push_front unless we 
@@ -423,7 +423,7 @@ namespace eastl
 	///////////////////////////////////////////////////////////////////////
 
 	template <typename T, typename Pointer, typename Reference>
-	inline list_map_iterator<T, Pointer, Reference>::list_map_iterator()
+	inline list_map_iterator<T, Pointer, Reference>::list_map_iterator() EA_NOEXCEPT
 		: mpNode(NULL)
 	{
 		// Empty
@@ -431,7 +431,7 @@ namespace eastl
 
 
 	template <typename T, typename Pointer, typename Reference>
-	inline list_map_iterator<T, Pointer, Reference>::list_map_iterator(const base_node_type* pNode)
+	inline list_map_iterator<T, Pointer, Reference>::list_map_iterator(const base_node_type* pNode) EA_NOEXCEPT
 		: mpNode(const_cast<base_node_type*>(pNode))
 	{
 		// Empty
@@ -440,7 +440,7 @@ namespace eastl
 
 	template <typename T, typename Pointer, typename Reference>
 	inline typename list_map_iterator<T, Pointer, Reference>::reference
-	list_map_iterator<T, Pointer, Reference>::operator*() const
+	list_map_iterator<T, Pointer, Reference>::operator*() const EA_NOEXCEPT
 	{
 		return static_cast<node_type*>(mpNode)->mValue;
 	}
@@ -448,7 +448,7 @@ namespace eastl
 
 	template <typename T, typename Pointer, typename Reference>
 	inline typename list_map_iterator<T, Pointer, Reference>::pointer
-	list_map_iterator<T, Pointer, Reference>::operator->() const
+	list_map_iterator<T, Pointer, Reference>::operator->() const EA_NOEXCEPT
 	{
 		return &static_cast<node_type*>(mpNode)->mValue;
 	}
@@ -456,7 +456,7 @@ namespace eastl
 
 	template <typename T, typename Pointer, typename Reference>
 	inline typename list_map_iterator<T, Pointer, Reference>::this_type&
-	list_map_iterator<T, Pointer, Reference>::operator++()
+	list_map_iterator<T, Pointer, Reference>::operator++() EA_NOEXCEPT
 	{
 		mpNode = mpNode->mpNext;
 		return *this;
@@ -465,7 +465,7 @@ namespace eastl
 
 	template <typename T, typename Pointer, typename Reference>
 	inline typename list_map_iterator<T, Pointer, Reference>::this_type
-	list_map_iterator<T, Pointer, Reference>::operator++(int)
+	list_map_iterator<T, Pointer, Reference>::operator++(int) EA_NOEXCEPT
 	{
 		this_type temp(*this);
 		mpNode = mpNode->mpNext;
@@ -475,7 +475,7 @@ namespace eastl
 
 	template <typename T, typename Pointer, typename Reference>
 	inline typename list_map_iterator<T, Pointer, Reference>::this_type&
-	list_map_iterator<T, Pointer, Reference>::operator--()
+	list_map_iterator<T, Pointer, Reference>::operator--() EA_NOEXCEPT
 	{
 		mpNode = mpNode->mpPrev;
 		return *this;
@@ -484,7 +484,7 @@ namespace eastl
 
 	template <typename T, typename Pointer, typename Reference>
 	inline typename list_map_iterator<T, Pointer, Reference>::this_type 
-	list_map_iterator<T, Pointer, Reference>::operator--(int)
+	list_map_iterator<T, Pointer, Reference>::operator--(int) EA_NOEXCEPT
 	{
 		this_type temp(*this);
 		mpNode = mpNode->mpPrev;
@@ -496,7 +496,7 @@ namespace eastl
 	// See C++ defect report #179, or EASTL/list.h for more information.
 	template <typename T, typename PointerA, typename ReferenceA, typename PointerB, typename ReferenceB>
 	inline bool operator==(const list_map_iterator<T, PointerA, ReferenceA>& a, 
-						   const list_map_iterator<T, PointerB, ReferenceB>& b)
+						   const list_map_iterator<T, PointerB, ReferenceB>& b) EA_NOEXCEPT
 	{
 		return a.mpNode == b.mpNode;
 	}
@@ -504,7 +504,7 @@ namespace eastl
 
 	template <typename T, typename PointerA, typename ReferenceA, typename PointerB, typename ReferenceB>
 	inline bool operator!=(const list_map_iterator<T, PointerA, ReferenceA>& a, 
-						   const list_map_iterator<T, PointerB, ReferenceB>& b)
+						   const list_map_iterator<T, PointerB, ReferenceB>& b) EA_NOEXCEPT
 	{
 		return a.mpNode != b.mpNode;
 	}
@@ -514,7 +514,7 @@ namespace eastl
 	// same type. This helps prevent ambiguity errors in the presence of rel_ops.
 	template <typename T, typename Pointer, typename Reference>
 	inline bool operator!=(const list_map_iterator<T, Pointer, Reference>& a, 
-						   const list_map_iterator<T, Pointer, Reference>& b)
+						   const list_map_iterator<T, Pointer, Reference>& b) EA_NOEXCEPT
 	{
 		return a.mpNode != b.mpNode;
 	}
@@ -525,14 +525,14 @@ namespace eastl
 	///////////////////////////////////////////////////////////////////////
 
 	template <typename Key, typename T, typename Compare, typename Allocator>
-	inline list_map<Key, T, Compare, Allocator>::list_map()
+	inline list_map<Key, T, Compare, Allocator>::list_map() EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(this_type(EASTL_LIST_MAP_DEFAULT_ALLOCATOR)))
 		: this_type(EASTL_LIST_MAP_DEFAULT_ALLOCATOR)
 	{
 	}
 
 
 	template <typename Key, typename T, typename Compare, typename Allocator>
-	inline list_map<Key, T, Compare, Allocator>::list_map(const allocator_type& allocator)
+	inline list_map<Key, T, Compare, Allocator>::list_map(const allocator_type& allocator) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<base_type, const allocator_type&>::value))
 		: base_type(allocator)
 	{
 		mNode.mpNext = &mNode;
@@ -540,7 +540,7 @@ namespace eastl
 	}
 
 	template <typename Key, typename T, typename Compare, typename Allocator>
-	inline list_map<Key, T, Compare, Allocator>::list_map(const Compare& compare, const allocator_type& allocator)
+	inline list_map<Key, T, Compare, Allocator>::list_map(const Compare& compare, const allocator_type& allocator) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<base_type, const Compare&, const allocator_type&>::value))
 		: base_type(compare, allocator)
 	{
 		mNode.mpNext = &mNode;
@@ -633,7 +633,7 @@ namespace eastl
 
 	template <typename Key, typename T, typename Compare, typename Allocator>
 	inline typename list_map<Key, T, Compare, Allocator>::reference
-	list_map<Key, T, Compare, Allocator>::front()
+	list_map<Key, T, Compare, Allocator>::front() EA_NOEXCEPT
 	{
 		#if EASTL_ASSERT_ENABLED && EASTL_EMPTY_REFERENCE_ASSERT_ENABLED
 			if (EASTL_UNLIKELY(static_cast<internal_value_type*>(mNode.mpNext) == &mNode))
@@ -647,7 +647,7 @@ namespace eastl
 
 	template <typename Key, typename T, typename Compare, typename Allocator>
 	inline typename list_map<Key, T, Compare, Allocator>::const_reference
-	list_map<Key, T, Compare, Allocator>::front() const
+	list_map<Key, T, Compare, Allocator>::front() const EA_NOEXCEPT
 	{
 		#if EASTL_ASSERT_ENABLED && EASTL_EMPTY_REFERENCE_ASSERT_ENABLED
 			if (EASTL_UNLIKELY(static_cast<internal_value_type*>(mNode.mpNext) == &mNode))
@@ -661,7 +661,7 @@ namespace eastl
 
 	template <typename Key, typename T, typename Compare, typename Allocator>
 	inline typename list_map<Key, T, Compare, Allocator>::reference
-	list_map<Key, T, Compare, Allocator>::back()
+	list_map<Key, T, Compare, Allocator>::back() EA_NOEXCEPT
 	{
 		#if EASTL_ASSERT_ENABLED && EASTL_EMPTY_REFERENCE_ASSERT_ENABLED
 			if (EASTL_UNLIKELY(static_cast<internal_value_type*>(mNode.mpNext) == &mNode))
@@ -675,7 +675,7 @@ namespace eastl
 
 	template <typename Key, typename T, typename Compare, typename Allocator>
 	inline typename list_map<Key, T, Compare, Allocator>::const_reference
-	list_map<Key, T, Compare, Allocator>::back() const
+	list_map<Key, T, Compare, Allocator>::back() const EA_NOEXCEPT
 	{
 		#if EASTL_ASSERT_ENABLED && EASTL_EMPTY_REFERENCE_ASSERT_ENABLED
 			if (EASTL_UNLIKELY(static_cast<internal_value_type*>(mNode.mpNext) == &mNode))
@@ -750,7 +750,7 @@ namespace eastl
 	}
 
 	template <typename Key, typename T, typename Compare, typename Allocator>
-	void list_map<Key, T, Compare, Allocator>::pop_front()
+	void list_map<Key, T, Compare, Allocator>::pop_front() EA_NOEXCEPT_IF((eastl::is_nothrow_invocable<const Compare&, const key_type&, const key_type&>::value))
 	{
 		#if EASTL_ASSERT_ENABLED
 			if (EASTL_UNLIKELY(empty()))
@@ -761,7 +761,7 @@ namespace eastl
 	}
 
 	template <typename Key, typename T, typename Compare, typename Allocator>
-	void list_map<Key, T, Compare, Allocator>::pop_back()
+	void list_map<Key, T, Compare, Allocator>::pop_back() EA_NOEXCEPT_IF((eastl::is_nothrow_invocable<const Compare&, const key_type&, const key_type&>::value))
 	{
 		#if EASTL_ASSERT_ENABLED
 			if (EASTL_UNLIKELY(empty()))
@@ -843,7 +843,7 @@ namespace eastl
 
 	template <typename Key, typename T, typename Compare, typename Allocator>
 	inline typename list_map<Key, T, Compare, Allocator>::size_type
-	list_map<Key, T, Compare, Allocator>::erase(const key_type& key)
+	list_map<Key, T, Compare, Allocator>::erase(const key_type& key) EA_NOEXCEPT_IF((eastl::is_nothrow_invocable<const Compare&, const key_type&, const key_type&>::value))
 	{
 		typename base_type::iterator baseIter = base_type::find(key);
 		if (baseIter != base_type::end())
@@ -862,7 +862,7 @@ namespace eastl
 
 	template <typename Key, typename T, typename Compare, typename Allocator>
 	inline typename list_map<Key, T, Compare, Allocator>::iterator
-	list_map<Key, T, Compare, Allocator>::erase(const_iterator position)
+	list_map<Key, T, Compare, Allocator>::erase(const_iterator position) EA_NOEXCEPT_IF((eastl::is_nothrow_invocable<const Compare&, const key_type&, const key_type&>::value))
 	{
 		iterator posIter(position.mpNode); // Convert from const.
 		iterator eraseIter(posIter++);
@@ -872,13 +872,13 @@ namespace eastl
 
 	template <typename Key, typename T, typename Compare, typename Allocator>
 	inline typename list_map<Key, T, Compare, Allocator>::reverse_iterator
-	list_map<Key, T, Compare, Allocator>::erase(const_reverse_iterator position)
+	list_map<Key, T, Compare, Allocator>::erase(const_reverse_iterator position) EA_NOEXCEPT_IF((eastl::is_nothrow_invocable<const Compare&, const key_type&, const key_type&>::value))
 	{
 		return reverse_iterator(erase((++position).base()));
 	}
 
 	template <typename Key, typename T, typename Compare, typename Allocator>
-	void list_map<Key, T, Compare, Allocator>::clear()
+	void list_map<Key, T, Compare, Allocator>::clear() EA_NOEXCEPT
 	{
 		base_type::clear();
 
@@ -887,7 +887,7 @@ namespace eastl
 	}
 
 	template <typename Key, typename T, typename Compare, typename Allocator>
-	void list_map<Key, T, Compare, Allocator>::reset_lose_memory()
+	void list_map<Key, T, Compare, Allocator>::reset_lose_memory() EA_NOEXCEPT
 	{
 		base_type::reset_lose_memory();
 
@@ -940,7 +940,7 @@ namespace eastl
 	}
 
 	template <typename Key, typename T, typename Compare, typename Allocator>
-	int list_map<Key, T, Compare, Allocator>::validate_iterator(const_iterator iter) const
+	int list_map<Key, T, Compare, Allocator>::validate_iterator(const_iterator iter) const EA_NOEXCEPT
 	{
 		for (const_iterator temp = begin(), tempEnd = end(); temp != tempEnd; ++temp)
 		{

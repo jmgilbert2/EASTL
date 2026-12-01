@@ -93,6 +93,31 @@ static int TestRingBufferRandomAccess()
 
 
 
+///////////////////////////////////////////////////////////////////////////////
+// Exception specifications (EASTL extensions): a ring_buffer overwrites in place, so pushing, popping and erasing only assign elements.
+namespace
+{
+	typedef eastl::ring_buffer<int> RingBufferNoexcept;
+	typedef RingBufferNoexcept RBN;
+	static_assert(noexcept(eastl::declval<RBN&>().push_back(1)), "ring_buffer::push_back(const value_type&) must be noexcept");
+	static_assert(noexcept(eastl::declval<RBN&>().push_back()), "ring_buffer::push_back() must be noexcept");
+	static_assert(noexcept(eastl::declval<RBN&>().push_front(1)), "ring_buffer::push_front(const value_type&) must be noexcept");
+	static_assert(noexcept(eastl::declval<RBN&>().pop_back()), "ring_buffer::pop_back must be noexcept");
+	static_assert(noexcept(eastl::declval<RBN&>().pop_front()), "ring_buffer::pop_front must be noexcept");
+	static_assert(noexcept(eastl::declval<RBN&>().front()), "ring_buffer::front must be noexcept");
+	static_assert(noexcept(eastl::declval<RBN&>()[0]), "ring_buffer::operator[] must be noexcept");
+	static_assert(noexcept(eastl::declval<RBN&>().erase(eastl::declval<RBN::const_iterator>())), "ring_buffer::erase must be noexcept");
+	static_assert(noexcept(eastl::declval<RBN&>().clear()), "ring_buffer::clear must be noexcept");
+	static_assert(noexcept(eastl::declval<RBN&>().swap(eastl::declval<RBN&>())), "ring_buffer::swap must be noexcept");
+	static_assert(noexcept(eastl::swap(eastl::declval<RBN&>(), eastl::declval<RBN&>())), "swap(ring_buffer&, ring_buffer&) must be noexcept");
+	static_assert(noexcept(eastl::declval<RBN&>() = eastl::declval<RBN&&>()), "ring_buffer::operator=(ring_buffer&&) must be noexcept");
+	static_assert(noexcept(++eastl::declval<RBN::iterator&>()), "ring_buffer_iterator::operator++ must be noexcept");
+	static_assert(noexcept(eastl::declval<const RBN::iterator&>() == eastl::declval<const RBN::iterator&>()), "ring_buffer_iterator operator== must be noexcept");
+	static_assert(!noexcept(RBN(eastl::declval<const RBN::allocator_type&>())), "construction allocates the terminating element");
+	static_assert(!noexcept(eastl::declval<RBN&>() = eastl::declval<const RBN&>()), "copy assignment allocates");
+}
+
+
 int TestRingBuffer()
 {
 	int nErrorCount = 0;

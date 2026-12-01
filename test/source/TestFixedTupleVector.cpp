@@ -1580,6 +1580,20 @@ int TestFixedTupleVectorVariant()
 	return nErrorCount;
 }
 
+///////////////////////////////////////////////////////////////////////////////
+// Exception specifications (EASTL extensions): without overflow, constructing an empty fixed_tuple_vector and its observers can't throw.
+namespace
+{
+	typedef eastl::fixed_tuple_vector<8, false, int, float> FixedTupleVectorNoexcept;
+	typedef FixedTupleVectorNoexcept FTVN;
+	static_assert(noexcept(FTVN()), "fixed_tuple_vector() without overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<const FTVN&>().max_size()), "fixed_tuple_vector::max_size must be noexcept");
+	static_assert(noexcept(eastl::declval<const FTVN&>().full()), "fixed_tuple_vector::full must be noexcept");
+	static_assert(noexcept(eastl::declval<const FTVN&>().has_overflowed()), "fixed_tuple_vector::has_overflowed must be noexcept");
+	static_assert(noexcept(FTVN::can_overflow()), "fixed_tuple_vector::can_overflow must be noexcept");
+}
+
+
 int TestFixedTupleVector()
 {
 	int nErrorCount = 0;

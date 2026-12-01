@@ -25,6 +25,26 @@ namespace TestTupleVectorInternal
 	int SwapCounter::sSwaps = 0;
 }
 
+///////////////////////////////////////////////////////////////////////////////
+// Exception specifications (EASTL extensions): moving, swapping, popping and erasing only move elements and pointers.
+namespace
+{
+	typedef eastl::tuple_vector<int, float> TupleVectorNoexcept;
+	typedef TupleVectorNoexcept TVN;
+	static_assert(noexcept(TVN(eastl::declval<const EASTLAllocatorType&>())), "tuple_vector(const allocator_type&) must be noexcept");
+	static_assert(noexcept(TVN(eastl::declval<TVN&&>())), "tuple_vector(tuple_vector&&) must be noexcept");
+	static_assert(noexcept(eastl::declval<TVN&>() = eastl::declval<TVN&&>()), "tuple_vector::operator=(tuple_vector&&) must be noexcept");
+	static_assert(noexcept(eastl::declval<TVN&>().swap(eastl::declval<TVN&>())), "tuple_vector::swap must be noexcept");
+	static_assert(noexcept(eastl::declval<TVN&>().pop_back()), "tuple_vector::pop_back must be noexcept");
+	static_assert(noexcept(eastl::declval<TVN&>().erase(eastl::declval<TVN::const_iterator>())), "tuple_vector::erase must be noexcept");
+	static_assert(noexcept(eastl::declval<TVN&>().erase_unsorted(eastl::declval<TVN::const_iterator>())), "tuple_vector::erase_unsorted must be noexcept");
+	static_assert(noexcept(eastl::declval<TVN&>().front()), "tuple_vector::front must be noexcept");
+	static_assert(noexcept(eastl::declval<TVN&>().template get<0>()), "tuple_vector::get<I> must be noexcept");
+	static_assert(noexcept(++eastl::declval<TVN::iterator&>()), "TupleVecIter::operator++ must be noexcept");
+	static_assert(noexcept(*eastl::declval<const TVN::iterator&>()), "TupleVecIter::operator* must be noexcept");
+}
+
+
 int TestTupleVector()
 {
 	int nErrorCount = 0;
