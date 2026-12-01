@@ -4,6 +4,7 @@
 
 #include "EASTLTest.h"
 #include <EASTL/segmented_vector.h>
+#include <EASTL/unique_ptr.h>
 #include <EASTL/list.h>
 
 // Template instantations.
@@ -36,6 +37,15 @@ namespace
 int TestSegmentedVector()
 {
 	int nErrorCount = 0;
+
+	{
+		// erase_unsorted moves the last element into the hole, so it works with move-only elements.
+		eastl::segmented_vector<eastl::unique_ptr<int>, 4> v;
+		for (int i = 0; i < 6; ++i)
+			v.push_back(eastl::make_unique<int>(i));
+		v.erase_unsorted(v.begin());
+		VERIFY((v.size() == 5) && (**v.begin() == 5));
+	}
 
 	TestObject::Reset();
 

@@ -122,6 +122,19 @@ int TestRingBuffer()
 {
 	int nErrorCount = 0;
 
+	{
+		// erase moves the following elements back instead of copying them.
+		eastl::ring_buffer<TestObject> rb(4);
+		rb.push_back(TestObject(1));
+		rb.push_back(TestObject(2));
+		rb.push_back(TestObject(3));
+		const int64_t copyAssignCount = TestObject::sTOCopyAssignCount;
+		const int64_t moveAssignCount = TestObject::sTOMoveAssignCount;
+		rb.erase(rb.begin());
+		VERIFY((TestObject::sTOCopyAssignCount == copyAssignCount) && (TestObject::sTOMoveAssignCount == moveAssignCount + 2));
+		VERIFY((rb.size() == 2) && (rb.front().mX == 2) && (rb.back().mX == 3));
+	}
+
 	// GCC prior to 4.1 has a fatal code generation bug in string arrays, which we use below.
 	#if !defined(EA_DEBUG) && defined(__GNUC__) && !defined(__EDG__) && (((__GNUC__ * 100) + __GNUC_MINOR__) < 401)
 		return nErrorCount;

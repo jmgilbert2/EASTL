@@ -318,10 +318,10 @@ namespace eastl
 		template <typename InputIterator>
 		void insert(const_iterator position, InputIterator first, InputIterator last);
 
-		iterator         erase(const_iterator position) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_assignable<value_type>::value);
-		iterator         erase(const_iterator first, const_iterator last) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_assignable<value_type>::value);
-		reverse_iterator erase(const_reverse_iterator position) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_assignable<value_type>::value);
-		reverse_iterator erase(const_reverse_iterator first, const_reverse_iterator last) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_assignable<value_type>::value);
+		iterator         erase(const_iterator position) EA_NOEXCEPT_IF(eastl::is_nothrow_move_assignable<value_type>::value);
+		iterator         erase(const_iterator first, const_iterator last) EA_NOEXCEPT_IF(eastl::is_nothrow_move_assignable<value_type>::value);
+		reverse_iterator erase(const_reverse_iterator position) EA_NOEXCEPT_IF(eastl::is_nothrow_move_assignable<value_type>::value);
+		reverse_iterator erase(const_reverse_iterator first, const_reverse_iterator last) EA_NOEXCEPT_IF(eastl::is_nothrow_move_assignable<value_type>::value);
 
 		void clear() EA_NOEXCEPT;
 
@@ -1435,12 +1435,12 @@ namespace eastl
 
 	template <typename T, typename Container, typename Allocator>
 	typename ring_buffer<T, Container, Allocator>::iterator
-	ring_buffer<T, Container, Allocator>::erase(const_iterator position) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_assignable<value_type>::value)
+	ring_buffer<T, Container, Allocator>::erase(const_iterator position) EA_NOEXCEPT_IF(eastl::is_nothrow_move_assignable<value_type>::value)
 	{
 		iterator itPosition(position.mpContainer, position.mContainerIterator, position.mpBegin); // We merely copy from const_iterator to iterator.
 		iterator iNext(itPosition);
 
-		eastl::copy(++iNext, end(), itPosition);
+		eastl::move(++iNext, end(), itPosition);
 		pop_back();
 
 		return itPosition;
@@ -1449,14 +1449,14 @@ namespace eastl
 
 	template <typename T, typename Container, typename Allocator>
 	typename ring_buffer<T, Container, Allocator>::iterator
-	ring_buffer<T, Container, Allocator>::erase(const_iterator first, const_iterator last) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_assignable<value_type>::value)
+	ring_buffer<T, Container, Allocator>::erase(const_iterator first, const_iterator last) EA_NOEXCEPT_IF(eastl::is_nothrow_move_assignable<value_type>::value)
 	{
 		iterator itFirst(first.mpContainer, first.mContainerIterator, first.mpBegin); // We merely copy from const_iterator to iterator.
 		iterator itLast(last.mpContainer, last.mContainerIterator, last.mpBegin);
 
 		typename iterator::difference_type d = eastl::distance(itFirst, itLast);
 
-		eastl::copy(itLast, end(), itFirst);
+		eastl::move(itLast, end(), itFirst);
 
 		while(d--)      // To do: improve this implementation.
 			pop_back();
@@ -1467,7 +1467,7 @@ namespace eastl
 
 	template <typename T, typename Container, typename Allocator>
 	typename ring_buffer<T, Container, Allocator>::reverse_iterator
-	ring_buffer<T, Container, Allocator>::erase(const_reverse_iterator position) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_assignable<value_type>::value)
+	ring_buffer<T, Container, Allocator>::erase(const_reverse_iterator position) EA_NOEXCEPT_IF(eastl::is_nothrow_move_assignable<value_type>::value)
 	{
 		return reverse_iterator(erase((++position).base()));
 	}
@@ -1475,7 +1475,7 @@ namespace eastl
 
 	template <typename T, typename Container, typename Allocator>
 	typename ring_buffer<T, Container, Allocator>::reverse_iterator
-	ring_buffer<T, Container, Allocator>::erase(const_reverse_iterator first, const_reverse_iterator last) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_assignable<value_type>::value)
+	ring_buffer<T, Container, Allocator>::erase(const_reverse_iterator first, const_reverse_iterator last) EA_NOEXCEPT_IF(eastl::is_nothrow_move_assignable<value_type>::value)
 	{
 		// Version which erases in order from first to last.
 		// difference_type i(first.base() - last.base());

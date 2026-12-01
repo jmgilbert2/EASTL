@@ -214,8 +214,8 @@ namespace eastl
 
 		void pop_back() EA_NOEXCEPT;
 
-		void erase_unsorted(segment_type& segment, typename segment_type::iterator it) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_assignable<T>::value);
-		iterator erase_unsorted(const iterator& i) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_assignable<T>::value);
+		void erase_unsorted(segment_type& segment, typename segment_type::iterator it) EA_NOEXCEPT_IF(eastl::is_nothrow_move_assignable<T>::value);
+		iterator erase_unsorted(const iterator& i) EA_NOEXCEPT_IF(eastl::is_nothrow_move_assignable<T>::value);
 
 		void swap(this_type& other) EA_NOEXCEPT;
 
@@ -710,20 +710,20 @@ namespace eastl
 
 	template <typename T, size_t Count, typename Allocator>
 	inline void
-	segmented_vector<T, Count, Allocator>::erase_unsorted(segment_type& segment, typename segment_type::iterator it) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_assignable<T>::value)
+	segmented_vector<T, Count, Allocator>::erase_unsorted(segment_type& segment, typename segment_type::iterator it) EA_NOEXCEPT_IF(eastl::is_nothrow_move_assignable<T>::value)
 	{
 		EA_UNUSED(segment);
 
-		*it = back();
+		*it = eastl::move(back());
 		pop_back();
 	}
 
 	template <typename T, size_t Count, typename Allocator>
 	inline typename segmented_vector<T, Count, Allocator>::iterator
-	segmented_vector<T, Count, Allocator>::erase_unsorted(const iterator& i) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_assignable<T>::value)
+	segmented_vector<T, Count, Allocator>::erase_unsorted(const iterator& i) EA_NOEXCEPT_IF(eastl::is_nothrow_move_assignable<T>::value)
 	{
 		iterator ret(i);
-		*i = back();
+		*i = eastl::move(back());
 		if (i.mSegment == mLastSegment && mLastSegment->mSize == 1)
 			ret.mCurrent = nullptr;
 		pop_back();
