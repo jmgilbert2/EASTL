@@ -19,6 +19,17 @@ static const char* strings[] = { "a", "b", "c", "d", "e", "f", "g", "h", "i", "j
 static const size_t kStringCount = 10; // This is intentionally half the length of strings, so that we can test with strings that are not inserted to the map. 
 
 
+///////////////////////////////////////////////////////////////////////////////
+// Exception specifications (EASTL extensions): clear and erase by position only free the duplicated keys.
+namespace
+{
+	typedef eastl::string_map<int> StringMapNoexcept;
+	static_assert(noexcept(StringMapNoexcept(eastl::declval<const StringMapNoexcept::allocator_type&>())), "string_map(const allocator_type&) must be noexcept");
+	static_assert(noexcept(eastl::declval<StringMapNoexcept&>().clear()), "string_map::clear must be noexcept");
+	static_assert(noexcept(eastl::declval<StringMapNoexcept&>().erase(eastl::declval<StringMapNoexcept::iterator>())), "string_map::erase(iterator) must be noexcept");
+}
+
+
 int TestStringMap()
 {
 	int nErrorCount = 0;

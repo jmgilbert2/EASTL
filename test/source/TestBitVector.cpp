@@ -593,6 +593,34 @@ static int TestBitVectorHelper(eastl_size_t startCapacity = 0)
 }
 
 
+///////////////////////////////////////////////////////////////////////////////
+// Exception specifications (EASTL extensions): the bit references and iterators, element access and the members that only use the container's noexcept members.
+namespace
+{
+	typedef eastl::bitvector<> BitVectorNoexcept;
+	typedef BitVectorNoexcept BVN;
+	static_assert(noexcept(BVN()) == (eastl::is_nothrow_default_constructible<BVN::container_type>::value), "bitvector() follows its container");
+	static_assert(noexcept(eastl::declval<BVN&>().swap(eastl::declval<BVN&>())), "bitvector::swap must be noexcept");
+	static_assert(noexcept(eastl::swap(eastl::declval<BVN&>(), eastl::declval<BVN&>())), "swap(bitvector&, bitvector&) must be noexcept");
+	static_assert(noexcept(eastl::declval<BVN&>().pop_back()), "bitvector::pop_back must be noexcept");
+	static_assert(noexcept(eastl::declval<BVN&>().clear()), "bitvector::clear must be noexcept");
+	static_assert(noexcept(eastl::declval<const BVN&>().validate()), "bitvector::validate must be noexcept");
+	static_assert(noexcept(eastl::declval<BVN&>().front()), "bitvector::front must be noexcept");
+	static_assert(noexcept(eastl::declval<const BVN&>().back()), "bitvector::back must be noexcept");
+	static_assert(noexcept(eastl::declval<BVN&>()[0]), "bitvector::operator[] must be noexcept");
+	static_assert(noexcept(eastl::declval<const BVN&>().test(0, false)), "bitvector::test must be noexcept");
+	static_assert(noexcept(eastl::declval<const BVN&>().any()), "bitvector::any must be noexcept");
+	static_assert(noexcept(eastl::declval<const BVN&>().all()), "bitvector::all must be noexcept");
+	static_assert(noexcept(eastl::declval<BVN&>().get_container()), "bitvector::get_container must be noexcept");
+	static_assert(noexcept(eastl::declval<BVN::reference&>() = true), "bitvector_reference::operator=(bool) must be noexcept");
+	static_assert(noexcept(bool(eastl::declval<const BVN::reference&>())), "bitvector_reference::operator bool must be noexcept");
+	static_assert(noexcept(++eastl::declval<BVN::iterator&>()), "bitvector_iterator::operator++ must be noexcept");
+	static_assert(noexcept(*eastl::declval<const BVN::iterator&>()), "bitvector_iterator::operator* must be noexcept");
+	static_assert(noexcept(eastl::declval<const BVN::const_iterator&>() < eastl::declval<const BVN::const_iterator&>()), "bitvector_const_iterator::operator< must be noexcept");
+	static_assert(!noexcept(eastl::declval<BVN&>().push_back(true)), "push_back may allocate");
+}
+
+
 int TestBitVector()
 {
 	using namespace eastl;

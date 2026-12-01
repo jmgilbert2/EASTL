@@ -216,6 +216,16 @@ namespace
 }
 
 
+///////////////////////////////////////////////////////////////////////////////
+// Exception specifications (EASTL extensions): a fixed_substring only points at characters it doesn't own.
+namespace
+{
+	static_assert(noexcept(eastl::declval<eastl::fixed_substring<char>&>().assign("")), "fixed_substring::assign(const value_type*) must be noexcept");
+	static_assert(noexcept(eastl::declval<eastl::fixed_substring<char>&>() = ""), "fixed_substring::operator=(const value_type*) must be noexcept");
+	static_assert(noexcept(eastl::fixed_substring<char>("")) == (eastl::is_nothrow_default_constructible<eastl::string>::value), "fixed_substring(const value_type*) follows basic_string()");
+}
+
+
 int TestFixedString()
 {
 	int nErrorCount = 0;

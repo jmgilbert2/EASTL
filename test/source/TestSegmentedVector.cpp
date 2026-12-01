@@ -14,6 +14,25 @@ template class eastl::segmented_vector<Align64, 16>;
 template class eastl::segmented_vector<TestObject, 16>;
 
 
+///////////////////////////////////////////////////////////////////////////////
+// Exception specifications (EASTL extensions): moving, swapping, clearing and removing elements only relink segments or destroy elements.
+namespace
+{
+	typedef eastl::segmented_vector<int, 4> SegmentedVectorNoexcept;
+	typedef SegmentedVectorNoexcept SVN;
+	static_assert(noexcept(SVN(eastl::declval<const SVN::allocator_type&>())), "segmented_vector(const allocator_type&) must be noexcept");
+	static_assert(noexcept(SVN(eastl::declval<SVN&&>())), "segmented_vector(segmented_vector&&) must be noexcept");
+	static_assert(noexcept(eastl::declval<SVN&>() = eastl::declval<SVN&&>()), "segmented_vector::operator=(segmented_vector&&) must be noexcept");
+	static_assert(noexcept(eastl::declval<SVN&>().swap(eastl::declval<SVN&>())), "segmented_vector::swap must be noexcept");
+	static_assert(noexcept(eastl::swap(eastl::declval<SVN&>(), eastl::declval<SVN&>())), "swap(segmented_vector&, segmented_vector&) must be noexcept");
+	static_assert(noexcept(eastl::declval<SVN&>().clear()), "segmented_vector::clear must be noexcept");
+	static_assert(noexcept(eastl::declval<SVN&>().pop_back()), "segmented_vector::pop_back must be noexcept");
+	static_assert(noexcept(eastl::declval<SVN&>().erase_unsorted(eastl::declval<const SVN::iterator&>())), "segmented_vector::erase_unsorted must be noexcept");
+	static_assert(noexcept(++eastl::declval<SVN::iterator&>()), "segmented_vector_iterator::operator++ must be noexcept");
+	static_assert(!noexcept(eastl::declval<SVN&>().push_back(1)), "push_back may allocate a segment");
+}
+
+
 int TestSegmentedVector()
 {
 	int nErrorCount = 0;
