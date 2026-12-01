@@ -140,7 +140,7 @@ namespace eastl
 	template <typename T = void>
 	struct equal_to
 	{
-		EA_CPP14_CONSTEXPR bool operator()(const T& a, const T& b) const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(a == b))
+		EA_CPP14_CONSTEXPR bool operator()(const T& a, const T& b) const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(internal::is_nothrow_convertible_test<bool>(a == b)))
 			{ return a == b; }
 	};
 
@@ -164,7 +164,7 @@ namespace eastl
     template <typename T = void>
     struct not_equal_to
     {
-		EA_CPP14_CONSTEXPR bool operator()(const T& a, const T& b) const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(a != b))
+		EA_CPP14_CONSTEXPR bool operator()(const T& a, const T& b) const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(internal::is_nothrow_convertible_test<bool>(a != b)))
 			{ return a != b; }
 	};
 
@@ -220,7 +220,7 @@ namespace eastl
 	template <typename T = void>
 	struct greater
 	{
-		EA_CPP14_CONSTEXPR bool operator()(const T& a, const T& b) const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(a > b))
+		EA_CPP14_CONSTEXPR bool operator()(const T& a, const T& b) const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(internal::is_nothrow_convertible_test<bool>(a > b)))
 			{ return a > b; }
 	};
 
@@ -293,7 +293,7 @@ namespace eastl
     template <typename T = void>
     struct greater_equal
     {
-		EA_CPP14_CONSTEXPR bool operator()(const T& a, const T& b) const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(a >= b))
+		EA_CPP14_CONSTEXPR bool operator()(const T& a, const T& b) const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(internal::is_nothrow_convertible_test<bool>(a >= b)))
 			{ return a >= b; }
 	};
 
@@ -317,7 +317,7 @@ namespace eastl
 	template <typename T = void>
 	struct less_equal
 	{
-		EA_CPP14_CONSTEXPR bool operator()(const T& a, const T& b) const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(a <= b))
+		EA_CPP14_CONSTEXPR bool operator()(const T& a, const T& b) const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(internal::is_nothrow_convertible_test<bool>(a <= b)))
 			{ return a <= b; }
 	};
 

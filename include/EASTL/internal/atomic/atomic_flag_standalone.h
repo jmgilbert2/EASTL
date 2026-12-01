@@ -25,7 +25,7 @@ EASTL_FORCE_INLINE bool atomic_flag_test_and_set(eastl::atomic_flag* atomicObj) 
 }
 
 template <typename Order>
-EASTL_FORCE_INLINE bool atomic_flag_test_and_set_explicit(eastl::atomic_flag* atomicObj, Order order)
+EASTL_FORCE_INLINE bool atomic_flag_test_and_set_explicit(eastl::atomic_flag* atomicObj, Order order) EA_NOEXCEPT
 {
 	return atomicObj->test_and_set(order);
 }
@@ -35,13 +35,13 @@ EASTL_FORCE_INLINE bool atomic_flag_test_and_set_explicit(eastl::atomic_flag* at
 //
 // bool atomic_flag_clear(eastl::atomic<T>*)
 //
-EASTL_FORCE_INLINE void atomic_flag_clear(eastl::atomic_flag* atomicObj)
+EASTL_FORCE_INLINE void atomic_flag_clear(eastl::atomic_flag* atomicObj) EA_NOEXCEPT
 {
 	atomicObj->clear();
 }
 
 template <typename Order>
-EASTL_FORCE_INLINE void atomic_flag_clear_explicit(eastl::atomic_flag* atomicObj, Order order)
+EASTL_FORCE_INLINE void atomic_flag_clear_explicit(eastl::atomic_flag* atomicObj, Order order) EA_NOEXCEPT
 {
 	atomicObj->clear(order);
 }
@@ -51,13 +51,13 @@ EASTL_FORCE_INLINE void atomic_flag_clear_explicit(eastl::atomic_flag* atomicObj
 //
 // bool atomic_flag_test(eastl::atomic<T>*)
 //
-EASTL_FORCE_INLINE bool atomic_flag_test(eastl::atomic_flag* atomicObj)
+EASTL_FORCE_INLINE bool atomic_flag_test(eastl::atomic_flag* atomicObj) EA_NOEXCEPT
 {
 	return atomicObj->test();
 }
 
 template <typename Order>
-EASTL_FORCE_INLINE bool atomic_flag_test_explicit(eastl::atomic_flag* atomicObj, Order order)
+EASTL_FORCE_INLINE bool atomic_flag_test_explicit(eastl::atomic_flag* atomicObj, Order order) EA_NOEXCEPT
 {
 	return atomicObj->test(order);
 }

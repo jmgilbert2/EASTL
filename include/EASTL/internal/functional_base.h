@@ -210,7 +210,7 @@ namespace eastl
 	template <typename T = void>
 	struct less
 	{
-		EA_CPP14_CONSTEXPR bool operator()(const T& a, const T& b) const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(a < b))
+		EA_CPP14_CONSTEXPR bool operator()(const T& a, const T& b) const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(internal::is_nothrow_convertible_test<bool>(a < b)))
 			{ return a < b; }
 	};
 

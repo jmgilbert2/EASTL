@@ -266,6 +266,14 @@ void AtomicFlagBasicTest::TestAllMemoryOrders()
 
 void AtomicFlagBasicTest::TestAtomicFlagStandalone()
 {
+	// Like std's, every atomic_flag free function is noexcept.
+	static_assert(noexcept(eastl::atomic_flag_test_and_set(eastl::declval<eastl::atomic_flag*>())), "atomic_flag_test_and_set is noexcept");
+	static_assert(noexcept(eastl::atomic_flag_test_and_set_explicit(eastl::declval<eastl::atomic_flag*>(), eastl::memory_order_acquire)), "atomic_flag_test_and_set_explicit is noexcept");
+	static_assert(noexcept(eastl::atomic_flag_clear(eastl::declval<eastl::atomic_flag*>())), "atomic_flag_clear is noexcept");
+	static_assert(noexcept(eastl::atomic_flag_clear_explicit(eastl::declval<eastl::atomic_flag*>(), eastl::memory_order_release)), "atomic_flag_clear_explicit is noexcept");
+	static_assert(noexcept(eastl::atomic_flag_test(eastl::declval<eastl::atomic_flag*>())), "atomic_flag_test is noexcept");
+	static_assert(noexcept(eastl::atomic_flag_test_explicit(eastl::declval<eastl::atomic_flag*>(), eastl::memory_order_acquire)), "atomic_flag_test_explicit is noexcept");
+
 	{
 		AtomicType atomic;
 

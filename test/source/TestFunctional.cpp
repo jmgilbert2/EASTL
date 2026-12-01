@@ -34,6 +34,14 @@ namespace NoexceptFunctionalTest
 	typedef Operand<true>  NothrowOperand;
 	typedef Operand<false> ThrowingOperand;
 
+	// Compares without throwing, but the conversion of the result to bool may throw.
+	struct ThrowingBool { operator bool() const; };
+	struct ThrowingBoolOperand
+	{
+		friend ThrowingBool operator==(const ThrowingBoolOperand&, const ThrowingBoolOperand&) EA_NOEXCEPT;
+		friend ThrowingBool operator<(const ThrowingBoolOperand&, const ThrowingBoolOperand&) EA_NOEXCEPT;
+	};
+
 	struct NothrowCallable { bool operator()(int) const EA_NOEXCEPT; bool operator()(int) EA_NOEXCEPT; int member; bool func(int) EA_NOEXCEPT; bool cfunc(int) const EA_NOEXCEPT; };
 	struct ThrowingCallable { bool operator()(int) const; bool operator()(int); int member; bool func(int); bool cfunc(int) const; };
 	enum UnscopedEnum { UnscopedEnumValue };
@@ -50,6 +58,11 @@ namespace NoexceptFunctionalTest
 	EASTL_TEST_NOEXCEPT_COMPARE_ALL(ThrowingOperand, false)
 	#undef EASTL_TEST_NOEXCEPT_COMPARE_ALL
 	#undef EASTL_TEST_NOEXCEPT_COMPARE
+
+	// The typed comparisons return bool: their condition includes the conversion of the result; the transparent ones return it as is.
+	static_assert(!noexcept(eastl::declval<const eastl::equal_to<ThrowingBoolOperand>&>()(eastl::declval<const ThrowingBoolOperand&>(), eastl::declval<const ThrowingBoolOperand&>())), "equal_to<T> includes the conversion to bool");
+	static_assert(!noexcept(eastl::declval<const eastl::less<ThrowingBoolOperand>&>()(eastl::declval<const ThrowingBoolOperand&>(), eastl::declval<const ThrowingBoolOperand&>())), "less<T> includes the conversion to bool");
+	static_assert(noexcept(eastl::declval<const eastl::less<>&>()(eastl::declval<const ThrowingBoolOperand&>(), eastl::declval<const ThrowingBoolOperand&>())), "less<void> returns the result as is");
 
 	// Only the transparent plus, minus and multiplies are conditionally noexcept in the standard.
 	#define EASTL_TEST_NOEXCEPT_ARITHMETIC(Fn, T, Expected) \

@@ -155,6 +155,56 @@ namespace NoexceptIteratorTest
 	static_assert(!noexcept(eastl::declval<const eastl::move_sentinel<ThrowingIter>&>().base()), "move_sentinel::base may throw for a throwing sentinel");
 	static_assert(!noexcept(eastl::declval<const eastl::move_iterator<ThrowingIter>&>() == eastl::declval<const eastl::move_sentinel<ThrowingIter>&>()), "move_iterator == move_sentinel may throw for a throwing iterator");
 
+	// An iterator whose copy constructor is the only operation that may throw, and whose operator> returns a type whose
+	// conversion to bool may throw. The adaptors' comparisons, differences and converting constructors read the stored
+	// iterator by reference and their constructors move it, so only the operations that copy it depend on the copy.
+	struct ThrowingBool { operator bool() const; };
+	struct CopyThrowingIter
+	{
+		typedef eastl::random_access_iterator_tag iterator_category;
+		typedef int                               value_type;
+		typedef ptrdiff_t                         difference_type;
+		typedef int*                              pointer;
+		typedef int&                              reference;
+
+		CopyThrowingIter() EA_NOEXCEPT;
+		CopyThrowingIter(const CopyThrowingIter&);
+		CopyThrowingIter(CopyThrowingIter&&) EA_NOEXCEPT;
+		CopyThrowingIter& operator=(const CopyThrowingIter&);
+		CopyThrowingIter& operator=(CopyThrowingIter&&) EA_NOEXCEPT;
+		int& operator*() const EA_NOEXCEPT;
+		CopyThrowingIter& operator++() EA_NOEXCEPT;
+		CopyThrowingIter& operator--() EA_NOEXCEPT;
+		friend ptrdiff_t operator-(const CopyThrowingIter&, const CopyThrowingIter&) EA_NOEXCEPT;
+		friend bool operator==(const CopyThrowingIter&, const CopyThrowingIter&) EA_NOEXCEPT;
+		friend bool operator!=(const CopyThrowingIter&, const CopyThrowingIter&) EA_NOEXCEPT;
+		friend bool operator<(const CopyThrowingIter&, const CopyThrowingIter&) EA_NOEXCEPT;
+		friend ThrowingBool operator>(const CopyThrowingIter&, const CopyThrowingIter&) EA_NOEXCEPT;
+	};
+	typedef eastl::reverse_iterator<CopyThrowingIter> CopyThrowingReverseIter;
+	typedef eastl::move_iterator<CopyThrowingIter>    CopyThrowingMoveIter;
+	typedef eastl::move_sentinel<CopyThrowingIter>    CopyThrowingMoveSentinel;
+
+	static_assert(noexcept(CopyThrowingReverseIter(eastl::declval<CopyThrowingIter>())), "reverse_iterator(iterator) moves the iterator");
+	static_assert(noexcept(eastl::make_reverse_iterator(eastl::declval<CopyThrowingIter>())), "make_reverse_iterator moves the iterator");
+	static_assert(noexcept(eastl::declval<const CopyThrowingReverseIter&>() == eastl::declval<const CopyThrowingReverseIter&>()), "reverse_iterator == doesn't copy the iterators");
+	static_assert(noexcept(eastl::declval<const CopyThrowingReverseIter&>() > eastl::declval<const CopyThrowingReverseIter&>()), "reverse_iterator > doesn't copy the iterators");
+	static_assert(!noexcept(eastl::declval<const CopyThrowingReverseIter&>() < eastl::declval<const CopyThrowingReverseIter&>()), "reverse_iterator < includes the conversion of the base iterators' > to bool");
+	static_assert(noexcept(eastl::declval<const CopyThrowingReverseIter&>() - eastl::declval<const CopyThrowingReverseIter&>()), "reverse_iterator difference doesn't copy the iterators");
+	static_assert(!noexcept(eastl::declval<const CopyThrowingReverseIter&>().base()), "reverse_iterator::base returns a copy");
+	static_assert(!noexcept(*eastl::declval<const CopyThrowingReverseIter&>()), "reverse_iterator::operator* decrements a copy");
+
+	static_assert(noexcept(CopyThrowingMoveIter(eastl::declval<CopyThrowingIter>())), "move_iterator(iterator) moves the iterator");
+	static_assert(noexcept(eastl::make_move_iterator(eastl::declval<CopyThrowingIter>())), "make_move_iterator moves the iterator");
+	static_assert(noexcept(eastl::declval<const CopyThrowingMoveIter&>().base()), "move_iterator::base() const& returns a reference");
+	static_assert(noexcept(eastl::declval<CopyThrowingMoveIter>().base()), "move_iterator::base() && moves the iterator out");
+	static_assert(noexcept(eastl::declval<const CopyThrowingMoveIter&>() == eastl::declval<const CopyThrowingMoveIter&>()), "move_iterator == doesn't copy the iterators");
+	static_assert(noexcept(eastl::declval<const CopyThrowingMoveIter&>() - eastl::declval<const CopyThrowingMoveIter&>()), "move_iterator difference doesn't copy the iterators");
+	// eastl::iter_move takes the iterator by value (for sort's performance), so the dereference copies the iterator.
+	static_assert(!noexcept(*eastl::declval<const CopyThrowingMoveIter&>()), "move_iterator::operator* copies the iterator into iter_move");
+	static_assert(noexcept(eastl::declval<const CopyThrowingMoveIter&>() == eastl::declval<const CopyThrowingMoveSentinel&>()), "move_iterator == move_sentinel doesn't copy the sentinel");
+	static_assert(noexcept(eastl::declval<const CopyThrowingMoveSentinel&>() - eastl::declval<const CopyThrowingMoveIter&>()), "move_sentinel - move_iterator doesn't copy the sentinel");
+
 	// back_insert_iterator and back_inserter.
 	static_assert(noexcept(eastl::back_insert_iterator<eastl::vector<int> >(eastl::declval<eastl::vector<int>&>())), "back_insert_iterator(container) is noexcept");
 	static_assert(noexcept(*eastl::declval<eastl::back_insert_iterator<eastl::vector<int> >&>()), "back_insert_iterator::operator* is noexcept");
@@ -424,6 +474,27 @@ int TestIterator_moveIterator()
 		eastl::copy(eastl::make_move_iterator(moveableArray), eastl::make_move_iterator(moveableArray + 3), destArray);
 		EATEST_VERIFY(VerifySequence(destArray, destArray + 3, {MoveOnlyType{1}, MoveOnlyType{2}, MoveOnlyType{3}},
 		                             "copy(move_iterator(...))"));
+	}
+
+	{
+		// base(), as in C++20: a reference to the stored iterator from an lvalue, the iterator itself from an rvalue.
+		int intArray[] = {1, 2, 3};
+		const eastl::move_iterator<int*> moveIter(intArray + 1);
+		static_assert(eastl::is_same<decltype(moveIter.base()), int* const&>::value, "move_iterator::base() const& returns a reference");
+		static_assert(eastl::is_same<decltype(eastl::move_iterator<int*>(intArray).base()), int*>::value, "move_iterator::base() && returns the iterator");
+		EATEST_VERIFY(&moveIter.base() == &moveIter.base());
+		EATEST_VERIFY(moveIter.base() == intArray + 1);
+		EATEST_VERIFY(eastl::move_iterator<int*>(intArray + 2).base() == intArray + 2);
+
+		// The comparisons, the difference and the converting constructor read the stored iterators.
+		const eastl::move_iterator<const int*> constMoveIter(moveIter);
+		EATEST_VERIFY(constMoveIter == moveIter);
+		EATEST_VERIFY((eastl::make_move_iterator(intArray + 3) - moveIter) == 2);
+		const eastl::reverse_iterator<int*> reverseIter(intArray + 3);
+		const eastl::reverse_iterator<const int*> constReverseIter(reverseIter);
+		EATEST_VERIFY(constReverseIter == reverseIter && *constReverseIter == 3);
+		EATEST_VERIFY((eastl::make_reverse_iterator(intArray) - reverseIter) == 3);
+		EATEST_VERIFY(*(1 + reverseIter) == 2);
 	}
 
 	return nErrorCount;

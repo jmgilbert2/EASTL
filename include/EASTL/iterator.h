@@ -144,8 +144,23 @@ namespace eastl
 
 		// bool, when the comparison Result converts to bool: the constraint of the iterator adaptors' comparison
 		// operators, as in C++20, so that they don't participate for base iterators that can't be compared.
+		// The comparisons' noexcept conditions include that conversion, through internal::is_nothrow_convertible_test<bool>.
 		template <typename Result>
 		using iterator_comparison_t = eastl::enable_if_t<eastl::is_convertible<Result, bool>::value, bool>;
+
+		// The iterator adaptors' comparisons and converting constructors read the stored iterator through these, by const
+		// reference, because reverse_iterator::base() and move_sentinel::base() return copies, which a throwing copy
+		// constructor would make potentially throwing. The adaptors befriend this struct; it isn't part of the public API.
+		struct iterator_adaptor_access
+		{
+			template <typename Adaptor>
+			static EA_CONSTEXPR auto current(const Adaptor& a) EA_NOEXCEPT -> const decltype(a.mIterator)&
+				{ return a.mIterator; }
+
+			template <typename Sentinel>
+			static EA_CONSTEXPR auto last(const Sentinel& s) EA_NOEXCEPT -> const decltype(s.mSentinel)&
+				{ return s.mSentinel; }
+		};
 	}
 
 	template <typename Iterator>
@@ -308,22 +323,24 @@ EASTL_INTERNAL_RESTORE_DEPRECATED()
 	protected:
 		Iterator mIterator;
 
+		friend struct internal::iterator_adaptor_access;
+
 	public:
 		EA_CPP14_CONSTEXPR reverse_iterator() EA_NOEXCEPT_IF(eastl::is_nothrow_default_constructible<Iterator>::value) // It's important that we construct mIterator, because if Iterator
 			: mIterator() { }					   // is a pointer, there's a difference between doing it and not.
 
 		EA_CPP14_CONSTEXPR explicit reverse_iterator(iterator_type i) EA_NOEXCEPT_IF(eastl::is_nothrow_move_constructible<Iterator>::value)
-			: mIterator(i) { }
+			: mIterator(eastl::move(i)) { }
 
 		// Like std, the converting constructor and assignment participate only if the base iterator converts.
 		template <typename U, typename = eastl::enable_if_t<!eastl::is_same<U, Iterator>::value && eastl::is_convertible<const U&, Iterator>::value>>
 		EA_CPP14_CONSTEXPR reverse_iterator(const reverse_iterator<U>& ri) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<Iterator, const U&>::value))
-			: mIterator(ri.base()) { }
+			: mIterator(internal::iterator_adaptor_access::current(ri)) { }
 
 		template <typename U, typename = eastl::enable_if_t<!eastl::is_same<U, Iterator>::value && eastl::is_convertible<const U&, Iterator>::value &&
 		                                                    eastl::is_assignable<Iterator&, const U&>::value>>
 		EA_CPP14_CONSTEXPR reverse_iterator<Iterator>& operator=(const reverse_iterator<U>& ri) EA_NOEXCEPT_IF((eastl::is_nothrow_assignable<Iterator&, const U&>::value))
-			{ mIterator = ri.base(); return *this; }
+			{ mIterator = internal::iterator_adaptor_access::current(ri); return *this; }
 
 		EA_CPP14_CONSTEXPR iterator_type base() const EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<Iterator>::value)
 			{ return mIterator; }
@@ -432,43 +449,43 @@ EASTL_INTERNAL_RESTORE_DEPRECATED()
 	template <typename Iterator1, typename Iterator2>
 	EA_CPP14_CONSTEXPR inline internal::iterator_comparison_t<decltype(eastl::declval<const Iterator1&>() == eastl::declval<const Iterator2&>())>
 	operator==(const reverse_iterator<Iterator1>& a, const reverse_iterator<Iterator2>& b)
-		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<const Iterator1&>() == eastl::declval<const Iterator2&>()))
-		{ return a.base() == b.base(); }
+		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(internal::is_nothrow_convertible_test<bool>(eastl::declval<const Iterator1&>() == eastl::declval<const Iterator2&>())))
+		{ return internal::iterator_adaptor_access::current(a) == internal::iterator_adaptor_access::current(b); }
 
 
 	template <typename Iterator1, typename Iterator2>
 	EA_CPP14_CONSTEXPR inline internal::iterator_comparison_t<decltype(eastl::declval<const Iterator1&>() > eastl::declval<const Iterator2&>())>
 	operator<(const reverse_iterator<Iterator1>& a, const reverse_iterator<Iterator2>& b)
-		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<const Iterator1&>() > eastl::declval<const Iterator2&>()))
-		{ return a.base() > b.base(); }
+		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(internal::is_nothrow_convertible_test<bool>(eastl::declval<const Iterator1&>() > eastl::declval<const Iterator2&>())))
+		{ return internal::iterator_adaptor_access::current(a) > internal::iterator_adaptor_access::current(b); }
 
 
 	template <typename Iterator1, typename Iterator2>
 	EA_CPP14_CONSTEXPR inline internal::iterator_comparison_t<decltype(eastl::declval<const Iterator1&>() != eastl::declval<const Iterator2&>())>
 	operator!=(const reverse_iterator<Iterator1>& a, const reverse_iterator<Iterator2>& b)
-		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<const Iterator1&>() != eastl::declval<const Iterator2&>()))
-		{ return a.base() != b.base(); }
+		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(internal::is_nothrow_convertible_test<bool>(eastl::declval<const Iterator1&>() != eastl::declval<const Iterator2&>())))
+		{ return internal::iterator_adaptor_access::current(a) != internal::iterator_adaptor_access::current(b); }
 
 
 	template <typename Iterator1, typename Iterator2>
 	EA_CPP14_CONSTEXPR inline internal::iterator_comparison_t<decltype(eastl::declval<const Iterator1&>() < eastl::declval<const Iterator2&>())>
 	operator>(const reverse_iterator<Iterator1>& a, const reverse_iterator<Iterator2>& b)
-		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<const Iterator1&>() < eastl::declval<const Iterator2&>()))
-		{ return a.base() < b.base(); }
+		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(internal::is_nothrow_convertible_test<bool>(eastl::declval<const Iterator1&>() < eastl::declval<const Iterator2&>())))
+		{ return internal::iterator_adaptor_access::current(a) < internal::iterator_adaptor_access::current(b); }
 
 
 	template <typename Iterator1, typename Iterator2>
 	EA_CPP14_CONSTEXPR inline internal::iterator_comparison_t<decltype(eastl::declval<const Iterator1&>() >= eastl::declval<const Iterator2&>())>
 	operator<=(const reverse_iterator<Iterator1>& a, const reverse_iterator<Iterator2>& b)
-		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<const Iterator1&>() >= eastl::declval<const Iterator2&>()))
-		{ return a.base() >= b.base(); }
+		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(internal::is_nothrow_convertible_test<bool>(eastl::declval<const Iterator1&>() >= eastl::declval<const Iterator2&>())))
+		{ return internal::iterator_adaptor_access::current(a) >= internal::iterator_adaptor_access::current(b); }
 
 
 	template <typename Iterator1, typename Iterator2>
 	EA_CPP14_CONSTEXPR inline internal::iterator_comparison_t<decltype(eastl::declval<const Iterator1&>() <= eastl::declval<const Iterator2&>())>
 	operator>=(const reverse_iterator<Iterator1>& a, const reverse_iterator<Iterator2>& b)
-		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<const Iterator1&>() <= eastl::declval<const Iterator2&>()))
-		{ return a.base() <= b.base(); }
+		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(internal::is_nothrow_convertible_test<bool>(eastl::declval<const Iterator1&>() <= eastl::declval<const Iterator2&>())))
+		{ return internal::iterator_adaptor_access::current(a) <= internal::iterator_adaptor_access::current(b); }
 
 
 	#if defined(EA_COMPILER_HAS_THREE_WAY_COMPARISON)
@@ -476,24 +493,25 @@ EASTL_INTERNAL_RESTORE_DEPRECATED()
 	EA_CONSTEXPR inline std::compare_three_way_result_t<Iterator1, Iterator2>
 	operator<=>(const reverse_iterator<Iterator1>& a, const reverse_iterator<Iterator2>& b)
 		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<const Iterator2&>() <=> eastl::declval<const Iterator1&>()))
-		{ return b.base() <=> a.base(); }
+		{ return internal::iterator_adaptor_access::current(b) <=> internal::iterator_adaptor_access::current(a); }
 	#endif
 
 
-	// Like std, the difference type is the base iterators' difference (b.base() - a.base()), and the operator
+	// Like std, the difference type is the base iterators' difference (b.base() - a.base(), read by const reference like
+	// MSVC), and the operator
 	// participates only if that difference is well-formed.
 	template <typename Iterator1, typename Iterator2>
 	EA_CPP14_CONSTEXPR inline auto
 	operator-(const reverse_iterator<Iterator1>& a, const reverse_iterator<Iterator2>& b)
-		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<const Iterator2&>() - eastl::declval<const Iterator1&>())) -> decltype(b.base() - a.base())
-		{ return b.base() - a.base(); }
+		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<const Iterator2&>() - eastl::declval<const Iterator1&>())) -> decltype(eastl::declval<const Iterator2&>() - eastl::declval<const Iterator1&>())
+		{ return internal::iterator_adaptor_access::current(b) - internal::iterator_adaptor_access::current(a); }
 
 
 	template <typename Iterator>
 	EA_CPP14_CONSTEXPR inline reverse_iterator<Iterator>
 	operator+(typename reverse_iterator<Iterator>::difference_type n, const reverse_iterator<Iterator>& a)
 		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(a + n))
-		{ return reverse_iterator<Iterator>(a.base() - n); }
+		{ return a + n; }
 
 
 	/// is_reverse_iterator
@@ -566,7 +584,7 @@ EASTL_INTERNAL_RESTORE_DEPRECATED()
 		}
 
 		explicit move_iterator(iterator_type mi) EA_NOEXCEPT_IF(eastl::is_nothrow_move_constructible<Iterator>::value)
-		  : mIterator(mi) { }
+		  : mIterator(eastl::move(mi)) { }
 
 		// Like std, the converting constructor and assignment participate only if the base iterator converts.
 		template <typename U, typename = eastl::enable_if_t<!eastl::is_same<U, Iterator>::value && eastl::is_convertible<const U&, Iterator>::value>>
@@ -583,12 +601,15 @@ EASTL_INTERNAL_RESTORE_DEPRECATED()
 			return *this;
 		}
 
-		// Unconditionally noexcept: C++20's std::move_iterator::base() returns a const reference, noexcept.
-		iterator_type base() const EA_NOEXCEPT
+		// As in C++20: a reference to the stored iterator, or the stored iterator itself moved out of an rvalue.
+		const iterator_type& base() const& EA_NOEXCEPT
 			{ return mIterator; }
 
-		// iter_move takes the iterator by value: a throwing copy doesn't make the dereference potentially throwing, as std's.
-		reference operator*() const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(iter_move(eastl::declval<const Iterator&>())) || EA_NOEXCEPT_EXPR(*eastl::declval<const Iterator&>())) { return iter_move(mIterator); }
+		iterator_type base() && EA_NOEXCEPT_IF(eastl::is_nothrow_move_constructible<Iterator>::value)
+			{ return eastl::move(mIterator); }
+
+		// eastl::iter_move takes the iterator by value (see iter_move), so the condition includes the copy of mIterator.
+		reference operator*() const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(iter_move(eastl::declval<const Iterator&>()))) { return iter_move(mIterator); }
 
 		pointer operator->() const EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<Iterator>::value)
 			{ return mIterator; }
@@ -657,7 +678,7 @@ EASTL_INTERNAL_RESTORE_DEPRECATED()
 	template<typename Iterator1, typename Iterator2>
 	inline internal::iterator_comparison_t<decltype(eastl::declval<const Iterator1&>() == eastl::declval<const Iterator2&>())>
 	operator==(const move_iterator<Iterator1>& a, const move_iterator<Iterator2>& b)
-		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<const Iterator1&>() == eastl::declval<const Iterator2&>()))
+		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(internal::is_nothrow_convertible_test<bool>(eastl::declval<const Iterator1&>() == eastl::declval<const Iterator2&>())))
 		{ return a.base() == b.base(); }
 
 
@@ -671,7 +692,7 @@ EASTL_INTERNAL_RESTORE_DEPRECATED()
 	template<typename Iterator1, typename Iterator2>
 	inline internal::iterator_comparison_t<decltype(eastl::declval<const Iterator1&>() < eastl::declval<const Iterator2&>())>
 	operator<(const move_iterator<Iterator1>& a, const move_iterator<Iterator2>& b)
-		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<const Iterator1&>() < eastl::declval<const Iterator2&>()))
+		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(internal::is_nothrow_convertible_test<bool>(eastl::declval<const Iterator1&>() < eastl::declval<const Iterator2&>())))
 		{ return a.base() < b.base(); }
 
 
@@ -708,7 +729,7 @@ EASTL_INTERNAL_RESTORE_DEPRECATED()
 	template<typename Iterator1, typename Iterator2>
 	inline auto
 	operator-(const move_iterator<Iterator1>& a, const move_iterator<Iterator2>& b)
-		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<const Iterator1&>() - eastl::declval<const Iterator2&>())) -> decltype(a.base() - b.base())
+		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<const Iterator1&>() - eastl::declval<const Iterator2&>())) -> decltype(eastl::declval<const Iterator1&>() - eastl::declval<const Iterator2&>())
 		{ return a.base() - b.base(); }
 
 
@@ -730,54 +751,56 @@ EASTL_INTERNAL_RESTORE_DEPRECATED()
 
 		template <typename S2, typename = eastl::enable_if_t<eastl::is_convertible<const S2&, Sentinel>::value>>
 		EA_CONSTEXPR move_sentinel(const move_sentinel<S2>& s) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<Sentinel, const S2&>::value))
-		  : mSentinel(s.base()) {}
+		  : mSentinel(internal::iterator_adaptor_access::last(s)) {}
 
 		template <typename S2, typename = eastl::enable_if_t<eastl::is_assignable<Sentinel&, const S2&>::value>>
 		EA_CPP14_CONSTEXPR move_sentinel& operator=(const move_sentinel<S2>& s) EA_NOEXCEPT_IF((eastl::is_nothrow_assignable<Sentinel&, const S2&>::value))
-			{ mSentinel = s.base(); return *this; }
+			{ mSentinel = internal::iterator_adaptor_access::last(s); return *this; }
 
 		EA_CONSTEXPR Sentinel base() const EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<Sentinel>::value)
 			{ return mSentinel; }
 
 	private:
 		Sentinel mSentinel;
+
+		friend struct internal::iterator_adaptor_access;
 	};
 
 	template <typename Iterator, typename Sentinel>
 	inline internal::iterator_comparison_t<decltype(eastl::declval<const Iterator&>() == eastl::declval<const Sentinel&>())>
 	operator==(const move_iterator<Iterator>& a, const move_sentinel<Sentinel>& b)
-		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<const Iterator&>() == eastl::declval<const Sentinel&>()))
-		{ return a.base() == b.base(); }
+		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(internal::is_nothrow_convertible_test<bool>(eastl::declval<const Iterator&>() == eastl::declval<const Sentinel&>())))
+		{ return a.base() == internal::iterator_adaptor_access::last(b); }
 
 	#if !defined(EA_COMPILER_HAS_THREE_WAY_COMPARISON) // C++20 rewrites the other three from operator==.
 	template <typename Iterator, typename Sentinel>
 	inline internal::iterator_comparison_t<decltype(eastl::declval<const Iterator&>() == eastl::declval<const Sentinel&>())>
 	operator==(const move_sentinel<Sentinel>& b, const move_iterator<Iterator>& a)
-		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<const Iterator&>() == eastl::declval<const Sentinel&>()))
-		{ return a.base() == b.base(); }
+		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(internal::is_nothrow_convertible_test<bool>(eastl::declval<const Iterator&>() == eastl::declval<const Sentinel&>())))
+		{ return a.base() == internal::iterator_adaptor_access::last(b); }
 
 	template <typename Iterator, typename Sentinel>
 	inline internal::iterator_comparison_t<decltype(eastl::declval<const Iterator&>() == eastl::declval<const Sentinel&>())>
 	operator!=(const move_iterator<Iterator>& a, const move_sentinel<Sentinel>& b)
-		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<const Iterator&>() == eastl::declval<const Sentinel&>()))
-		{ return !(a.base() == b.base()); }
+		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(internal::is_nothrow_convertible_test<bool>(eastl::declval<const Iterator&>() == eastl::declval<const Sentinel&>())))
+		{ return !(a.base() == internal::iterator_adaptor_access::last(b)); }
 
 	template <typename Iterator, typename Sentinel>
 	inline internal::iterator_comparison_t<decltype(eastl::declval<const Iterator&>() == eastl::declval<const Sentinel&>())>
 	operator!=(const move_sentinel<Sentinel>& b, const move_iterator<Iterator>& a)
-		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<const Iterator&>() == eastl::declval<const Sentinel&>()))
-		{ return !(a.base() == b.base()); }
+		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(internal::is_nothrow_convertible_test<bool>(eastl::declval<const Iterator&>() == eastl::declval<const Sentinel&>())))
+		{ return !(a.base() == internal::iterator_adaptor_access::last(b)); }
 	#endif
 
 	template <typename Iterator, typename Sentinel>
 	inline auto operator-(const move_sentinel<Sentinel>& b, const move_iterator<Iterator>& a)
-		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<const Sentinel&>() - eastl::declval<const Iterator&>())) -> decltype(b.base() - a.base())
-		{ return b.base() - a.base(); }
+		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<const Sentinel&>() - eastl::declval<const Iterator&>())) -> decltype(eastl::declval<const Sentinel&>() - eastl::declval<const Iterator&>())
+		{ return internal::iterator_adaptor_access::last(b) - a.base(); }
 
 	template <typename Iterator, typename Sentinel>
 	inline auto operator-(const move_iterator<Iterator>& a, const move_sentinel<Sentinel>& b)
-		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<const Iterator&>() - eastl::declval<const Sentinel&>())) -> decltype(a.base() - b.base())
-		{ return a.base() - b.base(); }
+		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<const Iterator&>() - eastl::declval<const Sentinel&>())) -> decltype(eastl::declval<const Iterator&>() - eastl::declval<const Sentinel&>())
+		{ return a.base() - internal::iterator_adaptor_access::last(b); }
 
 
 	template<typename Iterator>
@@ -789,7 +812,7 @@ EASTL_INTERNAL_RESTORE_DEPRECATED()
 
 	template<typename Iterator>
 	inline move_iterator<Iterator> make_move_iterator(Iterator i) EA_NOEXCEPT_IF(eastl::is_nothrow_move_constructible<Iterator>::value)
-		{ return move_iterator<Iterator>(i); }
+		{ return move_iterator<Iterator>(eastl::move(i)); }
 
 
 	// make_move_if_noexcept_iterator returns move_iterator<Iterator> if the Iterator is of a noexcept type;
@@ -1426,7 +1449,7 @@ EASTL_INTERNAL_RESTORE_DEPRECATED()
 
 		template <typename Iterator>
 		EA_CPP14_CONSTEXPR reverse_iterator<Iterator> make_reverse_iterator(Iterator i) EA_NOEXCEPT_IF(eastl::is_nothrow_move_constructible<Iterator>::value)
-			{ return reverse_iterator<Iterator>(i); }
+			{ return reverse_iterator<Iterator>(eastl::move(i)); }
 
 	#endif // EASTL_BEGIN_END_ENABLED
 

@@ -432,7 +432,7 @@ namespace chrono
 		typedef typename Duration::rep rep;
 		typedef typename Duration::period period;
 
-		inline EA_CONSTEXPR time_point() EA_NOEXCEPT_IF(eastl::is_nothrow_default_constructible<Duration>::value) : mDuration(Duration::zero()) {}
+		inline EA_CONSTEXPR time_point() EA_NOEXCEPT : mDuration(Duration::zero()) {} // Duration::zero() is noexcept, as std requires.
 		EA_CONSTEXPR explicit time_point(const Duration& other) EA_NOEXCEPT_IF(eastl::is_arithmetic<rep>::value) : mDuration(other) {}
 
 		template <typename Duration2>
