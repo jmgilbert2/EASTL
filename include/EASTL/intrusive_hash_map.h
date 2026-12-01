@@ -37,7 +37,7 @@ namespace eastl
 		typedef intrusive_hash_map<Key, T, bucketCount, Hash, Equal>                this_type;
 
 	public:
-		explicit intrusive_hash_map(const Hash& h = Hash(), const Equal& eq = Equal())
+		explicit intrusive_hash_map(const Hash& h = Hash(), const Equal& eq = Equal()) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<Hash>::value && eastl::is_nothrow_copy_constructible<Equal>::value)
 			: base_type(h, eq)
 		{
 			// Empty
@@ -72,7 +72,7 @@ namespace eastl
 		typedef intrusive_hash_multimap<Key, T, bucketCount, Hash, Equal>            this_type;
 
 	public:
-		explicit intrusive_hash_multimap(const Hash& h = Hash(), const Equal& eq = Equal())
+		explicit intrusive_hash_multimap(const Hash& h = Hash(), const Equal& eq = Equal()) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<Hash>::value && eastl::is_nothrow_copy_constructible<Equal>::value)
 			: base_type(h, eq)
 		{
 			// Empty

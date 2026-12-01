@@ -93,25 +93,25 @@ namespace eastl
 		node_type* mpNode;
 
 	public:
-		intrusive_node_iterator()
+		intrusive_node_iterator() EA_NOEXCEPT
 			: mpNode(NULL) { }
 
-		explicit intrusive_node_iterator(value_type* pNode)
+		explicit intrusive_node_iterator(value_type* pNode) EA_NOEXCEPT
 			: mpNode(pNode) { }
 
-		intrusive_node_iterator(const intrusive_node_iterator<Value, true>& x)
+		intrusive_node_iterator(const intrusive_node_iterator<Value, true>& x) EA_NOEXCEPT
 			: mpNode(x.mpNode) { }
 
-		reference operator*() const
+		reference operator*() const EA_NOEXCEPT
 			{ return *mpNode; }
 
-		pointer operator->() const
+		pointer operator->() const EA_NOEXCEPT
 			{ return mpNode; }
 
-		this_type& operator++()
+		this_type& operator++() EA_NOEXCEPT
 			{ mpNode = static_cast<node_type*>(mpNode->mpNext); return *this; }
 
-		this_type operator++(int)
+		this_type operator++(int) EA_NOEXCEPT
 			{ this_type temp(*this); mpNode = static_cast<node_type*>(mpNode->mpNext); return temp; }
 
 	}; // intrusive_node_iterator
@@ -143,19 +143,19 @@ namespace eastl
 		friend struct intrusive_hashtable_iterator;
 
 		template <typename V>
-		friend bool operator==(const intrusive_hashtable_iterator_base<V>&, const intrusive_hashtable_iterator_base<V>&);
+		friend bool operator==(const intrusive_hashtable_iterator_base<V>&, const intrusive_hashtable_iterator_base<V>&) EA_NOEXCEPT;
 
 		template <typename V>
-		friend bool operator!=(const intrusive_hashtable_iterator_base<V>&, const intrusive_hashtable_iterator_base<V>&);
+		friend bool operator!=(const intrusive_hashtable_iterator_base<V>&, const intrusive_hashtable_iterator_base<V>&) EA_NOEXCEPT;
 
 		value_type*  mpNode;      // Current node within current bucket.
 		value_type** mpBucket;    // Current bucket.
 
 	public:
-		intrusive_hashtable_iterator_base(value_type* pNode, value_type** pBucket)
+		intrusive_hashtable_iterator_base(value_type* pNode, value_type** pBucket) EA_NOEXCEPT
 			: mpNode(pNode), mpBucket(pBucket) { }
 
-		void increment_bucket()
+		void increment_bucket() EA_NOEXCEPT
 		{
 			++mpBucket;
 			while(*mpBucket == NULL) // We store an extra bucket with some non-NULL value at the end 
@@ -163,7 +163,7 @@ namespace eastl
 			mpNode = *mpBucket;      // array is quick and simple.
 		}
 
-		void increment()
+		void increment() EA_NOEXCEPT
 		{
 			mpNode = static_cast<value_type*>(mpNode->mpNext);
 
@@ -200,29 +200,29 @@ namespace eastl
 		typedef eastl::forward_iterator_tag                          iterator_category;
 
 	public:
-		intrusive_hashtable_iterator()
+		intrusive_hashtable_iterator() EA_NOEXCEPT
 			: base_type(NULL, NULL) { }
 
-		explicit intrusive_hashtable_iterator(value_type* pNode, value_type** pBucket)
+		explicit intrusive_hashtable_iterator(value_type* pNode, value_type** pBucket) EA_NOEXCEPT
 			: base_type(pNode, pBucket) { }
 
-		explicit intrusive_hashtable_iterator(value_type** pBucket)
+		explicit intrusive_hashtable_iterator(value_type** pBucket) EA_NOEXCEPT
 			: base_type(*pBucket, pBucket) { }
 
 		template <bool IsConst = bConst, typename enable_if<IsConst, bool>::type = false>
-		intrusive_hashtable_iterator(const this_type_non_const& x)
+		intrusive_hashtable_iterator(const this_type_non_const& x) EA_NOEXCEPT
 			: base_type(x.mpNode, x.mpBucket) { }
 
-		reference operator*() const
+		reference operator*() const EA_NOEXCEPT
 			{ return *base_type::mpNode; }
 
-		pointer operator->() const
+		pointer operator->() const EA_NOEXCEPT
 			{ return base_type::mpNode; }
 
-		this_type& operator++()
+		this_type& operator++() EA_NOEXCEPT
 			{ base_type::increment(); return *this; }
 
-		this_type operator++(int)
+		this_type operator++(int) EA_NOEXCEPT
 			{ this_type temp(*this); base_type::increment(); return temp; }
 
 	}; // intrusive_hashtable_iterator
@@ -240,7 +240,7 @@ namespace eastl
 	{
 		typedef Key result_type;
 
-		const result_type& operator()(const Node& x) const
+		const result_type& operator()(const Node& x) const EA_NOEXCEPT
 			{ return x.mKey; }
 	};
 
@@ -286,9 +286,9 @@ namespace eastl
 		Equal      mEqual;          // To do: Use base class optimization to make this go away when it is of zero size.
 
 	public:
-		intrusive_hashtable(const Hash&, const Equal&);
+		intrusive_hashtable(const Hash&, const Equal&) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<decltype(mHash)>::value && eastl::is_nothrow_copy_constructible<key_equal>::value);
 
-		void swap(this_type& x);
+		void swap(this_type& x) EA_NOEXCEPT_IF(eastl::is_nothrow_swappable<decltype(mHash)>::value && eastl::is_nothrow_swappable<key_equal>::value);
 
 		iterator begin() EA_NOEXCEPT
 		{
@@ -374,22 +374,22 @@ namespace eastl
 			{ return (float)mnElementCount / (float)kBucketCount; }
 
 	public:
-		insert_return_type insert(value_type& value) 
+		insert_return_type insert(value_type& value) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<decltype(mHash)&>()(eastl::declval<const key_type&>())) && EA_NOEXCEPT_EXPR(eastl::declval<const key_equal&>()(eastl::declval<const key_type&>(), eastl::declval<const key_type&>()))) 
 			{ return DoInsertValue(value, integral_constant<bool, bUniqueKeys>()); }
 
-		insert_return_type insert(const_iterator, value_type& value)
+		insert_return_type insert(const_iterator, value_type& value) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<decltype(mHash)&>()(eastl::declval<const key_type&>())) && EA_NOEXCEPT_EXPR(eastl::declval<const key_equal&>()(eastl::declval<const key_type&>(), eastl::declval<const key_type&>())))
 			{ return insert(value); } // To consider: We might be able to use the iterator argument to specify a specific insertion location.
 
 		template <typename InputIterator>
 		void insert(InputIterator first, InputIterator last);
 
 	public:
-		iterator  erase(const_iterator position);
-		iterator  erase(const_iterator first, const_iterator last);
-		size_type erase(const key_type& k);
-		iterator  remove(value_type& value);            // Removes by value instead of by iterator. This is an O(1) operation, due to this hashtable being 'intrusive'.
+		iterator  erase(const_iterator position) EA_NOEXCEPT;
+		iterator  erase(const_iterator first, const_iterator last) EA_NOEXCEPT;
+		size_type erase(const key_type& k) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<decltype(mHash)&>()(eastl::declval<const key_type&>())) && EA_NOEXCEPT_EXPR(eastl::declval<const key_equal&>()(eastl::declval<const key_type&>(), eastl::declval<const key_type&>())));
+		iterator  remove(value_type& value) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<decltype(mHash)&>()(eastl::declval<const key_type&>())));            // Removes by value instead of by iterator. This is an O(1) operation, due to this hashtable being 'intrusive'.
 
-		void clear();
+		void clear() EA_NOEXCEPT;
 
 	public:
 		iterator       find(const key_type& k);
@@ -444,17 +444,17 @@ namespace eastl
 		// ... also for count() and more ...
 
 	public:
-		bool validate() const;
-		int  validate_iterator(const_iterator i) const;
+		bool validate() const EA_NOEXCEPT;
+		int  validate_iterator(const_iterator i) const EA_NOEXCEPT;
 
 	public:
-		Hash hash_function() const
+		Hash hash_function() const EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<Hash>::value)
 			{ return mHash; }
 
-		const key_equal& key_eq() const 
+		const key_equal& key_eq() const EA_NOEXCEPT 
 			{ return mEqual; }
 
-		key_equal& key_eq()
+		key_equal& key_eq() EA_NOEXCEPT
 			{ return mEqual; }
 
 	protected:
@@ -478,12 +478,12 @@ namespace eastl
 
 	template <typename Value, bool bConst>
 	inline bool operator==(const intrusive_node_iterator<Value, bConst>& a, 
-						   const intrusive_node_iterator<Value, bConst>& b)
+						   const intrusive_node_iterator<Value, bConst>& b) EA_NOEXCEPT
 		{ return a.mpNode == b.mpNode; }
 
 	template <typename Value, bool bConst>
 	inline bool operator!=(const intrusive_node_iterator<Value, bConst>& a,
-						   const intrusive_node_iterator<Value, bConst>& b)
+						   const intrusive_node_iterator<Value, bConst>& b) EA_NOEXCEPT
 		{ return a.mpNode != b.mpNode; }
 
 
@@ -495,13 +495,13 @@ namespace eastl
 
 	template <typename Value>
 	inline bool operator==(const intrusive_hashtable_iterator_base<Value>& a,
-						   const intrusive_hashtable_iterator_base<Value>& b)
+						   const intrusive_hashtable_iterator_base<Value>& b) EA_NOEXCEPT
 		{ return a.mpNode == b.mpNode; }
 
 
 	template <typename Value>
 	inline bool operator!=(const intrusive_hashtable_iterator_base<Value>& a,
-						   const intrusive_hashtable_iterator_base<Value>& b)
+						   const intrusive_hashtable_iterator_base<Value>& b) EA_NOEXCEPT
 		{ return a.mpNode != b.mpNode; }
 
 
@@ -512,7 +512,7 @@ namespace eastl
 	///////////////////////////////////////////////////////////////////////
 
 	template <typename K, typename V, typename H, typename Eq, size_t bC, bool bM, bool bU>
-	inline intrusive_hashtable<K, V, H, Eq, bC, bM, bU>::intrusive_hashtable(const H& h, const Eq& eq)
+	inline intrusive_hashtable<K, V, H, Eq, bC, bM, bU>::intrusive_hashtable(const H& h, const Eq& eq) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<decltype(mHash)>::value && eastl::is_nothrow_copy_constructible<key_equal>::value)
 		: mnElementCount(0),
 		  mHash(h),
 		  mEqual(eq)
@@ -523,7 +523,7 @@ namespace eastl
 
 
 	template <typename K, typename V, typename H, typename Eq, size_t bC, bool bM, bool bU>
-	void intrusive_hashtable<K, V, H, Eq, bC, bM, bU>::swap(this_type& x)
+	void intrusive_hashtable<K, V, H, Eq, bC, bM, bU>::swap(this_type& x) EA_NOEXCEPT_IF(eastl::is_nothrow_swappable<decltype(mHash)>::value && eastl::is_nothrow_swappable<key_equal>::value)
 	{
 		for(size_t i = 0; i < kBucketCount; i++)
 			eastl::swap(mBucketArray[i], x.mBucketArray[i]);
@@ -819,7 +819,7 @@ namespace eastl
 
 	template <typename K, typename V, typename H, typename Eq, size_t bC, bool bM, bool bU>
 	typename intrusive_hashtable<K, V, H, Eq, bC, bM, bU>::iterator
-	intrusive_hashtable<K, V, H, Eq, bC, bM, bU>::erase(const_iterator i)
+	intrusive_hashtable<K, V, H, Eq, bC, bM, bU>::erase(const_iterator i) EA_NOEXCEPT
 	{
 		iterator iNext(i.mpNode, i.mpBucket);
 		++iNext;
@@ -853,7 +853,7 @@ namespace eastl
 
 	template <typename K, typename V, typename H, typename Eq, size_t bC, bool bM, bool bU>
 	inline typename intrusive_hashtable<K, V, H, Eq, bC, bM, bU>::iterator
-	intrusive_hashtable<K, V, H, Eq, bC, bM, bU>::erase(const_iterator first, const_iterator last)
+	intrusive_hashtable<K, V, H, Eq, bC, bM, bU>::erase(const_iterator first, const_iterator last) EA_NOEXCEPT
 	{
 		while(first != last)
 			first = erase(first);
@@ -863,7 +863,7 @@ namespace eastl
 
 	template <typename K, typename V, typename H, typename Eq, size_t bC, bool bM, bool bU>
 	typename intrusive_hashtable<K, V, H, Eq, bC, bM, bU>::size_type 
-	intrusive_hashtable<K, V, H, Eq, bC, bM, bU>::erase(const key_type& k)
+	intrusive_hashtable<K, V, H, Eq, bC, bM, bU>::erase(const key_type& k) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<decltype(mHash)&>()(eastl::declval<const key_type&>())) && EA_NOEXCEPT_EXPR(eastl::declval<const key_equal&>()(eastl::declval<const key_type&>(), eastl::declval<const key_type&>())))
 	{
 		const size_type n = (size_type)(mHash(k) % kBucketCount);
 		const size_type nElementCountSaved = mnElementCount;
@@ -907,7 +907,7 @@ namespace eastl
 
 	template <typename K, typename V, typename H, typename Eq, size_t bC, bool bM, bool bU>
 	inline typename intrusive_hashtable<K, V, H, Eq, bC, bM, bU>::iterator
-	intrusive_hashtable<K, V, H, Eq, bC, bM, bU>::remove(value_type& value)
+	intrusive_hashtable<K, V, H, Eq, bC, bM, bU>::remove(value_type& value) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<decltype(mHash)&>()(eastl::declval<const key_type&>())))
 	{
 		extract_key     extractKey; // extract_key is empty and thus this ctor is a no-op.
 		const size_type n = (size_type)(mHash(extractKey(value)) % kBucketCount);
@@ -917,7 +917,7 @@ namespace eastl
 
 
 	template <typename K, typename V, typename H, typename Eq, size_t bC, bool bM, bool bU>
-	inline void intrusive_hashtable<K, V, H, Eq, bC, bM, bU>::clear()
+	inline void intrusive_hashtable<K, V, H, Eq, bC, bM, bU>::clear() EA_NOEXCEPT
 	{
 		// To consider: In debug builds set the node mpNext to NULL.
 		memset(mBucketArray, 0, kBucketCount * sizeof(mBucketArray[0]));
@@ -926,7 +926,7 @@ namespace eastl
 
 
 	template <typename K, typename V, typename H, typename Eq, size_t bC, bool bM, bool bU>
-	inline bool intrusive_hashtable<K, V, H, Eq, bC, bM, bU>::validate() const
+	inline bool intrusive_hashtable<K, V, H, Eq, bC, bM, bU>::validate() const EA_NOEXCEPT
 	{
 		// Verify that the element count matches mnElementCount. 
 		size_type nElementCount = 0;
@@ -944,7 +944,7 @@ namespace eastl
 
 
 	template <typename K, typename V, typename H, typename Eq, size_t bC, bool bM, bool bU>
-	int intrusive_hashtable<K, V, H, Eq, bC, bM, bU>::validate_iterator(const_iterator i) const
+	int intrusive_hashtable<K, V, H, Eq, bC, bM, bU>::validate_iterator(const_iterator i) const EA_NOEXCEPT
 	{
 		// To do: Come up with a more efficient mechanism of doing this.
 
@@ -1020,8 +1020,8 @@ namespace eastl
 
 
 	template <typename K, typename V, typename H, typename Eq, size_t bC, bool bM, bool bU>
-	inline void swap(const intrusive_hashtable<K, V, H, Eq, bC, bM, bU>& a, 
-					 const intrusive_hashtable<K, V, H, Eq, bC, bM, bU>& b)
+	inline void swap(intrusive_hashtable<K, V, H, Eq, bC, bM, bU>& a, 
+					 intrusive_hashtable<K, V, H, Eq, bC, bM, bU>& b) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(a.swap(b)))
 	{
 		a.swap(b);
 	}

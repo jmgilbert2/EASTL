@@ -82,6 +82,35 @@ template class eastl::intrusive_list<IntNode>;
 
 
 
+///////////////////////////////////////////////////////////////////////////////
+// Exception specifications (EASTL extensions). Intrusive containers never allocate: linking and unlinking nodes
+// can't throw, so only the operations that call user code (hashing, comparing, sorting) may.
+namespace
+{
+	static_assert(noexcept(eastl::intrusive_list<IntNode>()), "intrusive_list() must be noexcept");
+	static_assert(noexcept(eastl::intrusive_list<IntNode>(eastl::declval<const eastl::intrusive_list<IntNode>&>())), "intrusive_list(const intrusive_list&) must be noexcept");
+	static_assert(noexcept(eastl::declval<eastl::intrusive_list<IntNode>&>().swap(eastl::declval<eastl::intrusive_list<IntNode>&>())), "intrusive_list::swap must be noexcept");
+	static_assert(noexcept(eastl::swap(eastl::declval<eastl::intrusive_list<IntNode>&>(), eastl::declval<eastl::intrusive_list<IntNode>&>())), "swap(intrusive_list&, intrusive_list&) must be noexcept");
+	static_assert(noexcept(eastl::declval<eastl::intrusive_list<IntNode>&>().front()), "intrusive_list::front must be noexcept");
+	static_assert(noexcept(eastl::declval<eastl::intrusive_list<IntNode>&>().push_back(eastl::declval<IntNode&>())), "intrusive_list::push_back must be noexcept");
+	static_assert(noexcept(eastl::declval<eastl::intrusive_list<IntNode>&>().pop_front()), "intrusive_list::pop_front must be noexcept");
+	static_assert(noexcept(eastl::declval<eastl::intrusive_list<IntNode>&>().insert(eastl::declval<eastl::intrusive_list<IntNode>::const_iterator>(), eastl::declval<IntNode&>())), "intrusive_list::insert must be noexcept");
+	static_assert(noexcept(eastl::declval<eastl::intrusive_list<IntNode>&>().erase(eastl::declval<eastl::intrusive_list<IntNode>::const_iterator>())), "intrusive_list::erase(const_iterator) must be noexcept");
+	static_assert(noexcept(eastl::declval<eastl::intrusive_list<IntNode>&>().erase(eastl::declval<eastl::intrusive_list<IntNode>::const_iterator>(), eastl::declval<eastl::intrusive_list<IntNode>::const_iterator>())), "intrusive_list::erase(const_iterator, const_iterator) must be noexcept");
+	static_assert(noexcept(eastl::intrusive_list<IntNode>::remove(eastl::declval<IntNode&>())), "intrusive_list::remove must be noexcept");
+	static_assert(noexcept(eastl::declval<eastl::intrusive_list<IntNode>&>().splice(eastl::declval<eastl::intrusive_list<IntNode>::const_iterator>(), eastl::declval<IntNode&>())), "intrusive_list::splice(const_iterator, value_type&) must be noexcept");
+	static_assert(noexcept(eastl::declval<eastl::intrusive_list<IntNode>&>().splice(eastl::declval<eastl::intrusive_list<IntNode>::const_iterator>(), eastl::declval<eastl::intrusive_list<IntNode>&>())), "intrusive_list::splice(const_iterator, intrusive_list&) must be noexcept");
+	static_assert(noexcept(eastl::declval<eastl::intrusive_list<IntNode>&>().splice(eastl::declval<eastl::intrusive_list<IntNode>::const_iterator>(), eastl::declval<eastl::intrusive_list<IntNode>&>(), eastl::declval<eastl::intrusive_list<IntNode>::const_iterator>())), "intrusive_list::splice(const_iterator, intrusive_list&, const_iterator) must be noexcept");
+	static_assert(noexcept(eastl::declval<eastl::intrusive_list<IntNode>&>().splice(eastl::declval<eastl::intrusive_list<IntNode>::const_iterator>(), eastl::declval<eastl::intrusive_list<IntNode>&>(), eastl::declval<eastl::intrusive_list<IntNode>::const_iterator>(), eastl::declval<eastl::intrusive_list<IntNode>::const_iterator>())), "intrusive_list::splice(const_iterator, intrusive_list&, const_iterator, const_iterator) must be noexcept");
+	static_assert(noexcept(eastl::declval<eastl::intrusive_list<IntNode>&>().contains(eastl::declval<IntNode&>())), "intrusive_list::contains must be noexcept");
+	static_assert(noexcept(eastl::declval<eastl::intrusive_list<IntNode>&>().locate(eastl::declval<IntNode&>())), "intrusive_list::locate must be noexcept");
+	static_assert(noexcept(eastl::declval<const eastl::intrusive_list<IntNode>&>().validate()), "intrusive_list::validate must be noexcept");
+	static_assert(noexcept(++eastl::declval<eastl::intrusive_list<IntNode>::iterator&>()), "intrusive_list_iterator::operator++ must be noexcept");
+	static_assert(noexcept(*eastl::declval<const eastl::intrusive_list<IntNode>::iterator&>()), "intrusive_list_iterator::operator* must be noexcept");
+	static_assert(!noexcept(eastl::declval<eastl::intrusive_list<IntNode>&>().sort()), "sort compares the elements");
+}
+
+
 int TestIntrusiveList()
 {
 	int nErrorCount = 0;

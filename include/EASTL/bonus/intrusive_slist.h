@@ -54,15 +54,15 @@ namespace eastl
 		node_type* mpNode;
 
 	public:
-		IntrusiveSListIterator();
-		explicit IntrusiveSListIterator(pointer pNode); // Note that you can also construct an iterator from T via this, since value_type == node_type.
-		IntrusiveSListIterator(const iterator& x);
+		IntrusiveSListIterator() EA_NOEXCEPT;
+		explicit IntrusiveSListIterator(pointer pNode) EA_NOEXCEPT; // Note that you can also construct an iterator from T via this, since value_type == node_type.
+		IntrusiveSListIterator(const iterator& x) EA_NOEXCEPT;
 
-		reference operator*() const;
-		pointer   operator->() const;
+		reference operator*() const EA_NOEXCEPT;
+		pointer   operator->() const EA_NOEXCEPT;
 
-		this_type& operator++();
-		this_type  operator++(int);
+		this_type& operator++() EA_NOEXCEPT;
+		this_type  operator++(int) EA_NOEXCEPT;
 
 	}; // struct IntrusiveSListIterator
 
@@ -82,14 +82,14 @@ namespace eastl
 		intrusive_slist_node* mpNext;
 
 	public:
-		intrusive_slist_base();
+		intrusive_slist_base() EA_NOEXCEPT;
 
-		bool      empty() const;            ///< Returns true if the container is empty.
-		size_type size() const;             ///< Returns the number of elements in the list; O(n).
+		bool      empty() const EA_NOEXCEPT;            ///< Returns true if the container is empty.
+		size_type size() const EA_NOEXCEPT;             ///< Returns the number of elements in the list; O(n).
 
-		void      clear();                  ///< Clears the list; O(1). No deallocation occurs.
-		void      pop_front();              ///< Removes an element from the front of the list; O(1). The element must be present, but is not deallocated.
-		void      reverse();                ///< Reverses a list so that front and back are swapped; O(n).
+		void      clear() EA_NOEXCEPT;                  ///< Clears the list; O(1). No deallocation occurs.
+		void      pop_front() EA_NOEXCEPT;              ///< Removes an element from the front of the list; O(1). The element must be present, but is not deallocated.
+		void      reverse() EA_NOEXCEPT;                ///< Reverses a list so that front and back are swapped; O(n).
 
 		//bool    validate() const;         ///< Scans a list for linkage inconsistencies; O(n) time, O(1) space. Returns false if errors are detected, such as loops or branching.
 
@@ -117,72 +117,72 @@ namespace eastl
 		typedef IntrusiveSListIterator<T, const T*, const T&>   const_iterator;
 
 	public:
-		intrusive_slist();                        ///< Creates an empty list.
+		intrusive_slist() EA_NOEXCEPT;                        ///< Creates an empty list.
 	  //intrusive_slist(const this_type& x);      ///< Creates an empty list; ignores the argument. To consider: Is this a useful function?
 	  //this_type& operator=(const this_type& x); ///< Clears the list; ignores the argument.       To consider: Is this a useful function?
 
-		iterator         begin();                 ///< Returns an iterator pointing to the first element in the list. O(1).
-		const_iterator   begin() const;           ///< Returns a const_iterator pointing to the first element in the list. O(1).
-		const_iterator   cbegin() const;          ///< Returns a const_iterator pointing to the first element in the list. O(1).
-		iterator         end();                   ///< Returns an iterator pointing one-after the last element in the list. O(1).
-		const_iterator   end() const;             ///< Returns a const_iterator pointing one-after the last element in the list. O(1).
-		const_iterator   cend() const;            ///< Returns a const_iterator pointing one-after the last element in the list. O(1).
-		iterator         before_begin();          ///< Returns iterator to position before begin. O(1).
-		const_iterator   before_begin() const;    ///< Returns iterator to previous position. O(1).
-		const_iterator   cbefore_begin() const;   ///< Returns iterator to previous position. O(1).
+		iterator         begin() EA_NOEXCEPT;                 ///< Returns an iterator pointing to the first element in the list. O(1).
+		const_iterator   begin() const EA_NOEXCEPT;           ///< Returns a const_iterator pointing to the first element in the list. O(1).
+		const_iterator   cbegin() const EA_NOEXCEPT;          ///< Returns a const_iterator pointing to the first element in the list. O(1).
+		iterator         end() EA_NOEXCEPT;                   ///< Returns an iterator pointing one-after the last element in the list. O(1).
+		const_iterator   end() const EA_NOEXCEPT;             ///< Returns a const_iterator pointing one-after the last element in the list. O(1).
+		const_iterator   cend() const EA_NOEXCEPT;            ///< Returns a const_iterator pointing one-after the last element in the list. O(1).
+		iterator         before_begin() EA_NOEXCEPT;          ///< Returns iterator to position before begin. O(1).
+		const_iterator   before_begin() const EA_NOEXCEPT;    ///< Returns iterator to previous position. O(1).
+		const_iterator   cbefore_begin() const EA_NOEXCEPT;   ///< Returns iterator to previous position. O(1).
 
-		iterator         previous(const_iterator position);         ///< Returns iterator to previous position. O(n).
-		const_iterator   previous(const_iterator position) const;   ///< Returns iterator to previous position. O(n).
+		iterator         previous(const_iterator position) EA_NOEXCEPT;         ///< Returns iterator to previous position. O(n).
+		const_iterator   previous(const_iterator position) const EA_NOEXCEPT;   ///< Returns iterator to previous position. O(n).
 
-		reference        front();                 ///< Returns a reference to the first element. The list must be empty.
-		const_reference  front() const;           ///< Returns a const reference to the first element. The list must be empty.
+		reference        front() EA_NOEXCEPT;                 ///< Returns a reference to the first element. The list must be empty.
+		const_reference  front() const EA_NOEXCEPT;           ///< Returns a const reference to the first element. The list must be empty.
 
-		void             push_front(value_type& value);                 ///< Adds an element to the front of the list; O(1). The element is not copied. The element must not be in any other list.
-		void             pop_front();                                   ///< Removes an element from the back of the list; O(n). The element must be present, but is not deallocated.
+		void             push_front(value_type& value) EA_NOEXCEPT;                 ///< Adds an element to the front of the list; O(1). The element is not copied. The element must not be in any other list.
+		void             pop_front() EA_NOEXCEPT;                                   ///< Removes an element from the back of the list; O(n). The element must be present, but is not deallocated.
 
-		bool             contains(const value_type& value) const;       ///< Returns true if the given element is in the list; O(n). Equivalent to (locate(x) != end()).
+		bool             contains(const value_type& value) const EA_NOEXCEPT;       ///< Returns true if the given element is in the list; O(n). Equivalent to (locate(x) != end()).
 
-		iterator         locate(value_type& value);                     ///< Converts a reference to an object in the list back to an iterator, or returns end() if it is not part of the list. O(n)
-		const_iterator   locate(const value_type& value) const;         ///< Converts a const reference to an object in the list back to a const iterator, or returns end() if it is not part of the list. O(n)
+		iterator         locate(value_type& value) EA_NOEXCEPT;                     ///< Converts a reference to an object in the list back to an iterator, or returns end() if it is not part of the list. O(n)
+		const_iterator   locate(const value_type& value) const EA_NOEXCEPT;         ///< Converts a const reference to an object in the list back to a const iterator, or returns end() if it is not part of the list. O(n)
 
-		iterator insert(iterator position, value_type& value);          ///< Inserts an element before the element pointed to by the iterator. O(n)
-		iterator insert_after(iterator position, value_type& value);    ///< Inserts an element after the element pointed to by the iterator. O(1)
+		iterator insert(iterator position, value_type& value) EA_NOEXCEPT;          ///< Inserts an element before the element pointed to by the iterator. O(n)
+		iterator insert_after(iterator position, value_type& value) EA_NOEXCEPT;    ///< Inserts an element after the element pointed to by the iterator. O(1)
 
-		iterator erase(iterator position);                              ///< Erases the element pointed to by the iterator. O(n)
-		iterator erase_after(iterator position);                        ///< Erases the element after the element pointed to by the iterator. O(1)
+		iterator erase(iterator position) EA_NOEXCEPT;                              ///< Erases the element pointed to by the iterator. O(n)
+		iterator erase_after(iterator position) EA_NOEXCEPT;                        ///< Erases the element after the element pointed to by the iterator. O(1)
 
-		iterator erase(iterator first, iterator last);                  ///< Erases elements within the iterator range [first, last). O(n).
-		iterator erase_after(iterator before_first, iterator last);     ///< Erases elements within the iterator range [before_first, last). O(1).
+		iterator erase(iterator first, iterator last) EA_NOEXCEPT;                  ///< Erases elements within the iterator range [first, last). O(n).
+		iterator erase_after(iterator before_first, iterator last) EA_NOEXCEPT;     ///< Erases elements within the iterator range [before_first, last). O(1).
 
-		void swap(this_type& x);                                        ///< Swaps the contents of two intrusive lists; O(1).
+		void swap(this_type& x) EA_NOEXCEPT;                                        ///< Swaps the contents of two intrusive lists; O(1).
 
 
-		void splice(iterator position, value_type& value);              ///< Moves the given element into this list before the element pointed to by position; O(n).
+		void splice(iterator position, value_type& value) EA_NOEXCEPT;              ///< Moves the given element into this list before the element pointed to by position; O(n).
 																		///< Required: x must be in some list or have first/next pointers that point it itself.
 
-		void splice(iterator position, this_type& x);                   ///< Moves the contents of a list into this list before the element pointed to by position; O(n).
+		void splice(iterator position, this_type& x) EA_NOEXCEPT;                   ///< Moves the contents of a list into this list before the element pointed to by position; O(n).
 																		///< Required: &x != this (same as std::list).
 
-		void splice(iterator position, this_type& x, iterator xPosition);      ///< Moves the given element pointed to i within the list x into the current list before
+		void splice(iterator position, this_type& x, iterator xPosition) EA_NOEXCEPT;      ///< Moves the given element pointed to i within the list x into the current list before
 																			   ///< the element pointed to by position; O(n).
 
-		void splice(iterator position, this_type& x, iterator first, iterator last);   ///< Moves the range of elements [first, last) from list x into the current list before
+		void splice(iterator position, this_type& x, iterator first, iterator last) EA_NOEXCEPT;   ///< Moves the range of elements [first, last) from list x into the current list before
 																					   ///< the element pointed to by position; O(n).
 																					   ///< Required: position must not be in [first, last). (same as std::list).
 
-		void splice_after(iterator position, value_type& value);            ///< Moves the given element into this list after the element pointed to by position; O(1).
+		void splice_after(iterator position, value_type& value) EA_NOEXCEPT;            ///< Moves the given element into this list after the element pointed to by position; O(1).
 																			///< Required: x must be in some list or have first/next pointers that point it itself.
 
-		void splice_after(iterator position, this_type& x);                 ///< Moves the contents of a list into this list after the element pointed to by position; O(n).
+		void splice_after(iterator position, this_type& x) EA_NOEXCEPT;                 ///< Moves the contents of a list into this list after the element pointed to by position; O(n).
 																			///< Required: &x != this (same as std::list).
 
-		void splice_after(iterator position, this_type& x, iterator xPrevious); ///< Moves the element after xPrevious to be after position. O(1).
+		void splice_after(iterator position, this_type& x, iterator xPrevious) EA_NOEXCEPT; ///< Moves the element after xPrevious to be after position. O(1).
 																				///< Required: &x != this (same as std::list).
 
-		void splice_after(iterator position, this_type& x, iterator before_first, iterator before_last);  ///< Moves the elements in the range of [before_first+1, before_last+1) to be after position. O(1).
+		void splice_after(iterator position, this_type& x, iterator before_first, iterator before_last) EA_NOEXCEPT;  ///< Moves the elements in the range of [before_first+1, before_last+1) to be after position. O(1).
 
-		bool validate() const;
-		int  validate_iterator(const_iterator i) const;
+		bool validate() const EA_NOEXCEPT;
+		int  validate_iterator(const_iterator i) const EA_NOEXCEPT;
 
 	}; // intrusive_slist
 
@@ -194,7 +194,7 @@ namespace eastl
 	///////////////////////////////////////////////////////////////////////
 
 	template <typename T, typename Pointer, typename Reference>
-	inline IntrusiveSListIterator<T, Pointer, Reference>::IntrusiveSListIterator()
+	inline IntrusiveSListIterator<T, Pointer, Reference>::IntrusiveSListIterator() EA_NOEXCEPT
 	{
 		#if EASTL_DEBUG
 			mpNode = NULL;
@@ -202,13 +202,13 @@ namespace eastl
 	}
 
 	template <typename T, typename Pointer, typename Reference>
-	inline IntrusiveSListIterator<T, Pointer, Reference>::IntrusiveSListIterator(pointer pNode)
+	inline IntrusiveSListIterator<T, Pointer, Reference>::IntrusiveSListIterator(pointer pNode) EA_NOEXCEPT
 		: mpNode(pNode)
 	{
 	}
 
 	template <typename T, typename Pointer, typename Reference>
-	inline IntrusiveSListIterator<T, Pointer, Reference>::IntrusiveSListIterator(const iterator& x)
+	inline IntrusiveSListIterator<T, Pointer, Reference>::IntrusiveSListIterator(const iterator& x) EA_NOEXCEPT
 		: mpNode(x.mpNode)
 	{
 	}
@@ -286,7 +286,7 @@ namespace eastl
 	}
 
 	template <typename T>
-	void swap(intrusive_slist<T>& a, intrusive_slist<T>& b)
+	void swap(intrusive_slist<T>& a, intrusive_slist<T>& b) EA_NOEXCEPT
 	{
 		a.swap(b);
 	}

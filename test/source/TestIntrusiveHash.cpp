@@ -135,6 +135,32 @@ template class eastl::intrusive_hash_multimap<int, IHWidget, 37, IHWHash>;
 
 
 
+///////////////////////////////////////////////////////////////////////////////
+// Exception specifications (EASTL extensions). Intrusive containers never allocate: linking and unlinking nodes
+// can't throw, so only the operations that call user code (hashing, comparing, sorting) may.
+namespace
+{
+	struct IHNothrowHash  { size_t operator()(int x) const noexcept { return (size_t)x; } };
+	struct IHNothrowEqual { bool operator()(int a, int b) const noexcept { return a == b; } };
+
+	typedef eastl::intrusive_hash_map<int, MapWidget, 37, IHNothrowHash, IHNothrowEqual> IHNothrowMap;
+	typedef eastl::intrusive_hash_set<SetWidget, 37, SWHash> IHThrowingSet; // SWHash::operator() may throw.
+	static_assert(noexcept(IHNothrowMap()), "intrusive_hash_map() must be noexcept");
+	static_assert(noexcept(eastl::declval<IHNothrowMap&>().swap(eastl::declval<IHNothrowMap&>())), "intrusive_hash_map::swap must be noexcept");
+	static_assert(noexcept(eastl::swap(eastl::declval<IHNothrowMap&>(), eastl::declval<IHNothrowMap&>())), "swap(intrusive_hash_map&, intrusive_hash_map&) must be noexcept");
+	static_assert(noexcept(eastl::declval<IHNothrowMap&>().insert(eastl::declval<MapWidget&>())), "intrusive_hash_map::insert with a nothrow hasher and key equality must be noexcept");
+	static_assert(noexcept(eastl::declval<IHNothrowMap&>().erase(0)), "intrusive_hash_map::erase(const key_type&) with a nothrow hasher and key equality must be noexcept");
+	static_assert(noexcept(eastl::declval<IHNothrowMap&>().remove(eastl::declval<MapWidget&>())), "intrusive_hash_map::remove with a nothrow hasher must be noexcept");
+	static_assert(noexcept(eastl::declval<IHNothrowMap&>().erase(eastl::declval<IHNothrowMap::const_iterator>())), "intrusive_hash_map::erase(const_iterator) must be noexcept");
+	static_assert(noexcept(eastl::declval<IHNothrowMap&>().clear()), "intrusive_hash_map::clear must be noexcept");
+	static_assert(noexcept(eastl::declval<const IHNothrowMap&>().validate()), "intrusive_hash_map::validate must be noexcept");
+	static_assert(noexcept(++eastl::declval<IHNothrowMap::iterator&>()), "intrusive_hashtable_iterator::operator++ must be noexcept");
+	static_assert(noexcept(eastl::declval<IHThrowingSet&>().erase(eastl::declval<IHThrowingSet::const_iterator>())), "intrusive_hash_set::erase(const_iterator) must be noexcept");
+	static_assert(!noexcept(eastl::declval<IHThrowingSet&>().insert(eastl::declval<SetWidget&>())), "insert hashes the key");
+	static_assert(!noexcept(eastl::declval<IHThrowingSet&>().remove(eastl::declval<SetWidget&>())), "remove hashes the key");
+}
+
+
 int TestIntrusiveHash()
 {
 	int nErrorCount = 0;
