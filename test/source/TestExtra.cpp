@@ -1434,6 +1434,31 @@ static int TestAdaptors()
 ///////////////////////////////////////////////////////////////////////////////
 // TestExtra
 //
+///////////////////////////////////////////////////////////////////////////////
+// Exception specifications (EASTL extensions): compressed_pair, like pair, follows its members.
+namespace
+{
+	struct CompressedPairThrowingCopy
+	{
+		CompressedPairThrowingCopy() noexcept {}
+		CompressedPairThrowingCopy(const CompressedPairThrowingCopy&) noexcept(false) {}
+		CompressedPairThrowingCopy(CompressedPairThrowingCopy&&) noexcept {}
+		CompressedPairThrowingCopy& operator=(const CompressedPairThrowingCopy&) noexcept(false) { return *this; }
+		CompressedPairThrowingCopy& operator=(CompressedPairThrowingCopy&&) noexcept { return *this; }
+	};
+	typedef eastl::compressed_pair<int, float> CompressedPairNoexcept;
+	typedef eastl::compressed_pair<int, CompressedPairThrowingCopy> CompressedPairThrowing;
+	static_assert(noexcept(CompressedPairNoexcept()), "compressed_pair() must be noexcept");
+	static_assert(noexcept(CompressedPairNoexcept(1, 2.f)), "compressed_pair(first_param_type, second_param_type) must be noexcept");
+	static_assert(noexcept(eastl::declval<CompressedPairNoexcept&>().first()), "compressed_pair::first must be noexcept");
+	static_assert(noexcept(eastl::declval<const CompressedPairNoexcept&>().second()), "compressed_pair::second must be noexcept");
+	static_assert(noexcept(eastl::declval<CompressedPairNoexcept&>().swap(eastl::declval<CompressedPairNoexcept&>())), "compressed_pair::swap must be noexcept");
+	static_assert(noexcept(eastl::swap(eastl::declval<CompressedPairNoexcept&>(), eastl::declval<CompressedPairNoexcept&>())), "swap(compressed_pair&, compressed_pair&) must be noexcept");
+	static_assert(noexcept(eastl::declval<CompressedPairThrowing&>().swap(eastl::declval<CompressedPairThrowing&>())), "compressed_pair::swap with nothrow moves must be noexcept");
+	static_assert(!noexcept(CompressedPairThrowing(1, eastl::declval<const CompressedPairThrowingCopy&>())), "the copy of the second member can throw");
+}
+
+
 int TestExtra()
 {
 	int nErrorCount = 0;

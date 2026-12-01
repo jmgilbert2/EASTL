@@ -8,6 +8,19 @@
 #include <EASTL/string.h>
 
 
+///////////////////////////////////////////////////////////////////////////////
+// Exception specifications (EASTL extensions): the character helpers only read and write characters.
+namespace
+{
+	static_assert(noexcept(eastl::CharStrlen("")), "CharStrlen must be noexcept");
+	static_assert(noexcept(eastl::Compare("", "", 0)), "Compare must be noexcept");
+	static_assert(noexcept(eastl::Find("", 'a', 0)), "Find must be noexcept");
+	static_assert(noexcept(eastl::CharToLower('A')), "CharToLower must be noexcept");
+	static_assert(noexcept(eastl::CharTypeStringFindFirstOf((const char*)nullptr, (const char*)nullptr, (const char*)nullptr, (const char*)nullptr)), "CharTypeStringFindFirstOf must be noexcept");
+	static_assert(noexcept(eastl::DecodePart(eastl::declval<const char*&>(), (const char*)nullptr, eastl::declval<char16_t*&>(), (char16_t*)nullptr)), "DecodePart must be noexcept");
+}
+
+
 template<typename CharT>
 int TestCharTraits()
 {

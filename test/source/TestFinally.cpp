@@ -7,6 +7,20 @@
 #include <EASTL/finally.h>
 
 
+///////////////////////////////////////////////////////////////////////////////
+// Exception specifications (EASTL extensions): finally follows its callable.
+namespace
+{
+	struct FinallyNothrow { void operator()() noexcept {} };
+	struct FinallyThrowing { void operator()() {} };
+	static_assert(noexcept(eastl::finally<FinallyNothrow>(FinallyNothrow())), "finally(Functor) must be noexcept");
+	static_assert(noexcept(eastl::declval<eastl::finally<FinallyNothrow>&>().execute()), "finally::execute with a nothrow callable must be noexcept");
+	static_assert(noexcept(eastl::declval<eastl::finally<FinallyThrowing>&>().dismiss()), "finally::dismiss must be noexcept");
+	static_assert(noexcept(eastl::make_finally(FinallyNothrow())), "make_finally must be noexcept");
+	static_assert(!noexcept(eastl::declval<eastl::finally<FinallyThrowing>&>().execute()), "the callable can throw");
+}
+
+
 int TestFinally()
 {
 	using namespace eastl;

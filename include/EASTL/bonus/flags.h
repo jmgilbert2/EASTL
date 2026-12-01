@@ -362,20 +362,20 @@ namespace eastl
 
 		// we really want C++ constexpr-if
 		template <size_t AdditionalOffset = 0>
-		static constexpr mask_type to_mask(flag_type f)
+		static constexpr mask_type to_mask(flag_type f) EA_NOEXCEPT
 		{
 			return to_mask_impl<AdditionalOffset>(tag_type{}, f);
 		}
 
 	private:
 		template <size_t AdditionalOffset>
-		static constexpr mask_type to_mask_impl(bitflag_tag, flag_type f)
+		static constexpr mask_type to_mask_impl(bitflag_tag, flag_type f) EA_NOEXCEPT
 		{
 			return mask_type{1} << static_cast<mask_type>(f) << AdditionalOffset;
 		}
 
 		template <size_t AdditionalOffset>
-		static constexpr mask_type to_mask_impl(maskflag_tag, flag_type f)
+		static constexpr mask_type to_mask_impl(maskflag_tag, flag_type f) EA_NOEXCEPT
 		{
 			return static_cast<mask_type>(f) << AdditionalOffset;
 		}
@@ -644,7 +644,7 @@ namespace eastl
 namespace eastl
 {
 	template <typename F, typename T>
-	inline constexpr typename basic_flags<F, T>::mask_type mask_of(basic_flags<F, T> flags)
+	inline constexpr typename basic_flags<F, T>::mask_type mask_of(basic_flags<F, T> flags) EA_NOEXCEPT
 	{
 		return static_cast<typename basic_flags<F, T>::mask_type>(flags);
 	}
