@@ -75,6 +75,8 @@ namespace eastl
 		typedef typename base_type::size_type                                  size_type;
 		typedef typename base_type::value_type                                 value_type;
 		typedef typename base_type::node_type                                  node_type;
+		typedef typename base_type::iterator                                   iterator;
+		typedef typename base_type::const_iterator                             const_iterator;
 
 		enum { kMaxSize = nodeCount };
 
@@ -110,6 +112,22 @@ namespace eastl
 		bool      full() const;             // Returns true if the fixed space has been fully allocated. Note that if overflow is enabled, the container size can be greater than nodeCount but full() could return true because the fixed space may have a recently freed slot. 
 		bool      has_overflowed() const;   // Returns true if the allocations spilled over into the overflow allocator. Meaningful only if overflow is enabled.
 		static constexpr bool can_overflow() { return bEnableOverflow; } // Returns the value of the bEnableOverflow template parameter.
+
+		// slist's splice and splice_after relink x's nodes, which requires equal allocators. Another fixed_slist's nodes
+		// live in its own buffer, so these move the same elements instead (and relink when x is this list).
+		void splice(const_iterator position, this_type& x);
+		void splice(const_iterator position, this_type& x, const_iterator i);
+		void splice(const_iterator position, this_type& x, const_iterator first, const_iterator last);
+		void splice(const_iterator position, this_type&& x);
+		void splice(const_iterator position, this_type&& x, const_iterator i);
+		void splice(const_iterator position, this_type&& x, const_iterator first, const_iterator last);
+
+		void splice_after(const_iterator position, this_type& x);
+		void splice_after(const_iterator position, this_type& x, const_iterator i);
+		void splice_after(const_iterator position, this_type& x, const_iterator first, const_iterator last);
+		void splice_after(const_iterator position, this_type&& x);
+		void splice_after(const_iterator position, this_type&& x, const_iterator i);
+		void splice_after(const_iterator position, this_type&& x, const_iterator first, const_iterator last);
 
 		// OverflowAllocator
 		const overflow_allocator_type& get_overflow_allocator() const EA_NOEXCEPT;
@@ -278,6 +296,134 @@ namespace eastl
 	{
 		// Fixed containers use a special swap that can deal with excessively large buffers.
 		eastl::fixed_swap(*this, x);
+	}
+
+
+	template <typename T, size_t nodeCount, bool bEnableOverflow, typename OverflowAllocator>
+	inline void fixed_slist<T, nodeCount, bEnableOverflow, OverflowAllocator>::splice(const_iterator position, this_type& x)
+	{
+		if(internalAllocator() == x.internalAllocator())
+			base_type::splice(position, x);
+		else
+		{
+			base_type::insert(position, eastl::make_move_iterator(x.begin()), eastl::make_move_iterator(x.end()));
+			x.clear();
+		}
+	}
+
+
+	template <typename T, size_t nodeCount, bool bEnableOverflow, typename OverflowAllocator>
+	inline void fixed_slist<T, nodeCount, bEnableOverflow, OverflowAllocator>::splice(const_iterator position, this_type& x, const_iterator i)
+	{
+		if(internalAllocator() == x.internalAllocator())
+			base_type::splice(position, x, i);
+		else
+		{
+			base_type::insert(position, eastl::move(*iterator(i.mpNode)));
+			x.erase(i);
+		}
+	}
+
+
+	template <typename T, size_t nodeCount, bool bEnableOverflow, typename OverflowAllocator>
+	inline void fixed_slist<T, nodeCount, bEnableOverflow, OverflowAllocator>::splice(const_iterator position, this_type& x, const_iterator first, const_iterator last)
+	{
+		if(internalAllocator() == x.internalAllocator())
+			base_type::splice(position, x, first, last);
+		else
+		{
+			base_type::insert(position, eastl::make_move_iterator(iterator(first.mpNode)), eastl::make_move_iterator(iterator(last.mpNode)));
+			x.erase(first, last);
+		}
+	}
+
+
+	template <typename T, size_t nodeCount, bool bEnableOverflow, typename OverflowAllocator>
+	inline void fixed_slist<T, nodeCount, bEnableOverflow, OverflowAllocator>::splice(const_iterator position, this_type&& x)
+	{
+		splice(position, x);
+	}
+
+
+	template <typename T, size_t nodeCount, bool bEnableOverflow, typename OverflowAllocator>
+	inline void fixed_slist<T, nodeCount, bEnableOverflow, OverflowAllocator>::splice(const_iterator position, this_type&& x, const_iterator i)
+	{
+		splice(position, x, i);
+	}
+
+
+	template <typename T, size_t nodeCount, bool bEnableOverflow, typename OverflowAllocator>
+	inline void fixed_slist<T, nodeCount, bEnableOverflow, OverflowAllocator>::splice(const_iterator position, this_type&& x, const_iterator first, const_iterator last)
+	{
+		splice(position, x, first, last);
+	}
+
+
+	template <typename T, size_t nodeCount, bool bEnableOverflow, typename OverflowAllocator>
+	inline void fixed_slist<T, nodeCount, bEnableOverflow, OverflowAllocator>::splice_after(const_iterator position, this_type& x)
+	{
+		if(internalAllocator() == x.internalAllocator())
+			base_type::splice_after(position, x);
+		else
+		{
+			base_type::insert_after(position, eastl::make_move_iterator(x.begin()), eastl::make_move_iterator(x.end()));
+			x.clear();
+		}
+	}
+
+
+	template <typename T, size_t nodeCount, bool bEnableOverflow, typename OverflowAllocator>
+	inline void fixed_slist<T, nodeCount, bEnableOverflow, OverflowAllocator>::splice_after(const_iterator position, this_type& x, const_iterator i)
+	{
+		if(internalAllocator() == x.internalAllocator())
+			base_type::splice_after(position, x, i);
+		else
+		{
+			// Like slist::splice_after(position, x, i), this takes every element after i.
+			const_iterator next(i);
+			++next;
+			base_type::insert_after(position, eastl::make_move_iterator(iterator(next.mpNode)), eastl::make_move_iterator(x.end()));
+			x.erase_after(i, x.end());
+		}
+	}
+
+
+	template <typename T, size_t nodeCount, bool bEnableOverflow, typename OverflowAllocator>
+	inline void fixed_slist<T, nodeCount, bEnableOverflow, OverflowAllocator>::splice_after(const_iterator position, this_type& x, const_iterator first, const_iterator last)
+	{
+		if(internalAllocator() == x.internalAllocator())
+			base_type::splice_after(position, x, first, last);
+		else if(first != last)
+		{
+			// Like slist::splice_after(position, x, first, last), this takes the elements in (first, last].
+			const_iterator afterFirst(first);
+			const_iterator afterLast(last);
+			++afterFirst;
+			++afterLast;
+			base_type::insert_after(position, eastl::make_move_iterator(iterator(afterFirst.mpNode)), eastl::make_move_iterator(iterator(afterLast.mpNode)));
+			x.erase_after(first, afterLast);
+		}
+	}
+
+
+	template <typename T, size_t nodeCount, bool bEnableOverflow, typename OverflowAllocator>
+	inline void fixed_slist<T, nodeCount, bEnableOverflow, OverflowAllocator>::splice_after(const_iterator position, this_type&& x)
+	{
+		splice_after(position, x);
+	}
+
+
+	template <typename T, size_t nodeCount, bool bEnableOverflow, typename OverflowAllocator>
+	inline void fixed_slist<T, nodeCount, bEnableOverflow, OverflowAllocator>::splice_after(const_iterator position, this_type&& x, const_iterator i)
+	{
+		splice_after(position, x, i);
+	}
+
+
+	template <typename T, size_t nodeCount, bool bEnableOverflow, typename OverflowAllocator>
+	inline void fixed_slist<T, nodeCount, bEnableOverflow, OverflowAllocator>::splice_after(const_iterator position, this_type&& x, const_iterator first, const_iterator last)
+	{
+		splice_after(position, x, first, last);
 	}
 
 

@@ -57,6 +57,13 @@ namespace
 		static_assert(noexcept(eastl::declval<L&>().erase(eastl::declval<CRI>(), eastl::declval<CRI>())), "list::erase(const_reverse_iterator, const_reverse_iterator) must be noexcept");
 		static_assert(noexcept(eastl::declval<const L&>().validate()), "list::validate must be noexcept");
 		static_assert(noexcept(eastl::declval<const L&>().validate_iterator(eastl::declval<CI>())), "list::validate_iterator must be noexcept");
+		// splice relinks nodes and requires equal allocators, so it can't fail (beyond MSVC, whose list::splice checks the size).
+		static_assert(noexcept(eastl::declval<L&>().splice(eastl::declval<CI>(), eastl::declval<L&>())), "list::splice(const_iterator, list&) must be noexcept");
+		static_assert(noexcept(eastl::declval<L&>().splice(eastl::declval<CI>(), eastl::declval<L&>(), eastl::declval<CI>())), "list::splice(const_iterator, list&, const_iterator) must be noexcept");
+		static_assert(noexcept(eastl::declval<L&>().splice(eastl::declval<CI>(), eastl::declval<L&>(), eastl::declval<CI>(), eastl::declval<CI>())), "list::splice(const_iterator, list&, const_iterator, const_iterator) must be noexcept");
+		static_assert(noexcept(eastl::declval<L&>().splice(eastl::declval<CI>(), eastl::declval<L&&>())), "list::splice(const_iterator, list&&) must be noexcept");
+		static_assert(noexcept(eastl::declval<L&>().splice(eastl::declval<CI>(), eastl::declval<L&&>(), eastl::declval<CI>())), "list::splice(const_iterator, list&&, const_iterator) must be noexcept");
+		static_assert(noexcept(eastl::declval<L&>().splice(eastl::declval<CI>(), eastl::declval<L&&>(), eastl::declval<CI>(), eastl::declval<CI>())), "list::splice(const_iterator, list&&, const_iterator, const_iterator) must be noexcept");
 	};
 
 	template struct ListNoexceptChecks<int>;

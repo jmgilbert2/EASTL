@@ -381,18 +381,17 @@ namespace eastl
 		void reverse() EA_NOEXCEPT;
 
 		// splice inserts elements in the range [first,last) before position and removes the elements from x.
-		// In the case that the two containers' allocators are unequal, splice copies elements 
-		// instead of splicing them. In this case elements are not removed from x, and iterators 
-		// into the spliced elements from x continue to point to the original values in x.
-		void splice(const_iterator position, this_type& x);
-		void splice(const_iterator position, this_type& x, const_iterator i);
-		void splice(const_iterator position, this_type& x, const_iterator first, const_iterator last);
-		void splice(const_iterator position, this_type&& x);
-		void splice(const_iterator position, this_type&& x, const_iterator i);
-		void splice(const_iterator position, this_type&& x, const_iterator first, const_iterator last);
+		// It relinks x's nodes, so the two containers' allocators must compare equal, as in the C++ Standard
+		// (the behavior is undefined otherwise). fixed_list moves the elements of another fixed_list instead.
+		void splice(const_iterator position, this_type& x) EA_NOEXCEPT;
+		void splice(const_iterator position, this_type& x, const_iterator i) EA_NOEXCEPT;
+		void splice(const_iterator position, this_type& x, const_iterator first, const_iterator last) EA_NOEXCEPT;
+		void splice(const_iterator position, this_type&& x) EA_NOEXCEPT;
+		void splice(const_iterator position, this_type&& x, const_iterator i) EA_NOEXCEPT;
+		void splice(const_iterator position, this_type&& x, const_iterator first, const_iterator last) EA_NOEXCEPT;
 
 	public:
-		// For merge, see notes for splice regarding the handling of unequal allocators.
+		// merge relinks x's nodes like splice, so the two containers' allocators must compare equal.
 		void merge(this_type& x);
 		void merge(this_type&& x);
 
@@ -1495,104 +1494,83 @@ namespace eastl
 
 
 	template <typename T, typename Allocator>
-	inline void list<T, Allocator>::splice(const_iterator position, this_type& x)
+	inline void list<T, Allocator>::splice(const_iterator position, this_type& x) EA_NOEXCEPT
 	{
-		// Splicing operations cannot succeed if the two containers use unequal allocators.
-		// This issue is not addressed in the C++ 1998 standard but is discussed in the 
-		// LWG defect reports, such as #431. There is no simple solution to this problem.
-		// One option is to throw an exception. Another option which probably captures the
-		// user intent most of the time is to copy the range from the source to the dest and 
-		// remove it from the source. 
+		// The C++ Standard makes splicing between unequal allocators undefined: our allocator would free x's nodes.
+		EASTL_ASSERT_MSG(internalAllocator() == x.internalAllocator(), "list::splice -- unequal allocators");
 
-		if(internalAllocator() == x.internalAllocator())
-		{
-			#if EASTL_LIST_SIZE_CACHE
-				if(x.mSize)
-				{
-					(position.mpNode)->splice(x.internalNode().mpNext, &x.internalNode());
-					mSize += x.mSize;
-					x.mSize = 0;
-				}
-			#else
-				if(!x.empty())
-					(position.mpNode)->splice(x.internalNode().mpNext, &x.internalNode());
-			#endif
-		}
-		else
-		{
-			insert(position, x.begin(), x.end());
-			x.clear();
-		}
+		#if EASTL_LIST_SIZE_CACHE
+			if(x.mSize)
+			{
+				(position.mpNode)->splice(x.internalNode().mpNext, &x.internalNode());
+				mSize += x.mSize;
+				x.mSize = 0;
+			}
+		#else
+			if(!x.empty())
+				(position.mpNode)->splice(x.internalNode().mpNext, &x.internalNode());
+		#endif
 	}
 
 	template <typename T, typename Allocator>
-	inline void list<T, Allocator>::splice(const_iterator position, this_type&& x)
+	inline void list<T, Allocator>::splice(const_iterator position, this_type&& x) EA_NOEXCEPT
 	{
 		return splice(position, x); // This will call splice(const_iterator, const this_type&);
 	}
 
 
 	template <typename T, typename Allocator>
-	inline void list<T, Allocator>::splice(const_iterator position, list& x, const_iterator i)
+	inline void list<T, Allocator>::splice(const_iterator position, list& x, const_iterator i) EA_NOEXCEPT
 	{
-		if(internalAllocator() == x.internalAllocator())
-		{
-			iterator i2(i.mpNode);
-			++i2;
-			if((position != i) && (position != i2))
-			{
-				(position.mpNode)->splice(i.mpNode, i2.mpNode);
+		EASTL_ASSERT_MSG(internalAllocator() == x.internalAllocator(), "list::splice -- unequal allocators");
 
-				#if EASTL_LIST_SIZE_CACHE
-					++mSize;
-					--x.mSize;
-				#endif
-			}
-		}
-		else
+		iterator i2(i.mpNode);
+		++i2;
+		if((position != i) && (position != i2))
 		{
-			insert(position, *i);
-			x.erase(i);
+			(position.mpNode)->splice(i.mpNode, i2.mpNode);
+
+			#if EASTL_LIST_SIZE_CACHE
+				++mSize;
+				--x.mSize;
+			#else
+				EA_UNUSED(x);
+			#endif
 		}
 	}
 
 
 	template <typename T, typename Allocator>
-	inline void list<T, Allocator>::splice(const_iterator position, list<T,Allocator>&& x, const_iterator i)
+	inline void list<T, Allocator>::splice(const_iterator position, list<T,Allocator>&& x, const_iterator i) EA_NOEXCEPT
 	{
 		return splice(position, x, i); // This will call splice(const_iterator, const this_type&, const_iterator);
 	}
-		
+
 
 	template <typename T, typename Allocator>
-	inline void list<T, Allocator>::splice(const_iterator position, this_type& x, const_iterator first, const_iterator last)
+	inline void list<T, Allocator>::splice(const_iterator position, this_type& x, const_iterator first, const_iterator last) EA_NOEXCEPT
 	{
-		if(internalAllocator() == x.internalAllocator())
-		{
-			#if EASTL_LIST_SIZE_CACHE
-				const size_type n = (size_type)eastl::distance(first, last);
+		EASTL_ASSERT_MSG(internalAllocator() == x.internalAllocator(), "list::splice -- unequal allocators");
 
-				if(n)
-				{
-					(position.mpNode)->splice(first.mpNode, last.mpNode);
-					mSize += n;
-					x.mSize -= n;
-				}
-			#else
-				if(first != last)
-					(position.mpNode)->splice(first.mpNode, last.mpNode);
-			#endif
-		}
-		else
-		{
-			insert(position, first, last);
-			x.erase(first, last);
-		}
+		#if EASTL_LIST_SIZE_CACHE
+			const size_type n = (size_type)eastl::distance(first, last);
+
+			if(n)
+			{
+				(position.mpNode)->splice(first.mpNode, last.mpNode);
+				mSize += n;
+				x.mSize -= n;
+			}
+		#else
+			EA_UNUSED(x);
+			if(first != last)
+				(position.mpNode)->splice(first.mpNode, last.mpNode);
+		#endif
 	}
 
 
 	template <typename T, typename Allocator>
-	inline void list<T, Allocator>::splice(const_iterator position, list<T,Allocator>&& x, const_iterator first, const_iterator last)
+	inline void list<T, Allocator>::splice(const_iterator position, list<T,Allocator>&& x, const_iterator first, const_iterator last) EA_NOEXCEPT
 	{
 		return splice(position, x, first, last); // This will call splice(const_iterator, const this_type&, const_iterator, const_iterator);
 	}
@@ -1616,6 +1594,8 @@ namespace eastl
 	{
 		if(this != &x)
 		{
+			EASTL_ASSERT_MSG(internalAllocator() == x.internalAllocator(), "list::merge -- unequal allocators");
+
 			iterator       first(begin());
 			iterator       firstX(x.begin());
 			const iterator last(end());
@@ -1653,6 +1633,8 @@ namespace eastl
 	{
 		if(this != &x)
 		{
+			EASTL_ASSERT_MSG(internalAllocator() == x.internalAllocator(), "list::merge -- unequal allocators");
+
 			iterator       first(begin());
 			iterator       firstX(x.begin());
 			const iterator last(end());

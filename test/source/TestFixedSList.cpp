@@ -293,6 +293,44 @@ int TestFixedSList()
 	}
 
 
+	{
+		// Another fixed_slist's nodes live in its own buffer, so splice and splice_after between two fixed_slists move
+		// the elements (slist's require equal allocators). The results must be slist's, which relinks the nodes.
+		typedef fixed_slist<int, 8, false> FS; // Without overflow, every node comes from the list's own buffer.
+		typedef slist<int> S;
+
+		auto check = [&](auto op)
+		{
+			FS fa = {0, 1, 2, 3}, fb = {4, 5, 6, 7};
+			S  sa = {0, 1, 2, 3}, sb = {4, 5, 6, 7};
+			op(fa, fb);
+			op(sa, sb);
+			VERIFY((fa.size() == sa.size()) && eastl::equal(fa.begin(), fa.end(), sa.begin()));
+			VERIFY((fb.size() == sb.size()) && eastl::equal(fb.begin(), fb.end(), sb.begin()));
+			VERIFY(fa.validate() && fb.validate());
+		};
+
+		check([](auto& a, auto& b) { a.splice(eastl::next(a.begin()), b); });
+		check([](auto& a, auto& b) { a.splice(eastl::next(a.begin()), b, eastl::next(b.begin())); });
+		check([](auto& a, auto& b) { a.splice(eastl::next(a.begin()), b, eastl::next(b.begin()), eastl::next(b.begin(), 3)); });
+		check([](auto& a, auto& b) { a.splice(a.end(), eastl::move(b), b.begin(), b.end()); });
+		check([](auto& a, auto& b) { a.splice_after(a.begin(), b); });
+		check([](auto& a, auto& b) { a.splice_after(a.begin(), b, eastl::next(b.begin())); });
+		check([](auto& a, auto& b) { a.splice_after(a.begin(), b, b.begin(), eastl::next(b.begin(), 2)); });
+		check([](auto& a, auto& b) { a.splice_after(eastl::next(a.begin(), 3), eastl::move(b), b.begin()); });
+		check([](auto& a, auto&) { a.splice(a.begin(), a, eastl::next(a.begin(), 2)); }); // Within one list.
+
+		typedef fixed_slist<TestObject, 8, false> FT;
+		FT a = {TestObject(0), TestObject(1)};
+		FT b = {TestObject(10), TestObject(11), TestObject(12)};
+		const int64_t copyCount = TestObject::sTOCopyCtorCount;
+		const int64_t moveCount = TestObject::sTOMoveCtorCount;
+		a.splice_after(a.begin(), b);
+		VERIFY((TestObject::sTOMoveCtorCount == moveCount + 3) && (TestObject::sTOCopyCtorCount == copyCount));
+		VERIFY((a == FT{TestObject(0), TestObject(10), TestObject(11), TestObject(12), TestObject(1)}) && b.empty());
+	}
+
+
 	// We can't do this, due to how Reset is used above:
 	//   EATEST_VERIFY(TestObject::IsClear());
 	EATEST_VERIFY(TestObject::sMagicErrorCount == 0);

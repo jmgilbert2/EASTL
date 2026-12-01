@@ -324,8 +324,8 @@ int TestFixedList()
 		list0401.merge(list0402, eastl::less<int>());
 		list0404.sort();
 
-		//merge and isn't yet working for fixed_list.
-		//VERIFY(list0401 == list0404);
+		VERIFY(list0401 == list0404);
+		VERIFY(list0402.empty());
 
 		VERIFY(list0401.validate());
 		VERIFY(list0402.validate());
@@ -382,9 +382,8 @@ int TestFixedList()
 
 		listA.merge(listB);
 
-		//merge and isn't yet working for fixed_list.
-		//VERIFY(VerifySequence(listA.begin(), listA.end(), int(), "fixed_list::merge", 1, 1, 2, 2, 3, 3, 4, 4, 4, 4, 5, 5, 9, 9, 9, 9, -1));
-		//VERIFY(VerifySequence(listB.begin(), listB.end(), int(), "fixed_list::merge", -1));
+		VERIFY(VerifySequence(listA.begin(), listA.end(), int(), "fixed_list::merge", 1, 1, 2, 2, 3, 3, 4, 4, 4, 4, 5, 5, 9, 9, 9, 9, -1));
+		VERIFY(VerifySequence(listB.begin(), listB.end(), int(), "fixed_list::merge", -1));
 	}
 
 
@@ -417,6 +416,48 @@ int TestFixedList()
 		listA.splice(listA.end(), listB, listB.begin(), listB.end()); // move listB into listA at the end of listA.
 		VERIFY(VerifySequence(listA.begin(), listA.end(), int(), "fixed_list::splice", 1, 2, 1, 2, 3, 4, 5, 9, 9, 3, 4, 4, 5, 9, 9, 4, -1));
 		VERIFY(VerifySequence(listB.begin(), listB.end(), int(), "fixed_list::splice", -1));
+	}
+
+
+	{
+		// Another fixed_list's nodes live in its own buffer, so splice and merge between two fixed_lists move the
+		// elements (list's splice requires equal allocators); splice within one fixed_list relinks its nodes.
+		typedef fixed_list<TestObject, 8, false> FL; // Without overflow, every node comes from the list's own buffer.
+
+		FL a = {TestObject(0), TestObject(1), TestObject(2)};
+		FL b = {TestObject(10), TestObject(11), TestObject(12)};
+		int64_t copyCount = 0, moveCount = 0;
+		auto start = [&]() { copyCount = TestObject::sTOCopyCtorCount; moveCount = TestObject::sTOMoveCtorCount; };
+		auto moved = [&](int64_t n) { return (TestObject::sTOMoveCtorCount == moveCount + n) && (TestObject::sTOCopyCtorCount == copyCount); };
+
+		start();
+		a.splice(eastl::next(a.begin()), b, eastl::next(b.begin()));
+		VERIFY(moved(1));
+		VERIFY((a == FL{TestObject(0), TestObject(11), TestObject(1), TestObject(2)}) && (b == FL{TestObject(10), TestObject(12)}));
+
+		start();
+		a.splice(a.end(), eastl::move(b), b.begin(), b.end());
+		VERIFY(moved(2));
+		VERIFY((a == FL{TestObject(0), TestObject(11), TestObject(1), TestObject(2), TestObject(10), TestObject(12)}) && b.empty());
+
+		start();
+		b.splice(b.begin(), a);
+		VERIFY(moved(6));
+		VERIFY(a.empty() && (b == FL{TestObject(0), TestObject(11), TestObject(1), TestObject(2), TestObject(10), TestObject(12)}));
+
+		start();
+		b.splice(b.begin(), b, eastl::prev(b.end())); // Within one list: relinked, not moved.
+		VERIFY(moved(0));
+		VERIFY((b == FL{TestObject(12), TestObject(0), TestObject(11), TestObject(1), TestObject(2), TestObject(10)}));
+		VERIFY(a.validate() && b.validate());
+
+		// merge keeps list::merge's order: equivalent elements of this list come before those of x.
+		typedef fixed_list<eastl::pair<int, int>, 8, false> PL;
+		PL c = {{1, 0}, {4, 0}, {9, 0}};
+		PL d = {{2, 1}, {4, 1}, {8, 1}, {9, 1}, {10, 1}};
+		c.merge(eastl::move(d), [](const eastl::pair<int, int>& x, const eastl::pair<int, int>& y) { return x.first < y.first; });
+		VERIFY((c == PL{{1, 0}, {2, 1}, {4, 0}, {4, 1}, {8, 1}, {9, 0}, {9, 1}, {10, 1}}) && d.empty());
+		VERIFY(c.validate() && d.validate());
 	}
 
 

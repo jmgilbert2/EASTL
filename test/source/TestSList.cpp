@@ -74,6 +74,19 @@ namespace
 		static_assert(noexcept(eastl::declval<const S&>().previous(eastl::declval<CI>())), "slist::previous const must be noexcept");
 		static_assert(noexcept(eastl::declval<const S&>().validate()), "slist::validate must be noexcept");
 		static_assert(noexcept(eastl::declval<const S&>().validate_iterator(eastl::declval<CI>())), "slist::validate_iterator must be noexcept");
+		// splice and splice_after relink nodes and require equal allocators (splice_after = MSVC's forward_list).
+		static_assert(noexcept(eastl::declval<S&>().splice(eastl::declval<CI>(), eastl::declval<S&>())), "slist::splice(const_iterator, slist&) must be noexcept");
+		static_assert(noexcept(eastl::declval<S&>().splice(eastl::declval<CI>(), eastl::declval<S&>(), eastl::declval<CI>())), "slist::splice(const_iterator, slist&, const_iterator) must be noexcept");
+		static_assert(noexcept(eastl::declval<S&>().splice(eastl::declval<CI>(), eastl::declval<S&>(), eastl::declval<CI>(), eastl::declval<CI>())), "slist::splice(const_iterator, slist&, const_iterator, const_iterator) must be noexcept");
+		static_assert(noexcept(eastl::declval<S&>().splice(eastl::declval<CI>(), eastl::declval<S&&>())), "slist::splice(const_iterator, slist&&) must be noexcept");
+		static_assert(noexcept(eastl::declval<S&>().splice(eastl::declval<CI>(), eastl::declval<S&&>(), eastl::declval<CI>())), "slist::splice(const_iterator, slist&&, const_iterator) must be noexcept");
+		static_assert(noexcept(eastl::declval<S&>().splice(eastl::declval<CI>(), eastl::declval<S&&>(), eastl::declval<CI>(), eastl::declval<CI>())), "slist::splice(const_iterator, slist&&, const_iterator, const_iterator) must be noexcept");
+		static_assert(noexcept(eastl::declval<S&>().splice_after(eastl::declval<CI>(), eastl::declval<S&>())), "slist::splice_after(const_iterator, slist&) must be noexcept");
+		static_assert(noexcept(eastl::declval<S&>().splice_after(eastl::declval<CI>(), eastl::declval<S&>(), eastl::declval<CI>())), "slist::splice_after(const_iterator, slist&, const_iterator) must be noexcept");
+		static_assert(noexcept(eastl::declval<S&>().splice_after(eastl::declval<CI>(), eastl::declval<S&>(), eastl::declval<CI>(), eastl::declval<CI>())), "slist::splice_after(const_iterator, slist&, const_iterator, const_iterator) must be noexcept");
+		static_assert(noexcept(eastl::declval<S&>().splice_after(eastl::declval<CI>(), eastl::declval<S&&>())), "slist::splice_after(const_iterator, slist&&) must be noexcept");
+		static_assert(noexcept(eastl::declval<S&>().splice_after(eastl::declval<CI>(), eastl::declval<S&&>(), eastl::declval<CI>())), "slist::splice_after(const_iterator, slist&&, const_iterator) must be noexcept");
+		static_assert(noexcept(eastl::declval<S&>().splice_after(eastl::declval<CI>(), eastl::declval<S&&>(), eastl::declval<CI>(), eastl::declval<CI>())), "slist::splice_after(const_iterator, slist&&, const_iterator, const_iterator) must be noexcept");
 
 		// SListIterator
 		static_assert(noexcept(I()), "SListIterator() must be noexcept");
