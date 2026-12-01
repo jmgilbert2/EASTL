@@ -95,8 +95,8 @@ namespace eastl
 		explicit fixed_slist(size_type n);                                                  // Currently we don't support overflowAllocator specification for other constructors, for simplicity.
 		fixed_slist(size_type n, const value_type& value);
 		fixed_slist(const this_type& x);
-		fixed_slist(this_type&& x);
-		fixed_slist(this_type&&, const overflow_allocator_type&);
+		fixed_slist(this_type&& x) EA_NOEXCEPT_IF(!bEnableOverflow && eastl::is_nothrow_move_constructible<value_type>::value);
+		fixed_slist(this_type&&, const overflow_allocator_type&) EA_NOEXCEPT_IF(!bEnableOverflow && eastl::is_nothrow_move_constructible<value_type>::value);
 		fixed_slist(std::initializer_list<value_type> ilist, const overflow_allocator_type& overflowAllocator = EASTL_FIXED_SLIST_DEFAULT_ALLOCATOR);
 
 		template <typename InputIterator>
@@ -104,9 +104,9 @@ namespace eastl
 
 		this_type& operator=(const this_type& x);
 		this_type& operator=(std::initializer_list<value_type> ilist);
-		this_type& operator=(this_type&& x);
+		this_type& operator=(this_type&& x) EA_NOEXCEPT_IF(!bEnableOverflow && eastl::is_nothrow_move_constructible<value_type>::value);
 
-		void      swap(this_type& x);
+		void      swap(this_type& x) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::fixed_swap(eastl::declval<this_type&>(), eastl::declval<this_type&>())));
 		void      reset_lose_memory() EA_NOEXCEPT;      // This is a unilateral reset to an initially empty state. No destructors are called, no deallocation occurs.
 		size_type max_size() const EA_NOEXCEPT;         // Returns the max fixed size, which is the user-supplied nodeCount parameter.
 		bool      full() const EA_NOEXCEPT;             // Returns true if the fixed space has been fully allocated. Note that if overflow is enabled, the container size can be greater than nodeCount but full() could return true because the fixed space may have a recently freed slot. 
@@ -198,7 +198,7 @@ namespace eastl
 
 
 	template <typename T, size_t nodeCount, bool bEnableOverflow, typename OverflowAllocator>
-	inline fixed_slist<T, nodeCount, bEnableOverflow, OverflowAllocator>::fixed_slist(this_type&& x)
+	inline fixed_slist<T, nodeCount, bEnableOverflow, OverflowAllocator>::fixed_slist(this_type&& x) EA_NOEXCEPT_IF(!bEnableOverflow && eastl::is_nothrow_move_constructible<value_type>::value)
 		: base_type(fixed_allocator_type(mBuffer))
 	{
 		// Since we are a fixed_list, we can't normally swap pointers unless both this and 
@@ -216,11 +216,12 @@ namespace eastl
 			internalAllocator().set_name(x.internalAllocator().get_name());
 		#endif
 
-		assign(x.begin(), x.end());
+		assign(eastl::make_move_iterator(x.begin()), eastl::make_move_iterator(x.end()));
+		x.clear();
 	}
 
 	template <typename T, size_t nodeCount, bool bEnableOverflow, typename OverflowAllocator>
-	inline fixed_slist<T, nodeCount, bEnableOverflow, OverflowAllocator>::fixed_slist(this_type&& x, const overflow_allocator_type& overflowAllocator)
+	inline fixed_slist<T, nodeCount, bEnableOverflow, OverflowAllocator>::fixed_slist(this_type&& x, const overflow_allocator_type& overflowAllocator) EA_NOEXCEPT_IF(!bEnableOverflow && eastl::is_nothrow_move_constructible<value_type>::value)
 		: base_type(fixed_allocator_type(mBuffer, overflowAllocator))
 	{
 		// See comments above.
@@ -230,7 +231,8 @@ namespace eastl
 			internalAllocator().set_name(x.internalAllocator().get_name());
 		#endif
 
-		assign(x.begin(), x.end());
+		assign(eastl::make_move_iterator(x.begin()), eastl::make_move_iterator(x.end()));
+		x.clear();
 	}
 
 
@@ -275,9 +277,20 @@ namespace eastl
 
 	template <typename T, size_t nodeCount, bool bEnableOverflow, typename OverflowAllocator>
 	inline typename fixed_slist<T, nodeCount, bEnableOverflow, OverflowAllocator>::this_type&
-	fixed_slist<T, nodeCount, bEnableOverflow, OverflowAllocator>::operator=(this_type&& x)
+	fixed_slist<T, nodeCount, bEnableOverflow, OverflowAllocator>::operator=(this_type&& x) EA_NOEXCEPT_IF(!bEnableOverflow && eastl::is_nothrow_move_constructible<value_type>::value)
 	{
-		return operator=(x);
+		if(this != &x)
+		{
+			base_type::clear();
+
+			#if EASTL_ALLOCATOR_COPY_ENABLED
+				internalAllocator() = x.internalAllocator(); // The primary effect of this is to copy the overflow allocator.
+			#endif
+
+			base_type::assign(eastl::make_move_iterator(x.begin()), eastl::make_move_iterator(x.end()));
+			x.clear();
+		}
+		return *this;
 	}
 
 
@@ -292,7 +305,7 @@ namespace eastl
 
 
 	template <typename T, size_t nodeCount, bool bEnableOverflow, typename OverflowAllocator>
-	inline void fixed_slist<T, nodeCount, bEnableOverflow, OverflowAllocator>::swap(this_type& x)
+	inline void fixed_slist<T, nodeCount, bEnableOverflow, OverflowAllocator>::swap(this_type& x) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::fixed_swap(eastl::declval<this_type&>(), eastl::declval<this_type&>())))
 	{
 		// Fixed containers use a special swap that can deal with excessively large buffers.
 		eastl::fixed_swap(*this, x);
@@ -493,7 +506,7 @@ namespace eastl
 
 	template <typename T, size_t nodeCount, bool bEnableOverflow, typename OverflowAllocator>
 	inline void swap(fixed_slist<T, nodeCount, bEnableOverflow, OverflowAllocator>& a, 
-					 fixed_slist<T, nodeCount, bEnableOverflow, OverflowAllocator>& b)
+					 fixed_slist<T, nodeCount, bEnableOverflow, OverflowAllocator>& b) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::fixed_swap(a, b)))
 	{
 		// Fixed containers use a special swap that can deal with excessively large buffers.
 		eastl::fixed_swap(a, b);

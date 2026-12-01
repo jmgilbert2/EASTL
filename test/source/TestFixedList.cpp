@@ -69,6 +69,25 @@ int TestFixedList()
 	int nErrorCount = 0;
 
 	{
+		// The moves move each element (so move-only elements work) and leave the source empty.
+		typedef eastl::fixed_list<eastl::unique_ptr<int>, 4, false> MoveOnlyfixed_list;
+		MoveOnlyfixed_list a;
+		a.push_front(eastl::make_unique<int>(1));
+		a.push_front(eastl::make_unique<int>(2));
+		MoveOnlyfixed_list b(eastl::move(a));
+		VERIFY(a.empty() && (b.size() == 2) && (*b.front() == 2));
+		MoveOnlyfixed_list c;
+		c = eastl::move(b);
+		VERIFY(b.empty() && (c.size() == 2) && (*c.front() == 2));
+		c.swap(a);
+		VERIFY(c.empty() && (a.size() == 2) && (*a.front() == 2));
+		static_assert(noexcept(MoveOnlyfixed_list(eastl::declval<MoveOnlyfixed_list&&>())), "fixed_list(fixed_list&&) without overflow must be noexcept");
+		static_assert(noexcept(eastl::declval<MoveOnlyfixed_list&>() = eastl::declval<MoveOnlyfixed_list&&>()), "fixed_list::operator=(fixed_list&&) without overflow must be noexcept");
+		static_assert(noexcept(eastl::declval<MoveOnlyfixed_list&>().swap(eastl::declval<MoveOnlyfixed_list&>())), "fixed_list::swap without overflow must be noexcept");
+		static_assert(!noexcept(eastl::fixed_list<int, 4, true>(eastl::declval<eastl::fixed_list<int, 4, true>&&>())), "with overflow, moving may allocate");
+	}
+
+	{
 		// Test version *without* pool overflow.
 		typedef fixed_list<int, 64, false> FixedListInt64False;
 
@@ -508,16 +527,16 @@ int TestFixedList()
 		// this_type& operator=(this_type&& x);
 		fixed_list<TestObject, 16> list3TO33(3, TestObject(33));
 		fixed_list<TestObject, 16> toListA(eastl::move(list3TO33));
-		EATEST_VERIFY((toListA.size() == 3) && (toListA.front().mX == 33) /* && (list3TO33.size() == 0) fixed_list usually can't honor the move request. */);
+		EATEST_VERIFY((toListA.size() == 3) && (toListA.front().mX == 33) && (list3TO33.size() == 0));
 
 		// The following is not as strong a test of this ctor as it could be. A stronger test would be to use IntanceAllocator with different instances.
 		fixed_list<TestObject, 16, true, MallocAllocator> list4TO44(4, TestObject(44));
 		fixed_list<TestObject, 16, true, MallocAllocator> toListB(eastl::move(list4TO44), MallocAllocator());
-		EATEST_VERIFY((toListB.size() == 4) && (toListB.front().mX == 44) /* && (list4TO44.size() == 0) fixed_list usually can't honor the move request. */);
+		EATEST_VERIFY((toListB.size() == 4) && (toListB.front().mX == 44) && (list4TO44.size() == 0));
 
 		fixed_list<TestObject, 16, true, MallocAllocator> list5TO55(5, TestObject(55));
 		toListB = eastl::move(list5TO55);
-		EATEST_VERIFY((toListB.size() == 5) && (toListB.front().mX == 55) /* && (list5TO55.size() == 0) fixed_list usually can't honor the move request. */);
+		EATEST_VERIFY((toListB.size() == 5) && (toListB.front().mX == 55) && (list5TO55.size() == 0));
 	}
 
 

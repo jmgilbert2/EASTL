@@ -1421,6 +1421,11 @@ namespace eastl
 		iterator                    DoInsertKey(false_type, const key_type& key) { return DoInsertKey(false_type(), key, get_hash_code(key)); }
 
 		void       DoRehash(size_type nBucketCount);
+
+		// operator=(const this_type&), but each element is moved into its new node, and x is cleared. For the fixed
+		// containers, whose nodes can't move between objects.
+		void       DoMoveElements(this_type& x);
+
 		template <typename KX>
 		node_type* DoFindNode(node_type* pNode, const KX& k, hash_code_t c) const;
 		template <typename KX>
@@ -1720,6 +1725,32 @@ namespace eastl
 			swap(x);        // member swap handles the case that x has a different allocator than our allocator by doing a copy.
 		}
 		return *this;
+	}
+
+
+	template <typename K, typename V, typename A, typename EK, typename Eq,
+			  typename H1, typename H2, typename H, typename RP, bool bC, bool bM, bool bU>
+	void hashtable<K, V, A, EK, Eq, H1, H2, H, RP, bC, bM, bU>::DoMoveElements(this_type& x)
+	{
+		if(this != &x)
+		{
+			clear();
+
+			#if EASTL_ALLOCATOR_COPY_ENABLED
+				mAllocator = x.mAllocator;
+			#endif
+
+			const eastl::pair<bool, uint32_t> bRehash = mRehashPolicy.GetRehashRequired((uint32_t)mnBucketCount, (uint32_t)mnElementCount, (uint32_t)x.mnElementCount);
+
+			if(bRehash.first)
+				DoRehash(bRehash.second);
+
+			// The values aren't const (only x's iterators may make them so), and x is cleared right after, without hashing.
+			for(iterator i = x.begin(), iEnd = x.end(); i != iEnd; ++i)
+				DoInsertValue(has_unique_keys_type(), eastl::move(const_cast<value_type&>(*i)));
+
+			x.clear();
+		}
 	}
 
 

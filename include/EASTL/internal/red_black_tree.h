@@ -641,10 +641,16 @@ namespace eastl
 		node_type* DoCreateNode(Args&&... args);
 		node_type* DoCreateNode(const value_type& value);
 		node_type* DoCreateNode(value_type&& value);
-		node_type* DoCreateNode(const node_type* pNodeSource, rbtree_node_base* pNodeParent);
+		node_type* DoCreateNode(const node_type* pNodeSource, rbtree_node_base* pNodeParent, false_type); // Copies the source node's value.
+		node_type* DoCreateNode(const node_type* pNodeSource, rbtree_node_base* pNodeParent, true_type);  // Moves it (see DoMoveElements).
 
+		template <bool bMoveValues = false>
 		rbtree_node_base* DoCopySubtree(const node_type* pNodeSource, rbtree_node_base* pNodeDest);
 		void       DoNukeSubtree(rbtree_node_base* pNode);
+
+		// operator=(const this_type&), but each element is moved into a new node of the same tree shape (so nothing is
+		// compared), and x is cleared. For the fixed containers, whose nodes can't move between objects.
+		void       DoMoveElements(this_type& x);
 
 		template <class... Args>
 		eastl::pair<iterator, bool> DoInsertValue(true_type, Args&&... args);
@@ -2295,7 +2301,7 @@ namespace eastl
 
 	template <typename K, typename V, typename C, typename A, typename E, bool bM, bool bU>
 	typename rbtree<K, V, C, A, E, bM, bU>::node_type*
-	rbtree<K, V, C, A, E, bM, bU>::DoCreateNode(const node_type* pNodeSource, rbtree_node_base* pNodeParent)
+	rbtree<K, V, C, A, E, bM, bU>::DoCreateNode(const node_type* pNodeSource, rbtree_node_base* pNodeParent, false_type)
 	{
 		node_type* const pNode = DoCreateNode(pNodeSource->mValue);
 
@@ -2309,10 +2315,28 @@ namespace eastl
 
 
 	template <typename K, typename V, typename C, typename A, typename E, bool bM, bool bU>
+	typename rbtree<K, V, C, A, E, bM, bU>::node_type*
+	rbtree<K, V, C, A, E, bM, bU>::DoCreateNode(const node_type* pNodeSource, rbtree_node_base* pNodeParent, true_type)
+	{
+		// The source node's value isn't const (only the source tree's iterators make it so), and DoMoveElements clears the
+		// source tree right after, without comparing anything.
+		node_type* const pNode = DoCreateNode(eastl::move(const_cast<node_type*>(pNodeSource)->mValue));
+
+		pNode->mpNodeRight  = NULL;
+		pNode->mpNodeLeft   = NULL;
+		pNode->mpNodeParent = pNodeParent;
+		pNode->mColor       = pNodeSource->mColor;
+
+		return pNode;
+	}
+
+
+	template <typename K, typename V, typename C, typename A, typename E, bool bM, bool bU>
+	template <bool bMoveValues>
 	rbtree_node_base*
 	rbtree<K, V, C, A, E, bM, bU>::DoCopySubtree(const node_type* pNodeSource, rbtree_node_base* pNodeDest)
 	{
-		node_type* const pNewNodeRoot = DoCreateNode(pNodeSource, pNodeDest);
+		node_type* const pNewNodeRoot = DoCreateNode(pNodeSource, pNodeDest, integral_constant<bool, bMoveValues>());
 
 		#if EASTL_EXCEPTIONS_ENABLED
 			try
@@ -2320,7 +2344,7 @@ namespace eastl
 		#endif
 				// Copy the right side of the tree recursively.
 				if(pNodeSource->mpNodeRight)
-					pNewNodeRoot->mpNodeRight = DoCopySubtree(static_cast<const node_type*>(pNodeSource->mpNodeRight), pNewNodeRoot);
+					pNewNodeRoot->mpNodeRight = DoCopySubtree<bMoveValues>(static_cast<const node_type*>(pNodeSource->mpNodeRight), pNewNodeRoot);
 
 				rbtree_node_base* pNewNodeLeft;
 
@@ -2328,13 +2352,13 @@ namespace eastl
 					pNodeSource;
 					pNodeSource = static_cast<const node_type*>(pNodeSource->mpNodeLeft), pNodeDest = pNewNodeLeft)
 				{
-					pNewNodeLeft = DoCreateNode(pNodeSource, pNodeDest);
+					pNewNodeLeft = DoCreateNode(pNodeSource, pNodeDest, integral_constant<bool, bMoveValues>());
 
 					pNodeDest->mpNodeLeft = pNewNodeLeft;
 
 					// Copy the right side of the tree recursively.
 					if(pNodeSource->mpNodeRight)
-						pNewNodeLeft->mpNodeRight = DoCopySubtree(static_cast<const node_type*>(pNodeSource->mpNodeRight), pNewNodeLeft);
+						pNewNodeLeft->mpNodeRight = DoCopySubtree<bMoveValues>(static_cast<const node_type*>(pNodeSource->mpNodeRight), pNewNodeLeft);
 				}
 		#if EASTL_EXCEPTIONS_ENABLED
 			}
@@ -2346,6 +2370,32 @@ namespace eastl
 		#endif
 
 		return pNewNodeRoot;
+	}
+
+
+	template <typename K, typename V, typename C, typename A, typename E, bool bM, bool bU>
+	void rbtree<K, V, C, A, E, bM, bU>::DoMoveElements(this_type& x)
+	{
+		if(this != &x)
+		{
+			clear();
+
+			#if EASTL_ALLOCATOR_COPY_ENABLED
+				mAllocator = x.mAllocator;
+			#endif
+
+			get_compare() = x.get_compare();
+
+			if(x.mAnchor.mpNodeParent) // mAnchor.mpNodeParent is the rb_tree root node.
+			{
+				mAnchor.mpNodeParent = DoCopySubtree<true>((const node_type*)x.mAnchor.mpNodeParent, &mAnchor);
+				mAnchor.mpNodeRight  = RBTreeGetMaxChild(mAnchor.mpNodeParent);
+				mAnchor.mpNodeLeft   = RBTreeGetMinChild(mAnchor.mpNodeParent);
+				mnSize               = x.mnSize;
+			}
+
+			x.clear();
+		}
 	}
 
 

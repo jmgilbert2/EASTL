@@ -6,6 +6,7 @@
 #include "EASTLTest.h"
 #include "TestMap.h"
 #include <EASTL/fixed_map.h>
+#include <EASTL/unique_ptr.h>
 #include "TestAssociativeContainers.h"
 
 EA_DISABLE_ALL_VC_WARNINGS()
@@ -70,6 +71,22 @@ EA_DISABLE_VC_WARNING(6262)
 int TestFixedMap()
 {
 	int nErrorCount = 0;
+
+	{
+		// The moves move each element into a node of the same tree shape (nothing is compared) and leave the source empty.
+		typedef eastl::fixed_map<int, eastl::unique_ptr<int>, 4, false> MoveOnlyFixedMap;
+		MoveOnlyFixedMap a;
+		for (int i = 0; i < 3; ++i)
+			a.emplace(i, eastl::make_unique<int>(i * 10));
+		MoveOnlyFixedMap b(eastl::move(a));
+		VERIFY(a.empty() && (b.size() == 3) && (*b[2] == 20) && b.validate());
+		MoveOnlyFixedMap c;
+		c = eastl::move(b);
+		VERIFY(b.empty() && (c.size() == 3) && (*c[1] == 10) && c.validate());
+		static_assert(noexcept(MoveOnlyFixedMap(eastl::declval<MoveOnlyFixedMap&&>())), "fixed_map(fixed_map&&) without overflow must be noexcept");
+		static_assert(noexcept(eastl::declval<MoveOnlyFixedMap&>() = eastl::declval<MoveOnlyFixedMap&&>()), "fixed_map::operator=(fixed_map&&) without overflow must be noexcept");
+		static_assert(noexcept(eastl::declval<MoveOnlyFixedMap&>().swap(eastl::declval<MoveOnlyFixedMap&>())), "fixed_map::swap without overflow must be noexcept");
+	}
 
 	#ifndef EA_COMPILER_NO_STANDARD_CPP_LIBRARY
 		{   // Test construction

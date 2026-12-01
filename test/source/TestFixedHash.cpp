@@ -10,6 +10,7 @@
 #include "TestAssociativeContainers.h"
 #include <EASTL/fixed_hash_set.h>
 #include <EASTL/fixed_hash_map.h>
+#include <EASTL/unique_ptr.h>
 #include <EASTL/fixed_vector.h>
 #include <EAStdC/EAString.h>
 #include <EASTL/functional.h>
@@ -212,6 +213,27 @@ EA_DISABLE_VC_WARNING(6262)
 int TestFixedHash()
 {
 	int nErrorCount = 0;
+
+	{
+		// The moves move each element (so move-only values work) and leave the source empty.
+		typedef eastl::fixed_hash_map<int, eastl::unique_ptr<int>, 4, 5, false> MoveOnlyFixedHashMap;
+		MoveOnlyFixedHashMap a;
+		for (int i = 0; i < 3; ++i)
+			a.emplace(i, eastl::make_unique<int>(i * 10));
+		MoveOnlyFixedHashMap b(eastl::move(a));
+		VERIFY(a.empty() && (b.size() == 3) && (*b[2] == 20) && b.validate());
+		MoveOnlyFixedHashMap c;
+		c = eastl::move(b);
+		VERIFY(b.empty() && (c.size() == 3) && (*c[1] == 10) && c.validate());
+
+		typedef eastl::fixed_hash_set<TestObject, 4, 5, false> FixedHashSetTO;
+		FixedHashSetTO d;
+		for (int i = 0; i < 3; ++i)
+			d.insert(TestObject(i));
+		const int64_t copyCount = TestObject::sTOCopyCtorCount;
+		FixedHashSetTO e(eastl::move(d));
+		VERIFY((TestObject::sTOCopyCtorCount == copyCount) && d.empty() && (e.size() == 3) && e.validate());
+	}
 
 	{ // fixed_hash_map
 		{

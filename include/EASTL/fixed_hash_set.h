@@ -357,7 +357,7 @@ namespace eastl
 			base_type::set_max_load_factor(10000.f); // Set it so that we will never resize.
 
 		mAllocator.reset(mNodeBuffer);
-		base_type::insert(x.begin(), x.end());
+		base_type::DoMoveElements(x);
 	}
 
 
@@ -379,7 +379,7 @@ namespace eastl
 			base_type::set_max_load_factor(10000.f); // Set it so that we will never resize.
 
 		mAllocator.reset(mNodeBuffer);
-		base_type::insert(x.begin(), x.end());
+		base_type::DoMoveElements(x);
 	}
 
 
@@ -412,7 +412,7 @@ namespace eastl
 	inline typename fixed_hash_set<Key, nodeCount, bucketCount, bEnableOverflow, Hash, Predicate, bCacheHashCode, OverflowAllocator>::this_type& 
 	fixed_hash_set<Key, nodeCount, bucketCount, bEnableOverflow, Hash, Predicate, bCacheHashCode, OverflowAllocator>::operator=(this_type&& x)
 	{
-		operator=(x);
+		base_type::DoMoveElements(x);
 		return *this;
 	}
 
@@ -618,7 +618,7 @@ namespace eastl
 			base_type::set_max_load_factor(10000.f); // Set it so that we will never resize.
 
 		mAllocator.reset(mNodeBuffer);
-		base_type::insert(x.begin(), x.end());
+		base_type::DoMoveElements(x);
 	}
 
 
@@ -640,7 +640,7 @@ namespace eastl
 			base_type::set_max_load_factor(10000.f); // Set it so that we will never resize.
 
 		mAllocator.reset(mNodeBuffer);
-		base_type::insert(x.begin(), x.end());
+		base_type::DoMoveElements(x);
 	}
 
 
@@ -673,7 +673,7 @@ namespace eastl
 	inline typename fixed_hash_multiset<Key, nodeCount, bucketCount, bEnableOverflow, Hash, Predicate, bCacheHashCode, OverflowAllocator>::this_type& 
 	fixed_hash_multiset<Key, nodeCount, bucketCount, bEnableOverflow, Hash, Predicate, bCacheHashCode, OverflowAllocator>::operator=(this_type&& x)
 	{
-		base_type::operator=(x);
+		base_type::DoMoveElements(x);
 		return *this;
 	}
 

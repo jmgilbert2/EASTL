@@ -72,6 +72,20 @@ int TestFixedSet()
 {
 	int nErrorCount = 0;
 
+	{
+		// The moves move each element into a node of the same tree shape and leave the source empty.
+		typedef eastl::fixed_set<TestObject, 4, false> FixedSetTO;
+		FixedSetTO a;
+		for (int i = 0; i < 3; ++i)
+			a.insert(TestObject(i));
+		const int64_t copyCount = TestObject::sTOCopyCtorCount;
+		FixedSetTO b(eastl::move(a));
+		FixedSetTO c;
+		c = eastl::move(b);
+		VERIFY(TestObject::sTOCopyCtorCount == copyCount);
+		VERIFY(a.empty() && b.empty() && (c.size() == 3) && (c.begin()->mX == 0) && c.validate());
+	}
+
 	#ifndef EA_COMPILER_NO_STANDARD_CPP_LIBRARY
 		{   // Test construction
 			nErrorCount += TestSetConstruction<VS1, VS3, false>();
