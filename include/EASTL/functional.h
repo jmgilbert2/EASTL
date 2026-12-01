@@ -32,7 +32,7 @@ namespace eastl
 	template <typename T = void>
 	struct plus
 	{
-		EA_CPP14_CONSTEXPR T operator()(const T& a, const T& b) const
+		EA_CPP14_CONSTEXPR T operator()(const T& a, const T& b) const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(internal::is_nothrow_convertible_test<T>(a + b)))
 			{ return a + b; }
 	};
 
@@ -50,7 +50,7 @@ namespace eastl
 	template <typename T = void>
 	struct minus
 	{
-		EA_CPP14_CONSTEXPR T operator()(const T& a, const T& b) const
+		EA_CPP14_CONSTEXPR T operator()(const T& a, const T& b) const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(internal::is_nothrow_convertible_test<T>(a - b)))
 			{ return a - b; }
 	};
 
@@ -68,7 +68,7 @@ namespace eastl
 	template <typename T = void>
 	struct multiplies
 	{
-		EA_CPP14_CONSTEXPR T operator()(const T& a, const T& b) const
+		EA_CPP14_CONSTEXPR T operator()(const T& a, const T& b) const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(internal::is_nothrow_convertible_test<T>(a * b)))
 			{ return a * b; }
 	};
 
@@ -86,7 +86,7 @@ namespace eastl
     template <typename T = void>
     struct divides
     {
-		EA_CPP14_CONSTEXPR T operator()(const T& a, const T& b) const
+		EA_CPP14_CONSTEXPR T operator()(const T& a, const T& b) const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(internal::is_nothrow_convertible_test<T>(a / b)))
 			{ return a / b; }
 	};
 
@@ -96,7 +96,7 @@ namespace eastl
 	{
 		typedef int is_transparent;
 		template<typename A, typename B>
-		EA_CPP14_CONSTEXPR auto operator()(A&& a, B&& b) const
+		EA_CPP14_CONSTEXPR auto operator()(A&& a, B&& b) const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::forward<A>(a) / eastl::forward<B>(b)))
 			-> decltype(eastl::forward<A>(a) / eastl::forward<B>(b))
 			{ return eastl::forward<A>(a) / eastl::forward<B>(b); }
 	};
@@ -104,7 +104,7 @@ namespace eastl
     template <typename T = void>
     struct modulus
     {
-		EA_CPP14_CONSTEXPR T operator()(const T& a, const T& b) const
+		EA_CPP14_CONSTEXPR T operator()(const T& a, const T& b) const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(internal::is_nothrow_convertible_test<T>(a % b)))
 			{ return a % b; }
 	};
 
@@ -114,7 +114,7 @@ namespace eastl
 	{
 		typedef int is_transparent;
 		template<typename A, typename B>
-		EA_CPP14_CONSTEXPR auto operator()(A&& a, B&& b) const
+		EA_CPP14_CONSTEXPR auto operator()(A&& a, B&& b) const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::forward<A>(a) % eastl::forward<B>(b)))
 			-> decltype(eastl::forward<A>(a) % eastl::forward<B>(b))
 			{ return eastl::forward<A>(a) % eastl::forward<B>(b); }
 	};
@@ -122,7 +122,7 @@ namespace eastl
     template <typename T = void>
     struct negate
     {
-		EA_CPP14_CONSTEXPR T operator()(const T& a) const
+		EA_CPP14_CONSTEXPR T operator()(const T& a) const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(internal::is_nothrow_convertible_test<T>(-a)))
 			{ return -a; }
 	};
 
@@ -132,7 +132,7 @@ namespace eastl
 	{
 		typedef int is_transparent;
 		template<typename T>
-		EA_CPP14_CONSTEXPR auto operator()(T&& t) const
+		EA_CPP14_CONSTEXPR auto operator()(T&& t) const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(-eastl::forward<T>(t)))
 			-> decltype(-eastl::forward<T>(t))
 			{ return -eastl::forward<T>(t); }
 	};
@@ -343,7 +343,7 @@ namespace eastl
 	template <typename T = void>
 	struct logical_and
 	{
-		EA_CPP14_CONSTEXPR bool operator()(const T& a, const T& b) const
+		EA_CPP14_CONSTEXPR bool operator()(const T& a, const T& b) const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(internal::is_nothrow_convertible_test<bool>(a && b)))
 			{ return a && b; }
 	};
 	
@@ -353,7 +353,7 @@ namespace eastl
 	{
 		typedef int is_transparent;
 		template<typename A, typename B>
-		EA_CPP14_CONSTEXPR auto operator()(A&& a, B&& b) const
+		EA_CPP14_CONSTEXPR auto operator()(A&& a, B&& b) const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::forward<A>(a) && eastl::forward<B>(b)))
 			-> decltype(eastl::forward<A>(a) && eastl::forward<B>(b))
 			{ return eastl::forward<A>(a) && eastl::forward<B>(b); }
 	};
@@ -361,7 +361,7 @@ namespace eastl
     template <typename T = void>
     struct logical_or
     {
-		EA_CPP14_CONSTEXPR bool operator()(const T& a, const T& b) const
+		EA_CPP14_CONSTEXPR bool operator()(const T& a, const T& b) const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(internal::is_nothrow_convertible_test<bool>(a || b)))
 			{ return a || b; }
 	};
 
@@ -371,7 +371,7 @@ namespace eastl
 	{
 		typedef int is_transparent;
 		template<typename A, typename B>
-		EA_CPP14_CONSTEXPR auto operator()(A&& a, B&& b) const
+		EA_CPP14_CONSTEXPR auto operator()(A&& a, B&& b) const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::forward<A>(a) || eastl::forward<B>(b)))
 			-> decltype(eastl::forward<A>(a) || eastl::forward<B>(b))
 			{ return eastl::forward<A>(a) || eastl::forward<B>(b); }
 	};
@@ -379,7 +379,7 @@ namespace eastl
     template <typename T = void>
     struct logical_not
     {
-		EA_CPP14_CONSTEXPR bool operator()(const T& a) const
+		EA_CPP14_CONSTEXPR bool operator()(const T& a) const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(internal::is_nothrow_convertible_test<bool>(!a)))
 			{ return !a; }
 	};
 
@@ -389,7 +389,7 @@ namespace eastl
 	{
 		typedef int is_transparent;
 		template<typename T>
-		EA_CPP14_CONSTEXPR auto operator()(T&& t) const
+		EA_CPP14_CONSTEXPR auto operator()(T&& t) const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(!eastl::forward<T>(t)))
 			-> decltype(!eastl::forward<T>(t))
 			{ return !eastl::forward<T>(t); }
 	};
@@ -398,7 +398,7 @@ namespace eastl
 	template <typename T = void>
 	struct bit_and
 	{
-		EA_CPP14_CONSTEXPR T operator()(const T& a, const T& b) const
+		EA_CPP14_CONSTEXPR T operator()(const T& a, const T& b) const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(internal::is_nothrow_convertible_test<T>(a & b)))
 		{
 			return a & b;
 		}
@@ -411,7 +411,7 @@ namespace eastl
 		typedef int is_transparent;
 
 		template<typename T, typename U>
-		EA_CPP14_CONSTEXPR auto operator()(T&& a, U&& b) const
+		EA_CPP14_CONSTEXPR auto operator()(T&& a, U&& b) const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::forward<T>(a) & eastl::forward<U>(b)))
 			-> decltype(eastl::forward<T>(a) & eastl::forward<U>(b))
 		{
 			return eastl::forward<T>(a) & eastl::forward<U>(b);
@@ -422,7 +422,7 @@ namespace eastl
 	template <typename T = void>
 	struct bit_or
 	{
-		EA_CPP14_CONSTEXPR T operator()(const T& a, const T& b) const
+		EA_CPP14_CONSTEXPR T operator()(const T& a, const T& b) const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(internal::is_nothrow_convertible_test<T>(a | b)))
 		{
 			return a | b;
 		}
@@ -435,7 +435,7 @@ namespace eastl
 		typedef int is_transparent;
 
 		template<typename T, typename U>
-		EA_CPP14_CONSTEXPR auto operator()(T&& a, U&& b) const
+		EA_CPP14_CONSTEXPR auto operator()(T&& a, U&& b) const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::forward<T>(a) | eastl::forward<U>(b)))
 			-> decltype(eastl::forward<T>(a) | eastl::forward<U>(b))
 		{
 			return eastl::forward<T>(a) | eastl::forward<U>(b);
@@ -446,7 +446,7 @@ namespace eastl
 	template <typename T = void>
 	struct bit_xor
 	{
-		EA_CPP14_CONSTEXPR T operator()(const T& a, const T& b) const
+		EA_CPP14_CONSTEXPR T operator()(const T& a, const T& b) const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(internal::is_nothrow_convertible_test<T>(a ^ b)))
 		{
 			return a ^ b;
 		}
@@ -459,7 +459,7 @@ namespace eastl
 		typedef int is_transparent;
 
 		template<typename T, typename U>
-		EA_CPP14_CONSTEXPR auto operator()(T&& a, U&& b) const
+		EA_CPP14_CONSTEXPR auto operator()(T&& a, U&& b) const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::forward<T>(a) ^ eastl::forward<U>(b)))
 			-> decltype(eastl::forward<T>(a) ^ eastl::forward<U>(b))
 		{
 			return eastl::forward<T>(a) ^ eastl::forward<U>(b);
@@ -470,7 +470,7 @@ namespace eastl
 	template <typename T = void>
 	struct bit_not
 	{
-		EA_CPP14_CONSTEXPR T operator()(const T& a) const
+		EA_CPP14_CONSTEXPR T operator()(const T& a) const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(internal::is_nothrow_convertible_test<T>(~a)))
 		{
 			return ~a;
 		}
@@ -483,7 +483,7 @@ namespace eastl
 		typedef int is_transparent;
 
 		template<typename T>
-		EA_CPP14_CONSTEXPR auto operator()(T&& t) const
+		EA_CPP14_CONSTEXPR auto operator()(T&& t) const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(~eastl::forward<T>(t)))
 			-> decltype(~eastl::forward<T>(t))
 		{
 			return ~eastl::forward<T>(t);

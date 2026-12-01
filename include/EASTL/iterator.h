@@ -1020,8 +1020,8 @@ EASTL_INTERNAL_RESTORE_DEPRECATED()
 		iterator_type  it;
 
 	public:
-		insert_iterator(Container& x, iterator_type itNew)
-			: container(eastl::addressof(x)), it(itNew) {}
+		insert_iterator(Container& x, iterator_type itNew) EA_NOEXCEPT_IF(eastl::is_nothrow_move_constructible<iterator_type>::value)
+			: container(eastl::addressof(x)), it(eastl::move(itNew)) {}
 
 		insert_iterator(const insert_iterator&) = default;
 		insert_iterator& operator=(const insert_iterator&) = default;
@@ -1051,7 +1051,7 @@ EASTL_INTERNAL_RESTORE_DEPRECATED()
 	///
 	template <typename Container, typename Iterator>
 	inline eastl::insert_iterator<Container>
-	inserter(Container& x, Iterator i)
+	inserter(Container& x, Iterator i) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::insert_iterator<Container>(x, typename Container::iterator(i))))
 	{
 		typedef typename Container::iterator iterator;
 		return eastl::insert_iterator<Container>(x, iterator(i));

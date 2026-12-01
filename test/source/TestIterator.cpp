@@ -205,6 +205,10 @@ namespace NoexceptIteratorTest
 	static_assert(noexcept(eastl::declval<const CopyThrowingMoveIter&>() == eastl::declval<const CopyThrowingMoveSentinel&>()), "move_iterator == move_sentinel doesn't copy the sentinel");
 	static_assert(noexcept(eastl::declval<const CopyThrowingMoveSentinel&>() - eastl::declval<const CopyThrowingMoveIter&>()), "move_sentinel - move_iterator doesn't copy the sentinel");
 
+	// insert_iterator and inserter, beyond std: they store a pointer to the container and the moved iterator.
+	static_assert(noexcept(eastl::insert_iterator<eastl::vector<int> >(eastl::declval<eastl::vector<int>&>(), eastl::declval<eastl::vector<int>::iterator>())), "insert_iterator(container, iterator) is noexcept");
+	static_assert(noexcept(eastl::inserter(eastl::declval<eastl::vector<int>&>(), eastl::declval<eastl::vector<int>::iterator>())), "inserter is noexcept");
+
 	// back_insert_iterator and back_inserter.
 	static_assert(noexcept(eastl::back_insert_iterator<eastl::vector<int> >(eastl::declval<eastl::vector<int>&>())), "back_insert_iterator(container) is noexcept");
 	static_assert(noexcept(*eastl::declval<eastl::back_insert_iterator<eastl::vector<int> >&>()), "back_insert_iterator::operator* is noexcept");

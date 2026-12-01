@@ -15,7 +15,8 @@
 #include <EAStdC/EAString.h>
 
 // The exception specifications of the function objects, hash, reference_wrapper, mem_fn and not_fn follow the standard
-// (the conditional ones as MSVC's STL strengthens them).
+// (the conditional ones as MSVC's STL strengthens them). Beyond std, every function object is noexcept when its operation
+// is, including the conversion of the result to the type that the typed ones return.
 namespace NoexceptFunctionalTest
 {
 	template <bool Nothrow>
@@ -24,6 +25,16 @@ namespace NoexceptFunctionalTest
 		friend Operand operator+(const Operand&, const Operand&) EA_NOEXCEPT_IF(Nothrow);
 		friend Operand operator-(const Operand&, const Operand&) EA_NOEXCEPT_IF(Nothrow);
 		friend Operand operator*(const Operand&, const Operand&) EA_NOEXCEPT_IF(Nothrow);
+		friend Operand operator/(const Operand&, const Operand&) EA_NOEXCEPT_IF(Nothrow);
+		friend Operand operator%(const Operand&, const Operand&) EA_NOEXCEPT_IF(Nothrow);
+		friend Operand operator-(const Operand&) EA_NOEXCEPT_IF(Nothrow);
+		friend Operand operator&(const Operand&, const Operand&) EA_NOEXCEPT_IF(Nothrow);
+		friend Operand operator|(const Operand&, const Operand&) EA_NOEXCEPT_IF(Nothrow);
+		friend Operand operator^(const Operand&, const Operand&) EA_NOEXCEPT_IF(Nothrow);
+		friend Operand operator~(const Operand&) EA_NOEXCEPT_IF(Nothrow);
+		friend bool operator&&(const Operand&, const Operand&) EA_NOEXCEPT_IF(Nothrow);
+		friend bool operator||(const Operand&, const Operand&) EA_NOEXCEPT_IF(Nothrow);
+		friend bool operator!(const Operand&) EA_NOEXCEPT_IF(Nothrow);
 		friend bool operator==(const Operand&, const Operand&) EA_NOEXCEPT_IF(Nothrow);
 		friend bool operator!=(const Operand&, const Operand&) EA_NOEXCEPT_IF(Nothrow);
 		friend bool operator<(const Operand&, const Operand&) EA_NOEXCEPT_IF(Nothrow);
@@ -64,13 +75,25 @@ namespace NoexceptFunctionalTest
 	static_assert(!noexcept(eastl::declval<const eastl::less<ThrowingBoolOperand>&>()(eastl::declval<const ThrowingBoolOperand&>(), eastl::declval<const ThrowingBoolOperand&>())), "less<T> includes the conversion to bool");
 	static_assert(noexcept(eastl::declval<const eastl::less<>&>()(eastl::declval<const ThrowingBoolOperand&>(), eastl::declval<const ThrowingBoolOperand&>())), "less<void> returns the result as is");
 
-	// Only the transparent plus, minus and multiplies are conditionally noexcept in the standard.
-	#define EASTL_TEST_NOEXCEPT_ARITHMETIC(Fn, T, Expected) \
+	// The arithmetic, logical and bitwise function objects, typed and transparent.
+	#define EASTL_TEST_NOEXCEPT_BINARY(Fn, T, Expected) \
+		static_assert(noexcept(eastl::declval<const eastl::Fn<T>&>()(eastl::declval<const T&>(), eastl::declval<const T&>())) == Expected, #Fn "<" #T ">::operator() exception specification"); \
 		static_assert(noexcept(eastl::declval<const eastl::Fn<>&>()(eastl::declval<const T&>(), eastl::declval<const T&>())) == Expected, #Fn "<void>::operator() exception specification");
-	EASTL_TEST_NOEXCEPT_ARITHMETIC(plus, int, true)             EASTL_TEST_NOEXCEPT_ARITHMETIC(minus, int, true)             EASTL_TEST_NOEXCEPT_ARITHMETIC(multiplies, int, true)
-	EASTL_TEST_NOEXCEPT_ARITHMETIC(plus, NothrowOperand, true)  EASTL_TEST_NOEXCEPT_ARITHMETIC(minus, NothrowOperand, true)  EASTL_TEST_NOEXCEPT_ARITHMETIC(multiplies, NothrowOperand, true)
-	EASTL_TEST_NOEXCEPT_ARITHMETIC(plus, ThrowingOperand, false) EASTL_TEST_NOEXCEPT_ARITHMETIC(minus, ThrowingOperand, false) EASTL_TEST_NOEXCEPT_ARITHMETIC(multiplies, ThrowingOperand, false)
+	#define EASTL_TEST_NOEXCEPT_UNARY(Fn, T, Expected) \
+		static_assert(noexcept(eastl::declval<const eastl::Fn<T>&>()(eastl::declval<const T&>())) == Expected, #Fn "<" #T ">::operator() exception specification"); \
+		static_assert(noexcept(eastl::declval<const eastl::Fn<>&>()(eastl::declval<const T&>())) == Expected, #Fn "<void>::operator() exception specification");
+	#define EASTL_TEST_NOEXCEPT_ARITHMETIC(T, Expected) \
+		EASTL_TEST_NOEXCEPT_BINARY(plus, T, Expected) EASTL_TEST_NOEXCEPT_BINARY(minus, T, Expected) EASTL_TEST_NOEXCEPT_BINARY(multiplies, T, Expected) \
+		EASTL_TEST_NOEXCEPT_BINARY(divides, T, Expected) EASTL_TEST_NOEXCEPT_BINARY(modulus, T, Expected) EASTL_TEST_NOEXCEPT_UNARY(negate, T, Expected) \
+		EASTL_TEST_NOEXCEPT_BINARY(logical_and, T, Expected) EASTL_TEST_NOEXCEPT_BINARY(logical_or, T, Expected) EASTL_TEST_NOEXCEPT_UNARY(logical_not, T, Expected) \
+		EASTL_TEST_NOEXCEPT_BINARY(bit_and, T, Expected) EASTL_TEST_NOEXCEPT_BINARY(bit_or, T, Expected) EASTL_TEST_NOEXCEPT_BINARY(bit_xor, T, Expected) \
+		EASTL_TEST_NOEXCEPT_UNARY(bit_not, T, Expected)
+	EASTL_TEST_NOEXCEPT_ARITHMETIC(int, true)
+	EASTL_TEST_NOEXCEPT_ARITHMETIC(NothrowOperand, true)
+	EASTL_TEST_NOEXCEPT_ARITHMETIC(ThrowingOperand, false)
 	#undef EASTL_TEST_NOEXCEPT_ARITHMETIC
+	#undef EASTL_TEST_NOEXCEPT_UNARY
+	#undef EASTL_TEST_NOEXCEPT_BINARY
 
 	#define EASTL_TEST_NOEXCEPT_HASH(T) \
 		static_assert(noexcept(eastl::declval<const eastl::hash<T>&>()(eastl::declval<T>())), "hash<" #T ">::operator() is noexcept");
