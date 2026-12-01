@@ -44,6 +44,10 @@ namespace
 		static_assert(noexcept(eastl::declval<L&>() = eastl::declval<L&&>()), "list::operator=(list&&) must be noexcept");
 		static_assert(noexcept(eastl::declval<L&>().swap(eastl::declval<L&>())), "list::swap must be noexcept");
 		static_assert(noexcept(eastl::swap(eastl::declval<L&>(), eastl::declval<L&>())), "swap(list&, list&) must be noexcept");
+		// The anchor node is in the object, so these can't throw (beyond MSVC), like slist's.
+		static_assert(noexcept(L()) == noexcept(typename L::allocator_type("")), "list()");
+		static_assert(noexcept(L(eastl::declval<const typename L::allocator_type&>())), "list(const allocator_type&) must be noexcept");
+		static_assert(noexcept(L(eastl::declval<L&&>())), "list(list&&) must be noexcept");
 
 		static_assert(noexcept(eastl::declval<L&>().front()), "list::front must be noexcept");
 		static_assert(noexcept(eastl::declval<const L&>().front()), "list::front const must be noexcept");

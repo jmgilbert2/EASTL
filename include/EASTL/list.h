@@ -279,13 +279,13 @@ namespace eastl
 		static_assert(!is_volatile<value_type>::value, "list<T> value_type must be non-volatile.");
 
 	public:
-		list();
-		explicit list(const allocator_type& allocator);
+		list() EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(EASTL_LIST_DEFAULT_ALLOCATOR));
+		explicit list(const allocator_type& allocator) EA_NOEXCEPT;
 		explicit list(size_type n, const allocator_type& allocator = EASTL_LIST_DEFAULT_ALLOCATOR);
 		list(size_type n, const value_type& value, const allocator_type& allocator = EASTL_LIST_DEFAULT_ALLOCATOR);
 		list(const this_type& x);
 		list(const this_type& x, const allocator_type& allocator);
-		list(this_type&& x);
+		list(this_type&& x) EA_NOEXCEPT;
 		list(this_type&&, const allocator_type&);
 		list(std::initializer_list<value_type> ilist, const allocator_type& allocator = EASTL_LIST_DEFAULT_ALLOCATOR);
 
@@ -776,7 +776,7 @@ namespace eastl
 	///////////////////////////////////////////////////////////////////////
 
 	template <typename T, typename Allocator>
-	inline list<T, Allocator>::list()
+	inline list<T, Allocator>::list() EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(EASTL_LIST_DEFAULT_ALLOCATOR))
 		: base_type()
 	{
 		// Empty
@@ -784,7 +784,7 @@ namespace eastl
 
 
 	template <typename T, typename Allocator>
-	inline list<T, Allocator>::list(const allocator_type& allocator)
+	inline list<T, Allocator>::list(const allocator_type& allocator) EA_NOEXCEPT
 		: base_type(allocator)
 	{
 		// Empty
@@ -824,7 +824,7 @@ namespace eastl
 
 
 	template <typename T, typename Allocator>
-	inline list<T, Allocator>::list(this_type&& x)
+	inline list<T, Allocator>::list(this_type&& x) EA_NOEXCEPT
 		: base_type(eastl::move(x.internalAllocator()))
 	{
 		swap(x);

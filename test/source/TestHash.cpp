@@ -81,6 +81,12 @@ namespace
 		static_assert(noexcept(eastl::declval<C&>() = eastl::declval<C&&>()) == kNothrowMoveSwap, "hash container::operator=(container&&)");
 		static_assert(noexcept(eastl::declval<C&>().swap(eastl::declval<C&>())) == kNothrowMoveSwap, "hash container::swap");
 		static_assert(noexcept(eastl::swap(eastl::declval<C&>(), eastl::declval<C&>())) == kNothrowMoveSwap, "swap(hash container&, hash container&)");
+
+		// Constructed and moved-to containers start on the shared empty bucket array, so only the hasher and the key
+		// equality can throw (beyond MSVC).
+		static_assert(noexcept(C()) == (kNothrowMoveSwap && noexcept(typename C::allocator_type(""))), "hash container()");
+		static_assert(noexcept(C(eastl::declval<const typename C::allocator_type&>())) == kNothrowMoveSwap, "hash container(const allocator_type&)");
+		static_assert(noexcept(C(eastl::declval<C&&>())) == kNothrowMoveSwap, "hash container(container&&)");
 		static_assert(noexcept(eastl::declval<C&>().erase(eastl::declval<const typename C::key_type&>())) == kNothrowErase, "hash container::erase(const key_type&)");
 
 		static_assert(noexcept(eastl::declval<C&>().clear()), "hash container::clear must be noexcept");

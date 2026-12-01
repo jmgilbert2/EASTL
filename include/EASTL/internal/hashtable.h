@@ -955,7 +955,7 @@ namespace eastl
 		// hashtable(initializer_list<value_type>, size_type nBucketCount, const H1&, const H2&, const H&, 
 		//           const Equal&, const ExtractKey&, const allocator_type& allocator = EASTL_HASHTABLE_DEFAULT_ALLOCATOR);
 
-		hashtable(this_type&& x);
+		hashtable(this_type&& x) EA_NOEXCEPT_IF((eastl::is_nothrow_copy_constructible<hash_code_base<key_type, value_type, extract_key_type, key_equal, h1_type, h2_type, h_type, kCacheHashCode>>::value && EA_NOEXCEPT_EXPR(eastl::declval<this_type&>().swap(eastl::declval<this_type&>()))));
 		hashtable(this_type&& x, const allocator_type& allocator);
 	   ~hashtable();
 
@@ -1630,7 +1630,7 @@ namespace eastl
 
 	template <typename K, typename V, typename A, typename EK, typename Eq,
 			  typename H1, typename H2, typename H, typename RP, bool bC, bool bM, bool bU>
-	hashtable<K, V, A, EK, Eq, H1, H2, H, RP, bC, bM, bU>::hashtable(this_type&& x)
+	hashtable<K, V, A, EK, Eq, H1, H2, H, RP, bC, bM, bU>::hashtable(this_type&& x) EA_NOEXCEPT_IF((eastl::is_nothrow_copy_constructible<hash_code_base<key_type, value_type, extract_key_type, key_equal, h1_type, h2_type, h_type, kCacheHashCode>>::value && EA_NOEXCEPT_EXPR(eastl::declval<this_type&>().swap(eastl::declval<this_type&>()))))
 		:   rehash_base<RP, hashtable>(x),
 			hash_code_base<K, V, EK, Eq, H1, H2, H, bC>(x),
 			mnBucketCount(0),

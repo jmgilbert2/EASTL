@@ -148,7 +148,7 @@ namespace eastl
 		///
 		/// Default constructor.
 		///
-		hash_set()
+		hash_set() EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(this_type(EASTL_HASH_SET_DEFAULT_ALLOCATOR)))
 			: this_type(EASTL_HASH_SET_DEFAULT_ALLOCATOR)
 		{
 			// Empty
@@ -158,8 +158,9 @@ namespace eastl
 		/// hash_set
 		///
 		/// Constructor which creates an empty container with allocator.
+		/// It has no buckets yet, so it doesn't allocate: only the hasher and the predicate can throw.
 		///
-		explicit hash_set(const allocator_type& allocator)
+		explicit hash_set(const allocator_type& allocator) EA_NOEXCEPT_IF(eastl::is_nothrow_default_constructible<Hash>::value && eastl::is_nothrow_copy_constructible<Hash>::value && eastl::is_nothrow_default_constructible<Predicate>::value && eastl::is_nothrow_copy_constructible<Predicate>::value)
 			: base_type(0, Hash(), mod_range_hashing(), default_ranged_hash(), Predicate(), eastl::use_self<Value>(), allocator)
 		{
 			// Empty
@@ -192,7 +193,7 @@ namespace eastl
 		// hash_set(const this_type& x, const allocator_type& allocator)
 
 
-		hash_set(this_type&& x)
+		hash_set(this_type&& x) EA_NOEXCEPT_IF(eastl::is_nothrow_move_constructible<base_type>::value)
 		  : base_type(eastl::move(x))
 		{
 		}
@@ -363,7 +364,7 @@ namespace eastl
 		///
 		/// Default constructor.
 		/// 
-		hash_multiset()
+		hash_multiset() EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(this_type(EASTL_HASH_MULTISET_DEFAULT_ALLOCATOR)))
 			: this_type(EASTL_HASH_MULTISET_DEFAULT_ALLOCATOR)
 		{
 			// Empty
@@ -373,8 +374,9 @@ namespace eastl
 		/// hash_multiset
 		///
 		/// Constructor which creates an empty container with allocator.
+		/// It has no buckets yet, so it doesn't allocate: only the hasher and the predicate can throw.
 		///
-		explicit hash_multiset(const allocator_type& allocator)
+		explicit hash_multiset(const allocator_type& allocator) EA_NOEXCEPT_IF(eastl::is_nothrow_default_constructible<Hash>::value && eastl::is_nothrow_copy_constructible<Hash>::value && eastl::is_nothrow_default_constructible<Predicate>::value && eastl::is_nothrow_copy_constructible<Predicate>::value)
 			: base_type(0, Hash(), mod_range_hashing(), default_ranged_hash(), Predicate(), eastl::use_self<Value>(), allocator)
 		{
 			// Empty
@@ -407,7 +409,7 @@ namespace eastl
 		// hash_multiset(const this_type& x, const allocator_type& allocator)
 
 
-		hash_multiset(this_type&& x)
+		hash_multiset(this_type&& x) EA_NOEXCEPT_IF(eastl::is_nothrow_move_constructible<base_type>::value)
 		  : base_type(eastl::move(x))
 		{
 		}

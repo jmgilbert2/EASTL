@@ -112,12 +112,12 @@ namespace eastl
 		using base_type::get_compare;
 
 	public:
-		set();
-		explicit set(const allocator_type& allocator);
+		set() EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(base_type(EASTL_SET_DEFAULT_ALLOCATOR)));
+		explicit set(const allocator_type& allocator) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<base_type, const allocator_type&>::value));
 		// some differences with the standard in what is marked as explicit in these constructors:
-		set(const Compare& compare, const allocator_type& allocator = EASTL_SET_DEFAULT_ALLOCATOR);
+		set(const Compare& compare, const allocator_type& allocator = EASTL_SET_DEFAULT_ALLOCATOR) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<base_type, const Compare&, const allocator_type&>::value));
 		set(const this_type& x);
-		set(this_type&& x);
+		set(this_type&& x) EA_NOEXCEPT_IF(eastl::is_nothrow_move_constructible<base_type>::value);
 		set(this_type&& x, const allocator_type& allocator);
 		set(std::initializer_list<value_type> ilist, const Compare& compare = Compare(), const allocator_type& allocator = EASTL_SET_DEFAULT_ALLOCATOR);
 		set(std::initializer_list<value_type> ilist, const allocator_type& allocator);
@@ -258,11 +258,11 @@ namespace eastl
 		using base_type::get_compare;
 
 	public:
-		multiset();
-		explicit multiset(const allocator_type& allocator);
-		multiset(const Compare& compare, const allocator_type& allocator = EASTL_MULTISET_DEFAULT_ALLOCATOR);
+		multiset() EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(base_type(EASTL_MULTISET_DEFAULT_ALLOCATOR)));
+		explicit multiset(const allocator_type& allocator) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<base_type, const allocator_type&>::value));
+		multiset(const Compare& compare, const allocator_type& allocator = EASTL_MULTISET_DEFAULT_ALLOCATOR) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<base_type, const Compare&, const allocator_type&>::value));
 		multiset(const this_type& x);
-		multiset(this_type&& x);
+		multiset(this_type&& x) EA_NOEXCEPT_IF(eastl::is_nothrow_move_constructible<base_type>::value);
 		multiset(this_type&& x, const allocator_type& allocator);
 		multiset(std::initializer_list<value_type> ilist, const Compare& compare = Compare(), const allocator_type& allocator = EASTL_MULTISET_DEFAULT_ALLOCATOR);
 		multiset(std::initializer_list<value_type> ilist, const allocator_type& allocator);
@@ -356,21 +356,21 @@ namespace eastl
 	///////////////////////////////////////////////////////////////////////
 
 	template <typename Key, typename Compare, typename Allocator>
-	inline set<Key, Compare, Allocator>::set()
+	inline set<Key, Compare, Allocator>::set() EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(base_type(EASTL_SET_DEFAULT_ALLOCATOR)))
 		: this_type(EASTL_SET_DEFAULT_ALLOCATOR)
 	{
 	}
 
 
 	template <typename Key, typename Compare, typename Allocator>
-	inline set<Key, Compare, Allocator>::set(const allocator_type& allocator)
+	inline set<Key, Compare, Allocator>::set(const allocator_type& allocator) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<base_type, const allocator_type&>::value))
 		: base_type(allocator)
 	{
 	}
 
 
 	template <typename Key, typename Compare, typename Allocator>
-	inline set<Key, Compare, Allocator>::set(const Compare& compare, const allocator_type& allocator)
+	inline set<Key, Compare, Allocator>::set(const Compare& compare, const allocator_type& allocator) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<base_type, const Compare&, const allocator_type&>::value))
 		: base_type(compare, allocator)
 	{
 	}
@@ -384,7 +384,7 @@ namespace eastl
 
 
 	template <typename Key, typename Compare, typename Allocator>
-	inline set<Key, Compare, Allocator>::set(this_type&& x)
+	inline set<Key, Compare, Allocator>::set(this_type&& x) EA_NOEXCEPT_IF(eastl::is_nothrow_move_constructible<base_type>::value)
 		: base_type(eastl::move(x))
 	{
 	}
@@ -574,21 +574,21 @@ namespace eastl
 	///////////////////////////////////////////////////////////////////////
 
 	template <typename Key, typename Compare, typename Allocator>
-	inline multiset<Key, Compare, Allocator>::multiset()
+	inline multiset<Key, Compare, Allocator>::multiset() EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(base_type(EASTL_MULTISET_DEFAULT_ALLOCATOR)))
 		: this_type(EASTL_MULTISET_DEFAULT_ALLOCATOR)
 	{
 	}
 
 
 	template <typename Key, typename Compare, typename Allocator>
-	inline multiset<Key, Compare, Allocator>::multiset(const allocator_type& allocator)
+	inline multiset<Key, Compare, Allocator>::multiset(const allocator_type& allocator) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<base_type, const allocator_type&>::value))
 		: base_type(allocator)
 	{
 	}
 
 
 	template <typename Key, typename Compare, typename Allocator>
-	inline multiset<Key, Compare, Allocator>::multiset(const Compare& compare, const allocator_type& allocator)
+	inline multiset<Key, Compare, Allocator>::multiset(const Compare& compare, const allocator_type& allocator) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<base_type, const Compare&, const allocator_type&>::value))
 		: base_type(compare, allocator)
 	{
 	}
@@ -602,7 +602,7 @@ namespace eastl
 
 
 	template <typename Key, typename Compare, typename Allocator>
-	inline multiset<Key, Compare, Allocator>::multiset(this_type&& x)
+	inline multiset<Key, Compare, Allocator>::multiset(this_type&& x) EA_NOEXCEPT_IF(eastl::is_nothrow_move_constructible<base_type>::value)
 		: base_type(eastl::move(x))
 	{
 	}

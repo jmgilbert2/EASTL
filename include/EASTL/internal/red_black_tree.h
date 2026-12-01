@@ -470,11 +470,11 @@ namespace eastl
 
 	public:
 		// ctor/dtor
-		rbtree();
-		rbtree(const allocator_type& allocator);
-		rbtree(const Compare& compare, const allocator_type& allocator = EASTL_RBTREE_DEFAULT_ALLOCATOR);
+		rbtree() EA_NOEXCEPT_IF(eastl::is_nothrow_default_constructible<key_compare>::value && EA_NOEXCEPT_EXPR(EASTL_RBTREE_DEFAULT_ALLOCATOR));
+		rbtree(const allocator_type& allocator) EA_NOEXCEPT_IF(eastl::is_nothrow_default_constructible<key_compare>::value);
+		rbtree(const Compare& compare, const allocator_type& allocator = EASTL_RBTREE_DEFAULT_ALLOCATOR) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<key_compare>::value);
 		rbtree(const this_type& x);
-		rbtree(this_type&& x);
+		rbtree(this_type&& x) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<key_compare>::value && EA_NOEXCEPT_EXPR(eastl::declval<this_type&>().swap(eastl::declval<this_type&>())));
 		rbtree(this_type&& x, const allocator_type& allocator);
 
 		template <typename InputIterator>
@@ -851,7 +851,7 @@ namespace eastl
 	///////////////////////////////////////////////////////////////////////
 
 	template <typename K, typename V, typename C, typename A, typename E, bool bM, bool bU>
-	inline rbtree<K, V, C, A, E, bM, bU>::rbtree()
+	inline rbtree<K, V, C, A, E, bM, bU>::rbtree() EA_NOEXCEPT_IF(eastl::is_nothrow_default_constructible<key_compare>::value && EA_NOEXCEPT_EXPR(EASTL_RBTREE_DEFAULT_ALLOCATOR))
 		: mAnchor(),
 		  mnSize(0),
 		  mAllocator(EASTL_RBTREE_DEFAULT_NAME)
@@ -861,7 +861,7 @@ namespace eastl
 
 
 	template <typename K, typename V, typename C, typename A, typename E, bool bM, bool bU>
-	inline rbtree<K, V, C, A, E, bM, bU>::rbtree(const allocator_type& allocator)
+	inline rbtree<K, V, C, A, E, bM, bU>::rbtree(const allocator_type& allocator) EA_NOEXCEPT_IF(eastl::is_nothrow_default_constructible<key_compare>::value)
 		: mAnchor(),
 		  mnSize(0),
 		  mAllocator(allocator)
@@ -871,7 +871,7 @@ namespace eastl
 
 
 	template <typename K, typename V, typename C, typename A, typename E, bool bM, bool bU>
-	inline rbtree<K, V, C, A, E, bM, bU>::rbtree(const C& compare, const allocator_type& allocator)
+	inline rbtree<K, V, C, A, E, bM, bU>::rbtree(const C& compare, const allocator_type& allocator) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<key_compare>::value)
 		: base_type(compare),
 		  mAnchor(),
 		  mnSize(0),
@@ -901,7 +901,7 @@ namespace eastl
 
 
 	template <typename K, typename V, typename C, typename A, typename E, bool bM, bool bU>
-	inline rbtree<K, V, C, A, E, bM, bU>::rbtree(this_type&& x)
+	inline rbtree<K, V, C, A, E, bM, bU>::rbtree(this_type&& x) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<key_compare>::value && EA_NOEXCEPT_EXPR(eastl::declval<this_type&>().swap(eastl::declval<this_type&>())))
 		: base_type(x.get_compare()),
 		  mAnchor(),
 		  mnSize(0),

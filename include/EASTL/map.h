@@ -122,11 +122,11 @@ namespace eastl
 		};
 
 	public:
-		map();
-		explicit map(const allocator_type& allocator);
-		map(const Compare& compare, const allocator_type& allocator = EASTL_MAP_DEFAULT_ALLOCATOR);
+		map() EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(base_type(EASTL_MAP_DEFAULT_ALLOCATOR)));
+		explicit map(const allocator_type& allocator) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<base_type, const allocator_type&>::value));
+		map(const Compare& compare, const allocator_type& allocator = EASTL_MAP_DEFAULT_ALLOCATOR) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<base_type, const Compare&, const allocator_type&>::value));
 		map(const this_type& x);
-		map(this_type&& x);
+		map(this_type&& x) EA_NOEXCEPT_IF(eastl::is_nothrow_move_constructible<base_type>::value);
 		map(this_type&& x, const allocator_type& allocator);
 		map(std::initializer_list<value_type> ilist, const Compare& compare = Compare(), const allocator_type& allocator = EASTL_MAP_DEFAULT_ALLOCATOR);
 		map(std::initializer_list<value_type> ilist, const allocator_type& allocator);
@@ -299,11 +299,11 @@ namespace eastl
 		};
 
 	public:
-		multimap();
-		explicit multimap(const allocator_type& allocator);
-		multimap(const Compare& compare, const allocator_type& allocator = EASTL_MULTIMAP_DEFAULT_ALLOCATOR);
+		multimap() EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(base_type(EASTL_MULTIMAP_DEFAULT_ALLOCATOR)));
+		explicit multimap(const allocator_type& allocator) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<base_type, const allocator_type&>::value));
+		multimap(const Compare& compare, const allocator_type& allocator = EASTL_MULTIMAP_DEFAULT_ALLOCATOR) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<base_type, const Compare&, const allocator_type&>::value));
 		multimap(const this_type& x);
-		multimap(this_type&& x);
+		multimap(this_type&& x) EA_NOEXCEPT_IF(eastl::is_nothrow_move_constructible<base_type>::value);
 		multimap(this_type&& x, const allocator_type& allocator);
 		multimap(std::initializer_list<value_type> ilist, const Compare& compare = Compare(), const allocator_type& allocator = EASTL_MULTIMAP_DEFAULT_ALLOCATOR);
 		multimap(std::initializer_list<value_type> ilist, const allocator_type& allocator);
@@ -400,21 +400,21 @@ namespace eastl
 	///////////////////////////////////////////////////////////////////////
 
 	template <typename Key, typename T, typename Compare, typename Allocator>
-	inline map<Key, T, Compare, Allocator>::map()
+	inline map<Key, T, Compare, Allocator>::map() EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(base_type(EASTL_MAP_DEFAULT_ALLOCATOR)))
 		: this_type(EASTL_MAP_DEFAULT_ALLOCATOR)
 	{
 	}
 
 
 	template <typename Key, typename T, typename Compare, typename Allocator>
-	inline map<Key, T, Compare, Allocator>::map(const allocator_type& allocator)
+	inline map<Key, T, Compare, Allocator>::map(const allocator_type& allocator) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<base_type, const allocator_type&>::value))
 		: base_type(allocator)
 	{
 	}
 
 
 	template <typename Key, typename T, typename Compare, typename Allocator>
-	inline map<Key, T, Compare, Allocator>::map(const Compare& compare, const allocator_type& allocator)
+	inline map<Key, T, Compare, Allocator>::map(const Compare& compare, const allocator_type& allocator) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<base_type, const Compare&, const allocator_type&>::value))
 		: base_type(compare, allocator)
 	{
 	}
@@ -428,7 +428,7 @@ namespace eastl
 
 
 	template <typename Key, typename T, typename Compare, typename Allocator>
-	inline map<Key, T, Compare, Allocator>::map(this_type&& x)
+	inline map<Key, T, Compare, Allocator>::map(this_type&& x) EA_NOEXCEPT_IF(eastl::is_nothrow_move_constructible<base_type>::value)
 		: base_type(eastl::move(x))
 	{
 	}
@@ -722,21 +722,21 @@ namespace eastl
 	///////////////////////////////////////////////////////////////////////
 
 	template <typename Key, typename T, typename Compare, typename Allocator>
-	inline multimap<Key, T, Compare, Allocator>::multimap()
+	inline multimap<Key, T, Compare, Allocator>::multimap() EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(base_type(EASTL_MULTIMAP_DEFAULT_ALLOCATOR)))
 		: this_type(EASTL_MULTIMAP_DEFAULT_ALLOCATOR)
 	{
 	}
 
 
 	template <typename Key, typename T, typename Compare, typename Allocator>
-	inline multimap<Key, T, Compare, Allocator>::multimap(const allocator_type& allocator)
+	inline multimap<Key, T, Compare, Allocator>::multimap(const allocator_type& allocator) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<base_type, const allocator_type&>::value))
 		: base_type(allocator)
 	{
 	}
 
 
 	template <typename Key, typename T, typename Compare, typename Allocator>
-	inline multimap<Key, T, Compare, Allocator>::multimap(const Compare& compare, const allocator_type& allocator)
+	inline multimap<Key, T, Compare, Allocator>::multimap(const Compare& compare, const allocator_type& allocator) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<base_type, const Compare&, const allocator_type&>::value))
 		: base_type(compare, allocator)
 	{
 	}
@@ -750,7 +750,7 @@ namespace eastl
 
 
 	template <typename Key, typename T, typename Compare, typename Allocator>
-	inline multimap<Key, T, Compare, Allocator>::multimap(this_type&& x)
+	inline multimap<Key, T, Compare, Allocator>::multimap(this_type&& x) EA_NOEXCEPT_IF(eastl::is_nothrow_move_constructible<base_type>::value)
 		: base_type(eastl::move(x))
 	{
 	}

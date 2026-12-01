@@ -66,6 +66,12 @@ namespace
 		static_assert(noexcept(eastl::declval<S&>() = eastl::declval<S&&>()) == kNothrowCompare, "set::operator=(set&&)");
 		static_assert(noexcept(eastl::declval<S&>().swap(eastl::declval<S&>())) == kNothrowCompare, "set::swap");
 		static_assert(noexcept(eastl::swap(eastl::declval<S&>(), eastl::declval<S&>())) == kNothrowCompare, "swap(set&, set&)");
+
+		// The anchor node is in the object, so constructing and moving can only throw from the comparator (beyond MSVC).
+		static_assert(noexcept(S()) == (kNothrowCompare && noexcept(typename S::allocator_type(""))), "set()");
+		static_assert(noexcept(S(eastl::declval<const typename S::allocator_type&>())) == kNothrowCompare, "set(const allocator_type&)");
+		static_assert(noexcept(S(eastl::declval<const typename S::key_compare&>(), eastl::declval<const typename S::allocator_type&>())) == kNothrowCompare, "set(const Compare&, const allocator_type&)");
+		static_assert(noexcept(S(eastl::declval<S&&>())) == kNothrowCompare, "set(set&&)");
 		static_assert(noexcept(eastl::declval<S&>().erase(eastl::declval<const typename S::key_type&>())) == kNothrowCompare, "set::erase(const key_type&)");
 
 		static_assert(noexcept(eastl::declval<S&>().clear()), "set::clear must be noexcept");
