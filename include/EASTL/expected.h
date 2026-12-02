@@ -1345,6 +1345,15 @@ namespace eastl
 			return *this;
 		}
 
+		constexpr void emplace() noexcept
+		{
+			if (!this->mHasValue)
+			{
+				eastl::destroy_at(&this->mError);
+				this->mHasValue = true;
+			}
+		}
+
 		template <bool Requires = is_swappable_v<E> && is_move_constructible_v<E>,
 		          enable_if_t<Requires, int> = 0,
 		          bool NoExcept = is_nothrow_move_constructible_v<E> && is_nothrow_swappable_v<E>>

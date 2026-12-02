@@ -202,6 +202,7 @@ namespace NoexceptExpectedTest
 	EASTL_TEST_NOT_NOEXCEPT(declval<VT&>() = declval<UT>());
 	EASTL_TEST_NOEXCEPT    (declval<VN&>() = declval<const UN&>());
 	EASTL_TEST_NOT_NOEXCEPT(declval<VT&>() = declval<const UT&>());
+	EASTL_TEST_NOEXCEPT    (declval<VT&>().emplace());
 	EASTL_TEST_NOEXCEPT    (declval<const VT&>().error());
 	EASTL_TEST_NOEXCEPT    (declval<const VN&>().error_or(declval<N>()));
 	EASTL_TEST_NOT_NOEXCEPT(declval<const VT&>().error_or(declval<T>()));
@@ -1347,6 +1348,25 @@ int TestExpectedVoid()
 		e = unex;
 		EATEST_VERIFY(!e.has_value());
 		EATEST_VERIFY(e.error() == TestError::Error2);
+	}
+
+	{
+		// emplace() destroys the error and leaves a value; with a value, it does nothing.
+		struct CountedError
+		{
+			explicit CountedError(int* destroyed) : mDestroyed(destroyed) {}
+			CountedError(const CountedError&) = default;
+			~CountedError() { ++*mDestroyed; }
+			int* mDestroyed;
+		};
+
+		int destroyed = 0;
+		expected<void, CountedError> e(unexpect, &destroyed);
+		EATEST_VERIFY(!e.has_value() && destroyed == 0);
+		e.emplace();
+		EATEST_VERIFY(e.has_value() && destroyed == 1);
+		e.emplace();
+		EATEST_VERIFY(e.has_value() && destroyed == 1);
 	}
 
 	{
