@@ -1329,7 +1329,7 @@ namespace eastl
 			return *this;
 		}
 
-		template <class G, enable_if_t<is_constructible_v<E, const G&> && is_assignable_v<E&, G>, int> = 0>
+		template <class G, enable_if_t<is_constructible_v<E, G> && is_assignable_v<E&, G>, int> = 0>
 		constexpr expected& operator=(unexpected<G>&& unex)
 		    noexcept(is_nothrow_constructible_v<E, G> && is_nothrow_assignable_v<E&, G>)
 		{
@@ -1340,7 +1340,7 @@ namespace eastl
 			}
 			else
 			{
-				this->mError = unex.error();
+				this->mError = eastl::move(unex).error();
 			}
 			return *this;
 		}

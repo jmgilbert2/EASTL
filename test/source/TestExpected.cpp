@@ -1351,6 +1351,49 @@ int TestExpectedVoid()
 	}
 
 	{
+		// Assignment from unexpected<G>&& moves the error into the one held, without a temporary expected, also when the
+		// error type can't be copied.
+		struct Counts { int copies = 0; int moveConstructions = 0; int moveAssignments = 0; };
+		struct TrackedError
+		{
+			explicit TrackedError(Counts* counts) : mCounts(counts) {}
+			TrackedError(const TrackedError& x) : mCounts(x.mCounts) { ++mCounts->copies; }
+			TrackedError(TrackedError&& x) noexcept : mCounts(x.mCounts) { ++mCounts->moveConstructions; }
+			TrackedError& operator=(const TrackedError& x) { mCounts = x.mCounts; ++mCounts->copies; return *this; }
+			TrackedError& operator=(TrackedError&& x) noexcept { mCounts = x.mCounts; ++mCounts->moveAssignments; return *this; }
+			Counts* mCounts;
+		};
+		struct MoveOnlyTrackedError
+		{
+			explicit MoveOnlyTrackedError(Counts* counts) : mCounts(counts) {}
+			MoveOnlyTrackedError(const MoveOnlyTrackedError&) = delete;
+			MoveOnlyTrackedError(MoveOnlyTrackedError&& x) noexcept : mCounts(x.mCounts) { ++mCounts->moveConstructions; }
+			MoveOnlyTrackedError& operator=(const MoveOnlyTrackedError&) = delete;
+			MoveOnlyTrackedError& operator=(MoveOnlyTrackedError&& x) noexcept { mCounts = x.mCounts; ++mCounts->moveAssignments; return *this; }
+			Counts* mCounts;
+		};
+
+		Counts counts;
+		expected<void, TrackedError> e(unexpect, &counts);
+		eastl::unexpected<TrackedError> unex(eastl::in_place, &counts);
+		counts = Counts();
+		e = eastl::move(unex);
+		EATEST_VERIFY(counts.copies == 0 && counts.moveConstructions == 0 && counts.moveAssignments == 1);
+
+		expected<void, MoveOnlyTrackedError> e1(unexpect, &counts);
+		eastl::unexpected<MoveOnlyTrackedError> unex1(eastl::in_place, &counts);
+		counts = Counts();
+		e1 = eastl::move(unex1);
+		EATEST_VERIFY(counts.moveConstructions == 0 && counts.moveAssignments == 1);
+
+		expected<void, MoveOnlyTrackedError> e2;
+		eastl::unexpected<MoveOnlyTrackedError> unex2(eastl::in_place, &counts);
+		counts = Counts();
+		e2 = eastl::move(unex2);
+		EATEST_VERIFY(!e2.has_value() && counts.moveConstructions == 1 && counts.moveAssignments == 0);
+	}
+
+	{
 		// emplace() destroys the error and leaves a value; with a value, it does nothing.
 		struct CountedError
 		{
