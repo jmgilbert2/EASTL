@@ -60,6 +60,31 @@ namespace
 	static_assert(noexcept(eastl::declval<FixedListNoexceptA&>().deallocate(nullptr, size_t(1))), "fixed_node_allocator::deallocate must be noexcept");
 	static_assert(noexcept(FixedListNoexceptA(eastl::declval<const FixedListNoexceptA&>())), "fixed_node_allocator copy without overflow must be noexcept");
 	static_assert(noexcept(eastl::declval<const FixedListNoexceptA&>() == eastl::declval<const FixedListNoexceptA&>()), "fixed_node_allocator == must be noexcept");
+
+	// Between two fixed_lists, the splices and merge move the elements: without overflow, noexcept when the moves (and the comparisons) are.
+	struct FixedListThrowingMove
+	{
+		FixedListThrowingMove() noexcept {}
+		FixedListThrowingMove(const FixedListThrowingMove&) noexcept(false) {}
+		FixedListThrowingMove(FixedListThrowingMove&&) noexcept(false) {}
+		FixedListThrowingMove& operator=(const FixedListThrowingMove&) noexcept(false) { return *this; }
+		FixedListThrowingMove& operator=(FixedListThrowingMove&&) noexcept(false) { return *this; }
+		bool operator<(const FixedListThrowingMove&) const noexcept { return false; }
+	};
+	typedef fixed_list<FixedListThrowingMove, 8, false> FixedListNoexceptT;
+	typedef fixed_list<int, 8, true> FixedListNoexceptO;
+	static_assert(noexcept(eastl::declval<FixedListNoexcept&>().splice(eastl::declval<FixedListNoexcept::const_iterator>(), eastl::declval<FixedListNoexcept&>())), "fixed_list::splice without overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedListNoexcept&>().splice(eastl::declval<FixedListNoexcept::const_iterator>(), eastl::declval<FixedListNoexcept&&>(), eastl::declval<FixedListNoexcept::const_iterator>())), "fixed_list::splice without overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedListNoexcept&>().splice(eastl::declval<FixedListNoexcept::const_iterator>(), eastl::declval<FixedListNoexcept&>(), eastl::declval<FixedListNoexcept::const_iterator>(), eastl::declval<FixedListNoexcept::const_iterator>())), "fixed_list::splice without overflow must be noexcept");
+	static_assert(!noexcept(eastl::declval<FixedListNoexceptT&>().splice(eastl::declval<FixedListNoexceptT::const_iterator>(), eastl::declval<FixedListNoexceptT&>())), "moving these elements may throw");
+	static_assert(!noexcept(eastl::declval<FixedListNoexceptO&>().splice(eastl::declval<FixedListNoexceptO::const_iterator>(), eastl::declval<FixedListNoexceptO&>())), "with overflow, splice may allocate");
+	struct FixedListLess { bool operator()(int a, int b) const noexcept { return a < b; } };
+	struct FixedListThrowingLess { bool operator()(int a, int b) const noexcept(false) { return a < b; } };
+	static_assert(noexcept(eastl::declval<FixedListNoexcept&>().merge(eastl::declval<FixedListNoexcept&>())), "fixed_list::merge without overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedListNoexcept&>().merge(eastl::declval<FixedListNoexcept&&>(), FixedListLess())), "fixed_list::merge without overflow must be noexcept");
+	static_assert(!noexcept(eastl::declval<FixedListNoexcept&>().merge(eastl::declval<FixedListNoexcept&>(), FixedListThrowingLess())), "the comparison may throw");
+	static_assert(!noexcept(eastl::declval<FixedListNoexceptT&>().merge(eastl::declval<FixedListNoexceptT&>())), "moving these elements may throw");
+	static_assert(!noexcept(eastl::declval<FixedListNoexceptO&>().merge(eastl::declval<FixedListNoexceptO&>())), "with overflow, merge may allocate");
 }
 
 
