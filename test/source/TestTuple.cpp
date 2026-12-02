@@ -111,6 +111,25 @@ namespace NoexceptTupleTest
 	static_assert(noexcept(eastl::Internal::getImpl<Throwing>(eastl::declval<MixedImpl&>())) && noexcept(eastl::Internal::getImpl<Throwing>(eastl::declval<const MixedImpl&>())), "getImpl<T>(TupleImpl&) is noexcept");
 	static_assert(noexcept(eastl::Internal::getImpl<Throwing>(eastl::declval<MixedImpl>())) && noexcept(eastl::Internal::getImpl<Throwing>(eastl::declval<const MixedImpl>())), "getImpl<T>(TupleImpl&&) is noexcept");
 	static_assert(noexcept(eastl::Internal::swallow(eastl::declval<Throwing&>(), 1)), "swallow is noexcept");
+
+	// Moves follow the elements', stored as members or as empty bases; a reference element's move assignment copies the
+	// referenced object.
+	struct EmptyMoveMayThrow
+	{
+		EmptyMoveMayThrow(EmptyMoveMayThrow&&) EA_NOEXCEPT_IF(false);
+		EmptyMoveMayThrow& operator=(EmptyMoveMayThrow&&) EA_NOEXCEPT_IF(false);
+	};
+	struct CopyAssignMayThrow
+	{
+		CopyAssignMayThrow& operator=(const CopyAssignMayThrow&);
+		CopyAssignMayThrow& operator=(CopyAssignMayThrow&&) EA_NOEXCEPT;
+	};
+	static_assert(eastl::is_nothrow_move_constructible<NothrowTuple>::value && eastl::is_nothrow_move_assignable<NothrowTuple>::value, "tuple's moves are noexcept when the elements' are");
+	static_assert(!eastl::is_nothrow_move_constructible<ThrowingTuple>::value && !eastl::is_nothrow_move_assignable<ThrowingTuple>::value, "tuple's moves may throw when the elements' may");
+	static_assert(!eastl::is_nothrow_move_constructible<MixedTuple>::value && !eastl::is_nothrow_move_assignable<MixedTuple>::value, "tuple's moves may throw when an element's may");
+	static_assert(!eastl::is_nothrow_move_constructible<eastl::tuple<EmptyMoveMayThrow>>::value && !eastl::is_nothrow_move_assignable<eastl::tuple<EmptyMoveMayThrow>>::value, "tuple's moves may throw when an empty element's may");
+	static_assert(!eastl::is_nothrow_move_assignable<eastl::tuple<CopyAssignMayThrow&>>::value, "tuple<T&>'s move assignment copies the referenced object");
+	static_assert(eastl::is_nothrow_move_assignable<eastl::tuple<int&>>::value, "tuple<int&>'s move assignment is noexcept");
 }
 
 namespace TestTupleInternal

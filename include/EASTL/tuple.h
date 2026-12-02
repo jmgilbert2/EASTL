@@ -215,7 +215,7 @@ namespace Internal
 		}
 
 		TupleLeaf(const TupleLeaf&) = default;
-		TupleLeaf(TupleLeaf&&) noexcept = default;
+		TupleLeaf(TupleLeaf&&) = default;
 
 		// The standard requires the assignment for tuples to assign each element of the tuple,
 		// in particular this should work for tuple<T&>. If we default the assignment(s) here,
@@ -226,13 +226,13 @@ namespace Internal
 		// When ValueType isn't copy (move) assignable, the parameter is nonesuch instead, so this is no longer the
 		// copy (move) assignment: the copy assignment is then implicitly deleted, as the standard requires for tuple.
 		// The move assignment forwards the element like std::tuple's: a reference element is assigned from an lvalue,
-		// i.e. the referenced object is copied, not moved from.
+		// i.e. the referenced object is copied, not moved from. Its exception specification is that assignment's.
 		EA_CPP20_CONSTEXPR TupleLeaf& operator=(conditional_t<is_copy_assignable<ValueType>::value, const TupleLeaf&, const nonesuch&> t) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_assignable<ValueType>::value)
 		{
 			mValue = t.getInternal();
 			return *this;
 		}
-		EA_CPP20_CONSTEXPR TupleLeaf& operator=(conditional_t<is_move_assignable<ValueType>::value, TupleLeaf&&, nonesuch&&> t) noexcept
+		EA_CPP20_CONSTEXPR TupleLeaf& operator=(conditional_t<is_move_assignable<ValueType>::value, TupleLeaf&&, nonesuch&&> t) EA_NOEXCEPT_IF((eastl::is_nothrow_assignable<ValueType&, ValueType>::value))
 		{
 			mValue = eastl::forward<ValueType>(t.getInternal());
 			return *this;
@@ -285,9 +285,9 @@ namespace Internal
 		}
 
 		TupleLeaf(const TupleLeaf&) = default;
-		TupleLeaf(TupleLeaf&&) noexcept = default;
+		TupleLeaf(TupleLeaf&&) = default;
 		TupleLeaf& operator=(const TupleLeaf&) = default;
-		TupleLeaf& operator=(TupleLeaf&&) noexcept = default;
+		TupleLeaf& operator=(TupleLeaf&&) = default;
 
 		template <typename T, typename = enable_if_t<!is_same<remove_cvref_t<T>, TupleLeaf>::value>>
 		EA_CPP20_CONSTEXPR TupleLeaf& operator=(T&& t) EA_NOEXCEPT_IF((eastl::is_nothrow_assignable<ValueType&, T>::value))
@@ -367,9 +367,9 @@ namespace Internal
 		}
 
 		TupleImpl(const TupleImpl&) = default;
-		TupleImpl(TupleImpl&&) noexcept = default;
+		TupleImpl(TupleImpl&&) = default;
 		TupleImpl& operator=(const TupleImpl&) = default;
-		TupleImpl& operator=(TupleImpl&&) noexcept = default;
+		TupleImpl& operator=(TupleImpl&&) = default;
 
 		// These (and TupleLeaf's operator=(T&&)) exclude their own class so that they can't stand in for a deleted
 		// copy or move: tuple<NonMovable> must not be move constructible or assignable.
