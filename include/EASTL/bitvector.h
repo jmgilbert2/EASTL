@@ -623,7 +623,7 @@ namespace eastl
 		{
 			if(nExtraBits == 0)
 			{
-				if(pCurrent == pEnd && mReference)
+				if(pCurrent == pEnd && mReference.mnBitIndex == 0)
 					return eastl::isf_valid | eastl::isf_current;
 				else if(pCurrent < pEnd)
 					return eastl::isf_valid | eastl::isf_current | eastl::isf_can_dereference;

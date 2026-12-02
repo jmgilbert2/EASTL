@@ -574,6 +574,18 @@ static int TestBitVectorHelper(eastl_size_t startCapacity = 0)
 			EATEST_VERIFY(bv1.empty() && bv1.get_container().empty() && bv1.validate());
 		}
 
+		// end() is valid when the size is a multiple of the word size (the word past the end isn't read).
+		{
+			const eastl_size_t kWordBits = 8 * sizeof(bitvector<>::element_type);
+			bitvector<> bv2(2 * kWordBits, false);
+			bv2.resize(kWordBits); // The second word stays allocated, with its bits clear.
+			EATEST_VERIFY(bv2.validate_iterator(bv2.end()) == (isf_valid | isf_current));
+			EATEST_VERIFY(bv2.validate_iterator(bv2.begin()) == (isf_valid | isf_current | isf_can_dereference));
+			EATEST_VERIFY(bv2.validate_iterator(bv2.end() + 1) == isf_none);
+			bv2.erase(bv2.begin() + 1, bv2.end()); // Its debug checks validate end().
+			EATEST_VERIFY((bv2.size() == 1) && bv2.validate());
+		}
+
 
 		// template <typename InputIterator> Not yet implemented. See below for disabled definition.
 		// void      insert(iterator position, InputIterator first, InputIterator last);
