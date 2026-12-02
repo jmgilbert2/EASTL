@@ -206,7 +206,7 @@ namespace eastl
 	template <typename T>
 	struct str_equal_to
 	{
-		EA_CPP14_CONSTEXPR bool operator()(T a, T b) const
+		EA_CPP14_CONSTEXPR bool operator()(T a, T b) const EA_NOEXCEPT_IF(eastl::is_pointer<T>::value) // Reading and advancing a pointer can't throw; other iterators' operations may.
 		{
 			while(*a && (*a == *b))
 			{
@@ -266,7 +266,7 @@ namespace eastl
 	template <typename T>
 	struct str_less
 	{
-		bool operator()(T a, T b) const
+		bool operator()(T a, T b) const EA_NOEXCEPT_IF(eastl::is_pointer<T>::value) // Reading and advancing a pointer can't throw; other iterators' operations may.
 		{
 			while(static_cast<typename make_unsigned<typename remove_pointer<T>::type>::type>(*a) == 
 				  static_cast<typename make_unsigned<typename remove_pointer<T>::type>::type>(*b))
