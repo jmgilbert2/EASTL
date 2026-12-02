@@ -220,6 +220,14 @@ namespace NoexceptExpectedTest
 	EASTL_TEST_NOT_NOEXCEPT(declval<expected<int, ImplicitFromLong>>().error_or(1));
 	EASTL_TEST_NOT_NOEXCEPT(declval<const expected<void, ImplicitFromLong>&>().error_or(1));
 	EASTL_TEST_NOT_NOEXCEPT(declval<expected<void, ImplicitFromLong>>().error_or(1));
+
+#if defined EA_COMPILER_CPP20_ENABLED
+	// expected<void, E> starts its placeholder value with a member initializer, so these constructors remain usable in
+	// constant expressions.
+	static_assert(expected<void, int>().has_value());
+	static_assert(expected<void, int>(eastl::in_place).has_value());
+	static_assert(expected<void, int>(expected<void, long>()).has_value());
+#endif
 	EASTL_TEST_NOEXCEPT    (declval<const VN&>() == declval<const VN&>());
 	EASTL_TEST_NOT_NOEXCEPT(declval<const VT&>() == declval<const VT&>());
 	EASTL_TEST_NOEXCEPT    (declval<const VN&>() == declval<const UN&>());

@@ -196,6 +196,11 @@ namespace eastl
 			// the default conxtructoris done in the `expected` class.
 			constexpr ExpectedDestructLayer(){};
 
+			// Starts with a value-initialized value. expected<void, E> uses it so that its placeholder value is alive
+			// whenever mHasValue is true, with a member initializer that keeps its constructors constant expressions.
+			constexpr explicit ExpectedDestructLayer(in_place_t) noexcept(is_nothrow_default_constructible_v<T>)
+			    : mValue(), mHasValue(true) {}
+
 			union
 			{
 				T mValue;
@@ -223,6 +228,11 @@ namespace eastl
 			// Note: we deliberately don't initialize anything here, member initailization for
 			// the default conxtructoris done in the `expected` class.
 			constexpr ExpectedDestructLayer(){};
+
+			// Starts with a value-initialized value. expected<void, E> uses it so that its placeholder value is alive
+			// whenever mHasValue is true, with a member initializer that keeps its constructors constant expressions.
+			constexpr explicit ExpectedDestructLayer(in_place_t) noexcept(is_nothrow_default_constructible_v<T>)
+			    : mValue(), mHasValue(true) {}
 
 			union
 			{
@@ -1210,8 +1220,8 @@ namespace eastl
 		template <class U>
 		using rebind = expected<U, error_type>;
 
-		constexpr expected() noexcept { this->mHasValue = true; }
-		constexpr expected(in_place_t) noexcept { this->mHasValue = true; }
+		constexpr expected() noexcept : LayeredBase(in_place) {}
+		constexpr expected(in_place_t) noexcept : LayeredBase(in_place) {}
 
 		// Copy/move constructors and the destructor are handled by the layers.
 
@@ -1226,11 +1236,12 @@ namespace eastl
 		// TODO: More SFINAE for the explicit vs not explicit version...
 		// explicit(!is_convertible_v<const G&, E>)
 		constexpr expected(const expected<U, G>& other) noexcept(is_nothrow_constructible_v<E, const G&>)
+		    : LayeredBase(in_place)
 		{
-			this->mHasValue = other.has_value();
-			if (!this->mHasValue)
+			if (!other.has_value())
 			{
 				eastl::construct_at(eastl::addressof(this->mError), other.error());
+				this->mHasValue = false;
 			}
 		}
 
@@ -1245,11 +1256,12 @@ namespace eastl
 		// TODO: More SFINAE for the explicit vs not explicit version...
 		// explicit(!is_convertible_v<T1, T> || !is_convertible_v<E1, E>)
 		constexpr expected(expected<U, G>&& other) noexcept(is_nothrow_constructible_v<E, G>)
+		    : LayeredBase(in_place)
 		{
-			this->mHasValue = other.has_value();
-			if (!this->mHasValue)
+			if (!other.has_value())
 			{
 				eastl::construct_at(eastl::addressof(this->mError), eastl::move(other).error());
+				this->mHasValue = false;
 			}
 		}
 
@@ -1350,7 +1362,8 @@ namespace eastl
 		{
 			if (!this->mHasValue)
 			{
-				eastl::destroy_at(&this->mError);
+				eastl::destroy_at(eastl::addressof(this->mError));
+				eastl::construct_at(eastl::addressof(this->mValue));
 				this->mHasValue = true;
 			}
 		}
@@ -1383,6 +1396,7 @@ namespace eastl
 					// other has an error and this has a value, we need to swap them around.
 					eastl::construct_at(eastl::addressof(this->mError), eastl::move(other.mError));
 					eastl::destroy_at(&other.mError);
+					eastl::construct_at(eastl::addressof(other.mValue));
 
 					this->mHasValue = false;
 					other.mHasValue = true;
