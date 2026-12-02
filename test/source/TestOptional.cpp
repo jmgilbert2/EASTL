@@ -174,6 +174,15 @@ namespace NoexceptOptionalTest
 	EASTL_TEST_NOEXCEPT    (declval<const eastl::optional<ProxyEqual>&>() != declval<const ProxyEqual&>());
 	EASTL_TEST_NOEXCEPT    (declval<const ProxyEqual&>() != declval<const eastl::optional<ProxyEqual>&>());
 
+	// An optional of a move-only type whose move constructor may throw is move constructible, and its move may throw.
+	struct MoveOnlyMayThrow
+	{
+		MoveOnlyMayThrow(MoveOnlyMayThrow&&);
+		MoveOnlyMayThrow& operator=(MoveOnlyMayThrow&&);
+	};
+	static_assert( eastl::is_move_constructible<eastl::optional<MoveOnlyMayThrow>>::value, "optional of a move-only type whose move may throw is move constructible");
+	static_assert(!eastl::is_nothrow_move_constructible<eastl::optional<MoveOnlyMayThrow>>::value, "optional's move constructor may throw if the value's may");
+
 	#undef EASTL_TEST_NOEXCEPT
 	#undef EASTL_TEST_NOT_NOEXCEPT
 }

@@ -45,6 +45,13 @@ namespace NoexceptVariantTest
 	{
 		operator size_t() const;
 	};
+
+	// A move-only type whose move constructor may throw.
+	struct MoveOnlyMayThrow
+	{
+		MoveOnlyMayThrow(MoveOnlyMayThrow&&);
+		MoveOnlyMayThrow& operator=(MoveOnlyMayThrow&&);
+	};
 }
 
 namespace eastl
@@ -80,6 +87,9 @@ namespace NoexceptVariantTest
 	static_assert(!noexcept(eastl::hash<ThrowingHashVariant>()(declval<const ThrowingHashVariant&>())), "hash<variant> may throw if hashing an alternative may");
 	static_assert(!noexcept(eastl::hash<eastl::variant<HashCtorElem>>()(declval<const eastl::variant<HashCtorElem>&>())), "hash<variant> may throw if constructing an alternative's hash may");
 	static_assert(!noexcept(eastl::hash<eastl::variant<HashProxyElem>>()(declval<const eastl::variant<HashProxyElem>&>())), "hash<variant> may throw if converting an alternative's hash to size_t may");
+
+	static_assert( eastl::is_move_constructible<eastl::variant<MoveOnlyMayThrow>>::value, "variant of a move-only type whose move may throw is move constructible");
+	static_assert(!eastl::is_nothrow_move_constructible<eastl::variant<MoveOnlyMayThrow>>::value, "variant's move constructor may throw if the alternative's may");
 
 	static_assert(noexcept(eastl::variant<ListElem<true>>(eastl::in_place_index<0>, declval<std::initializer_list<int>>(), 1)), "variant(in_place_index<I>, initializer_list, args...) is noexcept");
 	static_assert(!noexcept(eastl::variant<ListElem<false>>(eastl::in_place_index<0>, declval<std::initializer_list<int>>(), 1)), "variant(in_place_index<I>, initializer_list, args...) may throw if the alternative's constructor may");
@@ -1498,6 +1508,25 @@ int TestVariantMoveOnly()
 	{
 		variant<int, MoveOnlyType> v = MoveOnlyType(1337);
 		VERIFY(get<MoveOnlyType>(v).mVal == 1337);
+	}
+
+	{
+		// Moving a variant moves its alternative, also when the alternative's move constructor may throw.
+		struct Counted
+		{
+			Counted(int* moves, int* copies) : mMoves(moves), mCopies(copies) {}
+			Counted(const Counted& x) : mMoves(x.mMoves), mCopies(x.mCopies) { ++*mCopies; }
+			Counted(Counted&& x) : mMoves(x.mMoves), mCopies(x.mCopies) { ++*mMoves; }
+			Counted& operator=(const Counted&) = default;
+			Counted& operator=(Counted&&) = default;
+			int* mMoves;
+			int* mCopies;
+		};
+
+		int moves = 0, copies = 0;
+		variant<Counted> v(in_place_index<0>, &moves, &copies);
+		variant<Counted> v2(eastl::move(v));
+		VERIFY(moves == 1 && copies == 0);
 	}
 
 	return nErrorCount;
