@@ -493,6 +493,15 @@ int TestFixedString()
 		fs88.set_capacity(capacity * 2);
 		EATEST_VERIFY(fs88.capacity() >= (capacity * 2));
 
+		// set_capacity terminates the characters it moves to a new block.
+		fixed_string<char, 8, true> fsTerm("abcdefg"); // Fills the fixed buffer.
+		fsTerm += "hijk";                               // Overflows onto the heap.
+		fsTerm.resize(3);
+		fsTerm.set_capacity(3);                         // Back into the fixed buffer, whose fourth character is still 'd'.
+		EATEST_VERIFY((fsTerm == "abc") && (fsTerm.c_str()[3] == 0) && !fsTerm.has_overflowed() && fsTerm.validate());
+		fsTerm.set_capacity(20);                        // Onto the heap.
+		EATEST_VERIFY((fsTerm == "abc") && (fsTerm.c_str()[3] == 0) && fsTerm.has_overflowed() && fsTerm.validate());
+
 		// void reset_lose_memory();
 		fs6.reset_lose_memory();
 		EATEST_VERIFY(fs6.size() == 0);
