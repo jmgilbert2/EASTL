@@ -320,11 +320,12 @@ namespace eastl
 		// template <typename InputIterator> Not yet implemented. See below for disabled definition.
 		// void insert(const_iterator position, InputIterator first, InputIterator last);
 
-		iterator erase(const_iterator position);
-		iterator erase(const_iterator first, const_iterator last);
+		// erase only drops words from the container's end, with its erase: unlike resize, that can't allocate.
+		iterator erase(const_iterator position) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<container_type&>().erase(eastl::declval<typename container_type::iterator>(), eastl::declval<typename container_type::iterator>())));
+		iterator erase(const_iterator first, const_iterator last) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<container_type&>().erase(eastl::declval<typename container_type::iterator>(), eastl::declval<typename container_type::iterator>())));
 
-		reverse_iterator erase(const_reverse_iterator position);
-		reverse_iterator erase(const_reverse_iterator first, const_reverse_iterator last);
+		reverse_iterator erase(const_reverse_iterator position) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<container_type&>().erase(eastl::declval<typename container_type::iterator>(), eastl::declval<typename container_type::iterator>())));
+		reverse_iterator erase(const_reverse_iterator first, const_reverse_iterator last) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<container_type&>().erase(eastl::declval<typename container_type::iterator>(), eastl::declval<typename container_type::iterator>())));
 
 		void clear() EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<container_type&>().clear()));
 		void reset_lose_memory() EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<container_type&>().reset_lose_memory())); // This is a unilateral reset to an initially empty state. No destructors are called, no deallocation occurs.
@@ -1259,7 +1260,7 @@ namespace eastl
 
 	template <typename Allocator, typename Element, typename Container>
 	typename bitvector<Allocator, Element, Container>::iterator
-	bitvector<Allocator, Element, Container>::erase(const_iterator position)
+	bitvector<Allocator, Element, Container>::erase(const_iterator position) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<container_type&>().erase(eastl::declval<typename container_type::iterator>(), eastl::declval<typename container_type::iterator>())))
 	{
 		iterator iPosition(position.get_reference_type()); // This is just a non-const version of position.
 
@@ -1269,7 +1270,10 @@ namespace eastl
 		#endif
 
 		MoveBits(++iterator(iPosition), end(), iPosition);
-		resize(size() - 1);
+		const size_type newSize   = size() - 1;
+		const size_type wordCount = (newSize + kBitCount - 1) / kBitCount;
+		mContainer.erase(mContainer.begin() + wordCount, mContainer.end());
+		mFreeBitCount = (wordCount * kBitCount) - newSize;
 
 		// Verify that no reallocation occurred.
 		EASTL_ASSERT(validate_iterator(iPosition) & eastl::isf_valid);
@@ -1279,7 +1283,7 @@ namespace eastl
 
 	template <typename Allocator, typename Element, typename Container>
 	typename bitvector<Allocator, Element, Container>::iterator
-	bitvector<Allocator, Element, Container>::erase(const_iterator first, const_iterator last)
+	bitvector<Allocator, Element, Container>::erase(const_iterator first, const_iterator last) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<container_type&>().erase(eastl::declval<typename container_type::iterator>(), eastl::declval<typename container_type::iterator>())))
 	{
 		iterator iFirst(first.get_reference_type()); // This is just a non-const version of first.
 		iterator iLast(last.get_reference_type());   // This is just a non-const version of last.
@@ -1298,7 +1302,10 @@ namespace eastl
 
 			const size_type eraseCount = (size_type)(iLast - iFirst);
 			MoveBits(iLast, end(), iFirst);
-			resize(size() - eraseCount);
+			const size_type newSize   = size() - eraseCount;
+			const size_type wordCount = (newSize + kBitCount - 1) / kBitCount;
+			mContainer.erase(mContainer.begin() + wordCount, mContainer.end());
+			mFreeBitCount = (wordCount * kBitCount) - newSize;
 
 			// Verify that no reallocation occurred.
 			#if EASTL_ASSERT_ENABLED
@@ -1313,7 +1320,7 @@ namespace eastl
 
 	template <typename Allocator, typename Element, typename Container>
 	typename bitvector<Allocator, Element, Container>::reverse_iterator
-	bitvector<Allocator, Element, Container>::erase(const_reverse_iterator position)
+	bitvector<Allocator, Element, Container>::erase(const_reverse_iterator position) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<container_type&>().erase(eastl::declval<typename container_type::iterator>(), eastl::declval<typename container_type::iterator>())))
 	{
 		return reverse_iterator(erase((++position).base()));
 	}
@@ -1321,7 +1328,7 @@ namespace eastl
 
 	template <typename Allocator, typename Element, typename Container>
 	typename bitvector<Allocator, Element, Container>::reverse_iterator
-	bitvector<Allocator, Element, Container>::erase(const_reverse_iterator first, const_reverse_iterator last)
+	bitvector<Allocator, Element, Container>::erase(const_reverse_iterator first, const_reverse_iterator last) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<container_type&>().erase(eastl::declval<typename container_type::iterator>(), eastl::declval<typename container_type::iterator>())))
 	{
 		// Version which erases in order from first to last.
 		// difference_type i(first.base() - last.base());
