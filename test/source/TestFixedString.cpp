@@ -213,6 +213,18 @@ namespace
 	static_assert(noexcept(eastl::declval<FixedStringNoexcept&>().set_overflow_allocator(eastl::declval<const FixedStringNoexcept::overflow_allocator_type&>())), "fixed_string::set_overflow_allocator without overflow must be noexcept");
 	static_assert(noexcept(eastl::declval<const FixedStringNoexcept&>().full()), "fixed_string::full must be noexcept");
 	static_assert(noexcept(eastl::declval<const FixedStringNoexcept&>().has_overflowed()), "fixed_string::has_overflowed must be noexcept");
+
+	// Copies and moves copy the characters into the fixed buffer: without overflow, they can't allocate.
+	typedef fixed_string<char, 8, true> FixedStringNoexceptO;
+	static_assert(noexcept(FixedStringNoexcept(eastl::declval<const FixedStringNoexcept&>())), "fixed_string(const fixed_string&) without overflow must be noexcept");
+	static_assert(noexcept(FixedStringNoexcept(eastl::declval<FixedStringNoexcept&&>())), "fixed_string(fixed_string&&) without overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedStringNoexcept&>() = eastl::declval<const FixedStringNoexcept&>()), "fixed_string::operator=(const fixed_string&) without overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedStringNoexcept&>() = eastl::declval<FixedStringNoexcept&&>()), "fixed_string::operator=(fixed_string&&) without overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedStringNoexcept&>().swap(eastl::declval<FixedStringNoexcept&>())), "fixed_string::swap without overflow must be noexcept");
+	static_assert(noexcept(eastl::swap(eastl::declval<FixedStringNoexcept&>(), eastl::declval<FixedStringNoexcept&>())), "swap(fixed_string&, fixed_string&) without overflow must be noexcept");
+	static_assert(!noexcept(FixedStringNoexceptO(eastl::declval<FixedStringNoexceptO&&>())), "with overflow, moving may allocate");
+	static_assert(!noexcept(eastl::declval<FixedStringNoexceptO&>() = eastl::declval<const FixedStringNoexceptO&>()), "with overflow, copying may allocate");
+	static_assert(!noexcept(eastl::declval<FixedStringNoexceptO&>().swap(eastl::declval<FixedStringNoexceptO&>())), "with overflow, swapping may allocate");
 }
 
 

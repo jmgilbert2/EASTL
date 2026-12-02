@@ -120,24 +120,24 @@ namespace eastl
 		fixed_string(const value_type* p, size_type n);
 		fixed_string(const value_type* p);
 		fixed_string(size_type n, const value_type& value);
-		fixed_string(const this_type& x);
-		fixed_string(const this_type& x, const overflow_allocator_type& overflowAllocator);
+		fixed_string(const this_type& x) EA_NOEXCEPT_IF(!bEnableOverflow);
+		fixed_string(const this_type& x, const overflow_allocator_type& overflowAllocator) EA_NOEXCEPT_IF(!bEnableOverflow);
 		fixed_string(const base_type& x);
 		fixed_string(const value_type* pBegin, const value_type* pEnd);
 		fixed_string(CtorDoNotInitialize, size_type n);
 		fixed_string(CtorSprintf, const value_type* pFormat, ...);
 		fixed_string(std::initializer_list<T> ilist, const overflow_allocator_type& overflowAllocator = EASTL_FIXED_STRING_DEFAULT_ALLOCATOR);
-		fixed_string(this_type&& x);
-		fixed_string(this_type&& x, const overflow_allocator_type& overflowAllocator);
+		fixed_string(this_type&& x) EA_NOEXCEPT_IF(!bEnableOverflow);
+		fixed_string(this_type&& x, const overflow_allocator_type& overflowAllocator) EA_NOEXCEPT_IF(!bEnableOverflow);
 
-		this_type& operator=(const this_type& x);
+		this_type& operator=(const this_type& x) EA_NOEXCEPT_IF(!bEnableOverflow);
 		this_type& operator=(const base_type& x);
 		this_type& operator=(const value_type* p);
 		this_type& operator=(const value_type c);
 		this_type& operator=(std::initializer_list<T> ilist);
-		this_type& operator=(this_type&& x);
+		this_type& operator=(this_type&& x) EA_NOEXCEPT_IF(!bEnableOverflow);
 
-		void swap(this_type& x);
+		void swap(this_type& x) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::fixed_swap(eastl::declval<this_type&>(), eastl::declval<this_type&>())));
 
 		void      set_capacity(size_type n);
 		void      reset_lose_memory() EA_NOEXCEPT;          // This is a unilateral reset to an initially empty state. No destructors are called, no deallocation occurs.
@@ -195,7 +195,7 @@ namespace eastl
 
 
 	template <typename T, int nodeCount, bool bEnableOverflow, typename OverflowAllocator>
-	inline fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::fixed_string(const this_type& x)
+	inline fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::fixed_string(const this_type& x) EA_NOEXCEPT_IF(!bEnableOverflow)
 		: base_type(fixed_allocator_type(mBuffer.buffer))
 	{
 		get_allocator().copy_overflow_allocator(x.get_allocator());
@@ -215,7 +215,7 @@ namespace eastl
 
 
 	template <typename T, int nodeCount, bool bEnableOverflow, typename OverflowAllocator>
-	inline fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::fixed_string(const this_type& x, const overflow_allocator_type& overflowAllocator)
+	inline fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::fixed_string(const this_type& x, const overflow_allocator_type& overflowAllocator) EA_NOEXCEPT_IF(!bEnableOverflow)
 		: base_type(fixed_allocator_type(mBuffer.buffer, overflowAllocator))
 	{
 		get_allocator().copy_overflow_allocator(x.get_allocator());
@@ -403,10 +403,11 @@ namespace eastl
 
 
 	template <typename T, int nodeCount, bool bEnableOverflow, typename OverflowAllocator>
-	inline fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::fixed_string(this_type&& x)
+	inline fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::fixed_string(this_type&& x) EA_NOEXCEPT_IF(!bEnableOverflow)
 		: base_type(fixed_allocator_type(mBuffer.buffer))
 	{
 		// We copy from x instead of trade with it. We need to do so because fixed_ containers use local memory buffers.
+		// Without overflow, x's characters always fit in our buffer, so nothing allocates.
 		#if EASTL_NAME_ENABLED
 			get_allocator().set_name(x.get_allocator().get_name());
 		#endif
@@ -422,7 +423,7 @@ namespace eastl
 	}
 
 	template <typename T, int nodeCount, bool bEnableOverflow, typename OverflowAllocator>
-	inline fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::fixed_string(this_type&& x, const overflow_allocator_type& overflowAllocator)
+	inline fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::fixed_string(this_type&& x, const overflow_allocator_type& overflowAllocator) EA_NOEXCEPT_IF(!bEnableOverflow)
 		: base_type(fixed_allocator_type(mBuffer.buffer, overflowAllocator))
 	{
 		internalLayout().SetHeapBeginPtr(mArray);
@@ -438,7 +439,7 @@ namespace eastl
 
 	template <typename T, int nodeCount, bool bEnableOverflow, typename OverflowAllocator>
 	inline typename fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::this_type&
-	fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::operator=(const this_type& x)
+	fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::operator=(const this_type& x) EA_NOEXCEPT_IF(!bEnableOverflow)
 	{
 		if(this != &x)
 		{
@@ -507,9 +508,10 @@ namespace eastl
 
 	template <typename T, int nodeCount, bool bEnableOverflow, typename OverflowAllocator>
 	inline typename fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::
-	this_type& fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::operator=(this_type&& x)
+	this_type& fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::operator=(this_type&& x) EA_NOEXCEPT_IF(!bEnableOverflow)
 	{
 		// We copy from x instead of trade with it. We need to do so because fixed_ containers use local memory buffers.
+		// Without overflow, x's characters always fit in our buffer, so nothing allocates.
 
 		// if(static_cast<base_type*>(this) != &x) This should be impossible, so we disable it until proven otherwise.
 		{
@@ -527,7 +529,7 @@ namespace eastl
 
 
 	template <typename T, int nodeCount, bool bEnableOverflow, typename OverflowAllocator>
-	inline void fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::swap(this_type& x)
+	inline void fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::swap(this_type& x) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::fixed_swap(eastl::declval<this_type&>(), eastl::declval<this_type&>())))
 	{
 		// Fixed containers use a special swap that can deal with excessively large buffers.
 		eastl::fixed_swap(*this, x);
@@ -801,7 +803,7 @@ namespace eastl
 
 	template <typename T, int nodeCount, bool bEnableOverflow, typename OverflowAllocator>
 	inline void swap(fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>& a,
-					 fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>& b)
+					 fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>& b) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::fixed_swap(a, b)))
 	{
 		// Fixed containers use a special swap that can deal with excessively large buffers.
 		eastl::fixed_swap(a, b);
