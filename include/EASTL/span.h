@@ -187,19 +187,19 @@ namespace eastl
 
 		// generic container conversion constructors
 		template <typename Container, typename = SfinaeForGenericContainers<Container>, size_t E = Extent, enable_if_t<E == eastl::dynamic_extent, int> = 0>
-		EA_CONSTEXPR span(Container& cont) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::data(cont)) && EA_NOEXCEPT_EXPR(eastl::size(cont)))
+		EA_CONSTEXPR span(Container& cont) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(static_cast<pointer>(eastl::data(cont))) && EA_NOEXCEPT_EXPR(static_cast<index_type>(eastl::size(cont))))
 			: span(static_cast<pointer>(eastl::data(cont)), static_cast<index_type>(eastl::size(cont))) {}
 
 		template <typename Container, typename = SfinaeForGenericContainers<Container>, size_t E = Extent, enable_if_t<E != eastl::dynamic_extent, int> = 0>
-		EA_CONSTEXPR explicit span(Container& cont) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::data(cont)) && EA_NOEXCEPT_EXPR(eastl::size(cont)))
+		EA_CONSTEXPR explicit span(Container& cont) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(static_cast<pointer>(eastl::data(cont))) && EA_NOEXCEPT_EXPR(static_cast<index_type>(eastl::size(cont))))
 			: span(static_cast<pointer>(eastl::data(cont)), static_cast<index_type>(eastl::size(cont))) {}
 
 		template <typename Container, typename = SfinaeForGenericContainers<const Container>, size_t E = Extent, enable_if_t<E == eastl::dynamic_extent, int> = 0>
-		EA_CONSTEXPR span(const Container& cont) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::data(cont)) && EA_NOEXCEPT_EXPR(eastl::size(cont)))
+		EA_CONSTEXPR span(const Container& cont) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(static_cast<pointer>(eastl::data(cont))) && EA_NOEXCEPT_EXPR(static_cast<index_type>(eastl::size(cont))))
 			: span(static_cast<pointer>(eastl::data(cont)), static_cast<index_type>(eastl::size(cont))) {}
 
 		template <typename Container, typename = SfinaeForGenericContainers<const Container>, size_t E = Extent, enable_if_t<E != eastl::dynamic_extent, int> = 0>
-		EA_CONSTEXPR explicit span(const Container& cont) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::data(cont)) && EA_NOEXCEPT_EXPR(eastl::size(cont)))
+		EA_CONSTEXPR explicit span(const Container& cont) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(static_cast<pointer>(eastl::data(cont))) && EA_NOEXCEPT_EXPR(static_cast<index_type>(eastl::size(cont))))
 			: span(static_cast<pointer>(eastl::data(cont)), static_cast<index_type>(eastl::size(cont))) {}
 
 		// From another span: explicit when this extent is static and the other's is dynamic, as in std.

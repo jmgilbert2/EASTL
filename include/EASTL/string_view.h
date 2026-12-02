@@ -67,7 +67,7 @@ namespace eastl
 		template <typename It, typename End,
 		          typename = enable_if_t<is_pointer<It>::value && is_same<remove_cv_t<remove_pointer_t<It>>, T>::value &&
 		                                 !is_convertible<End, size_type>::value && is_convertible<decltype(eastl::declval<End>() - eastl::declval<It>()), difference_type>::value>>
-		EA_CONSTEXPR basic_string_view(It first, End last) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(last - first)) : mpBegin(first), mnCount(static_cast<size_type>(last - first)) {}
+		EA_CONSTEXPR basic_string_view(It first, End last) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(static_cast<size_type>(last - first))) : mpBegin(first), mnCount(static_cast<size_type>(last - first)) {}
 
 	private:
 		template <typename R>
@@ -92,7 +92,7 @@ namespace eastl
 		// From a contiguous range of T, explicitly, as in C++23: not for a basic_string_view, a type that converts to
 		// const T*, or one with its own conversion to basic_string_view (such as basic_string).
 		template <typename R, typename = enable_if_t<is_view_range<R>::value>>
-		EA_CONSTEXPR explicit basic_string_view(R&& r) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::data(r)) && EA_NOEXCEPT_EXPR(eastl::size(r))) : mpBegin(eastl::data(r)), mnCount(static_cast<size_type>(eastl::size(r))) {}
+		EA_CONSTEXPR explicit basic_string_view(R&& r) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::data(r)) && EA_NOEXCEPT_EXPR(static_cast<size_type>(eastl::size(r)))) : mpBegin(eastl::data(r)), mnCount(static_cast<size_type>(eastl::size(r))) {}
 
 		basic_string_view& operator=(const basic_string_view& view) = default;
 

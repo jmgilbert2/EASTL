@@ -270,6 +270,34 @@ namespace NoexceptIteratorTest
 	static_assert(noexcept(*eastl::declval<eastl::insert_iterator<eastl::vector<int> >&>()), "insert_iterator::operator* is noexcept");
 	static_assert(noexcept(++eastl::declval<eastl::insert_iterator<eastl::vector<int> >&>()), "insert_iterator::operator++ is noexcept");
 	static_assert(noexcept(eastl::declval<eastl::insert_iterator<eastl::vector<int> >&>()++), "insert_iterator::operator++(int) is noexcept");
+
+	// reverse_iterator::operator[] converts the base iterator's subscript to reference, here through a proxy whose
+	// conversion may throw.
+	struct RefProxy
+	{
+		operator int&() const;
+	};
+	struct ProxySubscriptIter
+	{
+		typedef eastl::random_access_iterator_tag iterator_category;
+		typedef int                               value_type;
+		typedef ptrdiff_t                         difference_type;
+		typedef int*                              pointer;
+		typedef int&                              reference;
+		RefProxy operator[](ptrdiff_t) const EA_NOEXCEPT;
+	};
+	static_assert(!noexcept(eastl::declval<const eastl::reverse_iterator<ProxySubscriptIter>&>()[1]), "reverse_iterator::operator[] may throw if converting the subscript to reference may");
+
+	// The C++17 move_iterator != move_sentinel negates the comparison converted to bool, not the comparison itself:
+	// BoolProxy's operator! is deleted (TestIterator_moveIterator). The sentinel compares equal to a null pointer.
+	struct BoolProxy
+	{
+		bool mValue;
+		operator bool() const EA_NOEXCEPT { return mValue; }
+		bool operator!() const = delete;
+	};
+	struct ProxySentinel {};
+	inline BoolProxy operator==(int* const& i, const ProxySentinel&) EA_NOEXCEPT { return BoolProxy{i == nullptr}; }
 }
 
 EA_DISABLE_ALL_VC_WARNINGS()
@@ -382,6 +410,15 @@ int TestIterator_advance()
 int TestIterator_moveIterator()
 {
 	int nErrorCount = 0;
+
+	{
+		// move_iterator != move_sentinel negates the comparison converted to bool (BoolProxy's operator! is deleted).
+		int a[1] = {};
+		const eastl::move_iterator<int*> i(a);
+		const eastl::move_sentinel<NoexceptIteratorTest::ProxySentinel> s;
+		EATEST_VERIFY((i != s) && (s != i));
+		EATEST_VERIFY(!(eastl::move_iterator<int*>(nullptr) != s));
+	}
 
 	{
 		eastl::vector<int> v = {0, 1, 42, 2};

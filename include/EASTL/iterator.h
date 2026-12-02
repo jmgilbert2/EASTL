@@ -412,8 +412,9 @@ EASTL_INTERNAL_RESTORE_DEPRECATED()
 		// http://llvm.org/bugs/show_bug.cgi?id=17883
 		// random_access_iterator operator[] is merely required to return something convertible to reference.
 		// reverse_iterator operator[] can't necessarily know what to return as the underlying iterator
-		// operator[] may return something other than reference.
-		EA_CPP14_CONSTEXPR reference operator[](difference_type n) const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(mIterator[-n - 1]))
+		// operator[] may return something other than reference. The exception specification includes the conversion to
+		// reference, as MSVC STL's does.
+		EA_CPP14_CONSTEXPR reference operator[](difference_type n) const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(internal::is_nothrow_convertible_test<reference>(mIterator[-n - 1])))
 			{ return mIterator[-n - 1]; }
 
 		
@@ -783,13 +784,13 @@ EASTL_INTERNAL_RESTORE_DEPRECATED()
 	inline internal::iterator_comparison_t<decltype(eastl::declval<const Iterator&>() == eastl::declval<const Sentinel&>())>
 	operator!=(const move_iterator<Iterator>& a, const move_sentinel<Sentinel>& b)
 		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(internal::is_nothrow_convertible_test<bool>(eastl::declval<const Iterator&>() == eastl::declval<const Sentinel&>())))
-		{ return !(a.base() == internal::iterator_adaptor_access::last(b)); }
+		{ return !static_cast<bool>(a.base() == internal::iterator_adaptor_access::last(b)); }
 
 	template <typename Iterator, typename Sentinel>
 	inline internal::iterator_comparison_t<decltype(eastl::declval<const Iterator&>() == eastl::declval<const Sentinel&>())>
 	operator!=(const move_sentinel<Sentinel>& b, const move_iterator<Iterator>& a)
 		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(internal::is_nothrow_convertible_test<bool>(eastl::declval<const Iterator&>() == eastl::declval<const Sentinel&>())))
-		{ return !(a.base() == internal::iterator_adaptor_access::last(b)); }
+		{ return !static_cast<bool>(a.base() == internal::iterator_adaptor_access::last(b)); }
 	#endif
 
 	template <typename Iterator, typename Sentinel>

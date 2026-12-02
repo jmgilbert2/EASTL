@@ -1456,6 +1456,20 @@ namespace
 	static_assert(noexcept(eastl::swap(eastl::declval<CompressedPairNoexcept&>(), eastl::declval<CompressedPairNoexcept&>())), "swap(compressed_pair&, compressed_pair&) must be noexcept");
 	static_assert(noexcept(eastl::declval<CompressedPairThrowing&>().swap(eastl::declval<CompressedPairThrowing&>())), "compressed_pair::swap with nothrow moves must be noexcept");
 	static_assert(!noexcept(CompressedPairThrowing(1, eastl::declval<const CompressedPairThrowingCopy&>())), "the copy of the second member can throw");
+
+	// Swapping a reference member swaps the referenced objects through a temporary of their type, so the swap follows
+	// that type's move constructor and move assignment, which the reference type's traits don't show (its move
+	// construction is a binding, its move assignment a copy assignment).
+	struct MoveConstructMayThrow
+	{
+		MoveConstructMayThrow(const MoveConstructMayThrow&) noexcept;
+		MoveConstructMayThrow(MoveConstructMayThrow&&) noexcept(false);
+		MoveConstructMayThrow& operator=(const MoveConstructMayThrow&) noexcept;
+		MoveConstructMayThrow& operator=(MoveConstructMayThrow&&) noexcept;
+	};
+	typedef eastl::compressed_pair<MoveConstructMayThrow&, int> CompressedPairReference;
+	static_assert(!noexcept(eastl::declval<CompressedPairReference&>().swap(eastl::declval<CompressedPairReference&>())), "compressed_pair<T&, U>::swap may throw if T's move constructor may");
+	static_assert(noexcept(eastl::declval<eastl::compressed_pair<int&, int>&>().swap(eastl::declval<eastl::compressed_pair<int&, int>&>())), "compressed_pair<int&, int>::swap is noexcept");
 }
 
 

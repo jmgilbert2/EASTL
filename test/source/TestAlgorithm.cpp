@@ -49,6 +49,14 @@ namespace NoexceptAlgorithmTest
 	static_assert(noexcept(eastl::min_alt(eastl::declval<const Nothrow&>(), eastl::declval<const Nothrow&>(), NothrowCompare())) && noexcept(eastl::max_alt(eastl::declval<const Nothrow&>(), eastl::declval<const Nothrow&>(), NothrowCompare())), "min_alt and max_alt with a noexcept comparison are noexcept");
 	static_assert(!noexcept(eastl::min(eastl::declval<const Nothrow&>(), eastl::declval<const Nothrow&>(), ThrowingCompare())) && !noexcept(eastl::max(eastl::declval<const Nothrow&>(), eastl::declval<const Nothrow&>(), ThrowingCompare())), "min and max with a comparison that may throw may throw");
 
+	// Enumerations take the scalar overloads, and their operator< can be user-defined.
+	enum class Level { Low, High };
+	bool operator<(Level, Level);
+	enum class BuiltinLevel { Low, High };
+	static_assert(!noexcept(eastl::min(Level::Low, Level::High)) && !noexcept(eastl::max(Level::Low, Level::High)), "min and max of an enumeration may throw when its operator< may");
+	static_assert(!noexcept(eastl::min_alt(Level::Low, Level::High)) && !noexcept(eastl::max_alt(Level::Low, Level::High)), "min_alt and max_alt of an enumeration may throw when its operator< may");
+	static_assert(noexcept(eastl::min(BuiltinLevel::Low, BuiltinLevel::High)) && noexcept(eastl::max_alt(BuiltinLevel::Low, BuiltinLevel::High)), "min and max of an enumeration with the built-in operator< are noexcept");
+
 	static_assert(noexcept(eastl::lexicographical_compare(static_cast<const char*>(nullptr), static_cast<const char*>(nullptr), static_cast<const char*>(nullptr), static_cast<const char*>(nullptr))), "lexicographical_compare(const char*) is noexcept");
 	static_assert(noexcept(eastl::lexicographical_compare(static_cast<char*>(nullptr), static_cast<char*>(nullptr), static_cast<char*>(nullptr), static_cast<char*>(nullptr))), "lexicographical_compare(char*) is noexcept");
 	static_assert(noexcept(eastl::lexicographical_compare(static_cast<const unsigned char*>(nullptr), static_cast<const unsigned char*>(nullptr), static_cast<const unsigned char*>(nullptr), static_cast<const unsigned char*>(nullptr))), "lexicographical_compare(const unsigned char*) is noexcept");

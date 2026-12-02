@@ -446,9 +446,10 @@ namespace eastl
 		/// this specialization causes no problems in practice. Microsoft has acknowledged
 		/// the problem and may fix it for a future VS version.
 		///
+		// The scalar overloads also take enumerations, whose operator< can be user-defined.
 		template <typename T>
 		inline EA_CONSTEXPR typename eastl::enable_if<eastl::is_scalar<T>::value, T>::type
-		min(T a, T b) EA_NOEXCEPT
+		min(T a, T b) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(b < a))
 		{
 			return b < a ? b : a;
 		}
@@ -476,7 +477,7 @@ namespace eastl
 	///
 	template <typename T>
 	inline EA_CONSTEXPR typename eastl::enable_if<eastl::is_scalar<T>::value, T>::type
-	min_alt(T a, T b) EA_NOEXCEPT
+	min_alt(T a, T b) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(b < a))
 	{
 		return b < a ? b : a;
 	}
@@ -562,7 +563,7 @@ namespace eastl
 		///
 		template <typename T>
 		inline EA_CONSTEXPR typename eastl::enable_if<eastl::is_scalar<T>::value, T>::type
-		max(T a, T b) EA_NOEXCEPT
+		max(T a, T b) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(a < b))
 		{
 			return a < b ? b : a;
 		}
@@ -588,7 +589,7 @@ namespace eastl
 	///
 	template <typename T>
 	inline EA_CONSTEXPR typename eastl::enable_if<eastl::is_scalar<T>::value, T>::type
-	max_alt(T a, T b) EA_NOEXCEPT
+	max_alt(T a, T b) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(a < b))
 	{
 		return a < b ? b : a;
 	}

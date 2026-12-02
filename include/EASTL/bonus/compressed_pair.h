@@ -106,6 +106,8 @@ namespace eastl
 
 
 
+	// The pairs' swaps take their exception specifications from the cp_swap calls they make: for a reference member, T
+	// is the referenced type, whose move constructor and move assignment the swap uses.
 	template <typename T>
 	inline void cp_swap(T& t1, T& t2) EA_NOEXCEPT_IF(eastl::is_nothrow_move_constructible<T>::value && eastl::is_nothrow_move_assignable<T>::value)
 	{
@@ -150,7 +152,7 @@ namespace eastl
 		second_reference       second() EA_NOEXCEPT       { return mSecond; }
 		second_const_reference second() const EA_NOEXCEPT { return mSecond; }
 
-		void swap(compressed_pair<T1, T2>& y) EA_NOEXCEPT_IF(eastl::is_nothrow_move_constructible<first_type>::value && eastl::is_nothrow_move_assignable<first_type>::value && eastl::is_nothrow_move_constructible<second_type>::value && eastl::is_nothrow_move_assignable<second_type>::value)
+		void swap(compressed_pair<T1, T2>& y) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(cp_swap(eastl::declval<first_type&>(), eastl::declval<first_type&>())) && EA_NOEXCEPT_EXPR(cp_swap(eastl::declval<second_type&>(), eastl::declval<second_type&>())))
 		{
 			cp_swap(mFirst, y.first());
 			cp_swap(mSecond, y.second());
@@ -197,7 +199,7 @@ namespace eastl
 		second_reference       second() EA_NOEXCEPT       { return mSecond; }
 		second_const_reference second() const EA_NOEXCEPT { return mSecond; }
 
-		void swap(compressed_pair<T1,T2>& y) EA_NOEXCEPT_IF(eastl::is_nothrow_move_constructible<first_type>::value && eastl::is_nothrow_move_assignable<first_type>::value && eastl::is_nothrow_move_constructible<second_type>::value && eastl::is_nothrow_move_assignable<second_type>::value)
+		void swap(compressed_pair<T1,T2>& y) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(cp_swap(eastl::declval<second_type&>(), eastl::declval<second_type&>())))
 		{
 			// No need to swap empty base class
 			cp_swap(mSecond, y.second());
@@ -244,7 +246,7 @@ namespace eastl
 		second_reference       second() EA_NOEXCEPT       { return *this; }
 		second_const_reference second() const EA_NOEXCEPT { return *this; }
 
-		void swap(compressed_pair<T1,T2>& y) EA_NOEXCEPT_IF(eastl::is_nothrow_move_constructible<first_type>::value && eastl::is_nothrow_move_assignable<first_type>::value && eastl::is_nothrow_move_constructible<second_type>::value && eastl::is_nothrow_move_assignable<second_type>::value)
+		void swap(compressed_pair<T1,T2>& y) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(cp_swap(eastl::declval<first_type&>(), eastl::declval<first_type&>())))
 		{
 			// No need to swap empty base class
 			cp_swap(mFirst, y.first());
@@ -367,7 +369,7 @@ namespace eastl
 		second_reference       second() EA_NOEXCEPT       { return mSecond; }
 		second_const_reference second() const EA_NOEXCEPT { return mSecond; }
 
-		void swap(compressed_pair<T1, T2>& y) EA_NOEXCEPT_IF(eastl::is_nothrow_move_constructible<first_type>::value && eastl::is_nothrow_move_assignable<first_type>::value && eastl::is_nothrow_move_constructible<second_type>::value && eastl::is_nothrow_move_assignable<second_type>::value)
+		void swap(compressed_pair<T1, T2>& y) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(cp_swap(eastl::declval<first_type&>(), eastl::declval<first_type&>())) && EA_NOEXCEPT_EXPR(cp_swap(eastl::declval<second_type&>(), eastl::declval<second_type&>())))
 		{
 			cp_swap(mFirst, y.first());
 			cp_swap(mSecond, y.second());
@@ -425,7 +427,7 @@ namespace eastl
 		second_reference       second() EA_NOEXCEPT       { return base::second(); }
 		second_const_reference second() const EA_NOEXCEPT { return base::second(); }
 
-		void swap(compressed_pair& y) EA_NOEXCEPT_IF(eastl::is_nothrow_move_constructible<first_type>::value && eastl::is_nothrow_move_assignable<first_type>::value && eastl::is_nothrow_move_constructible<second_type>::value && eastl::is_nothrow_move_assignable<second_type>::value) { base::swap(y); }
+		void swap(compressed_pair& y) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<base&>().swap(y))) { base::swap(y); }
 	};
 
 
@@ -472,7 +474,7 @@ namespace eastl
 		second_reference       second() EA_NOEXCEPT       { return base::second(); }
 		second_const_reference second() const EA_NOEXCEPT { return base::second(); }
 
-		void swap(compressed_pair<T, T>& y) EA_NOEXCEPT_IF(eastl::is_nothrow_move_constructible<first_type>::value && eastl::is_nothrow_move_assignable<first_type>::value && eastl::is_nothrow_move_constructible<second_type>::value && eastl::is_nothrow_move_assignable<second_type>::value) { base::swap(y); }
+		void swap(compressed_pair<T, T>& y) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<base&>().swap(y))) { base::swap(y); }
 	};
 
 

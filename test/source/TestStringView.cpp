@@ -52,6 +52,28 @@ namespace NoexceptStringViewTest
 		EASTL_TEST_NOEXCEPT_STRING_VIEW(char8_t)
 	#endif
 	#undef EASTL_TEST_NOEXCEPT_STRING_VIEW
+
+	// The range and the iterator-sentinel constructors convert the size or the difference to size_type, here through
+	// proxies whose conversions may throw.
+	struct SizeProxy
+	{
+		operator size_t() const;
+	};
+	struct ProxySizeChars
+	{
+		const char* data() const EA_NOEXCEPT;
+		SizeProxy size() const EA_NOEXCEPT;
+	};
+	struct DifferenceProxy
+	{
+		operator ptrdiff_t() const;
+	};
+	struct ProxySentinel
+	{
+		friend DifferenceProxy operator-(const ProxySentinel&, const char*) EA_NOEXCEPT;
+	};
+	static_assert(!noexcept(eastl::string_view(eastl::declval<const ProxySizeChars&>())), "string_view(range) may throw if converting the size may");
+	static_assert(!noexcept(eastl::string_view(eastl::declval<const char*>(), eastl::declval<ProxySentinel>())), "string_view(first, last) may throw if converting the difference may");
 }
 
 // Verify char8_t support is present if the test build requested it.

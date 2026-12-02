@@ -46,6 +46,21 @@ namespace NoexceptSpanTest
 	static_assert(!noexcept(eastl::span<int, 3>(eastl::declval<Container<false>&>())), "the explicit span(Container&) may throw when data or size may");
 	static_assert(noexcept(eastl::Internal::SpanStorage<int, eastl::dynamic_extent>(static_cast<int*>(nullptr), 1)), "SpanStorage(pointer, size) is noexcept");
 	static_assert(noexcept(eastl::Internal::SpanStorage<int, 3>(static_cast<int*>(nullptr), 3)), "SpanStorage<T, Extent>(pointer, size) is noexcept");
+
+	// The container constructors convert the size to the span's size type, here through a proxy whose conversion may
+	// throw.
+	struct SizeProxy
+	{
+		operator size_t() const;
+	};
+	struct ProxySizeContainer
+	{
+		int* data() EA_NOEXCEPT;
+		const int* data() const EA_NOEXCEPT;
+		SizeProxy size() const EA_NOEXCEPT;
+	};
+	static_assert(!noexcept(eastl::span<int>(eastl::declval<ProxySizeContainer&>())), "span(Container&) may throw if converting the size may");
+	static_assert(!noexcept(eastl::span<const int>(eastl::declval<const ProxySizeContainer&>())), "span(const Container&) may throw if converting the size may");
 }
 
 void TestSpanCtor(int& nErrorCount)
