@@ -108,6 +108,32 @@ int TestFixedVector()
 {
 	int nErrorCount = 0;
 
+	{
+		// shrink_to_fit keeps the fixed buffer (vector's reallocated through the fixed allocator, which fails without
+		// overflow). With overflow, it moves overflowed elements back into the buffer when they fit.
+		fixed_vector<int, 8, false> a;
+		const int* const pBufferA = a.data();
+		for(int i = 0; i < 5; ++i)
+			a.push_back(i);
+		a.shrink_to_fit();
+		EATEST_VERIFY((a.size() == 5) && (a.capacity() == 8) && (a.data() == pBufferA) && (a[4] == 4) && a.validate());
+		static_assert(noexcept(a.shrink_to_fit()), "fixed_vector::shrink_to_fit without overflow must be noexcept");
+
+		fixed_vector<int, 8, true> b;
+		const int* const pBufferB = b.data();
+		for(int i = 0; i < 12; ++i)
+			b.push_back(i);
+		EATEST_VERIFY(b.has_overflowed());
+		b.resize(5);
+		b.shrink_to_fit();
+		EATEST_VERIFY((b.size() == 5) && (b.capacity() == 8) && (b.data() == pBufferB) && !b.has_overflowed() && (b[4] == 4) && b.validate());
+		for(int i = 5; i < 12; ++i)
+			b.push_back(i);
+		b.shrink_to_fit(); // Too big for the buffer: shrinks the heap block.
+		EATEST_VERIFY((b.size() == 12) && (b.capacity() == 12) && b.has_overflowed() && (b[11] == 11) && b.validate());
+		static_assert(!noexcept(b.shrink_to_fit()), "with overflow, shrink_to_fit may allocate");
+	}
+
 	TestObject::Reset();
 
 	{ // Test the aligned_buffer template

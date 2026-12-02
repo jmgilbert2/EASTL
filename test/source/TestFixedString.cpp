@@ -243,6 +243,31 @@ int TestFixedString()
 	int nErrorCount = 0;
 
 	{
+		// shrink_to_fit keeps the fixed buffer (basic_string's moved the characters out of it, and failed without
+		// overflow when they didn't fit its small-string buffer). With overflow, it moves overflowed characters back into
+		// the buffer when they fit.
+		const char* const pText = "a string longer than basic_string's small-string buffer";
+		fixed_string<char, 64, false> a(pText);
+		const char* const pBufferA = a.data();
+		a.shrink_to_fit();
+		EATEST_VERIFY((a == pText) && (a.capacity() == 63) && (a.data() == pBufferA) && a.validate());
+		fixed_string<char, 64, false> c("short");
+		const char* const pBufferC = c.data();
+		c.shrink_to_fit();
+		EATEST_VERIFY((c == "short") && (c.capacity() == 63) && (c.data() == pBufferC) && c.validate());
+		static_assert(noexcept(a.shrink_to_fit()), "fixed_string::shrink_to_fit without overflow must be noexcept");
+
+		fixed_string<char, 8, true> b;
+		const char* const pBufferB = b.data();
+		b = pText;
+		EATEST_VERIFY(b.has_overflowed());
+		b.resize(3);
+		b.shrink_to_fit();
+		EATEST_VERIFY((b == "a s") && (b.data() == pBufferB) && !b.has_overflowed() && b.validate());
+		static_assert(!noexcept(b.shrink_to_fit()), "with overflow, shrink_to_fit may allocate");
+	}
+
+	{
 		// The moves leave the source empty, like the other containers'.
 		eastl::fixed_string<char, 16, false> a("abc");
 		eastl::fixed_string<char, 16, false> b(eastl::move(a));

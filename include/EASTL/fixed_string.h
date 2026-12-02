@@ -140,6 +140,7 @@ namespace eastl
 		void swap(this_type& x) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::fixed_swap(eastl::declval<this_type&>(), eastl::declval<this_type&>())));
 
 		void      set_capacity(size_type n);
+		void      shrink_to_fit() EA_NOEXCEPT_IF(!bEnableOverflow); // basic_string's would reallocate through the fixed allocator.
 		void      reset_lose_memory() EA_NOEXCEPT;          // This is a unilateral reset to an initially empty state. No destructors are called, no deallocation occurs.
 		size_type max_size() const EA_NOEXCEPT;
 		bool      full() const EA_NOEXCEPT;                 // Returns true if the fixed space has been fully allocated. Note that if overflow is enabled, the container size can be greater than nodeCount but full() could return true because the fixed space may have a recently freed slot.
@@ -533,6 +534,14 @@ namespace eastl
 	{
 		// Fixed containers use a special swap that can deal with excessively large buffers.
 		eastl::fixed_swap(*this, x);
+	}
+
+
+	template <typename T, int nodeCount, bool bEnableOverflow, typename OverflowAllocator>
+	inline void fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::shrink_to_fit() EA_NOEXCEPT_IF(!bEnableOverflow)
+	{
+		// Without overflow this does nothing; with overflow, it moves overflowed contents back into the fixed buffer when they fit.
+		set_capacity(npos);
 	}
 
 
