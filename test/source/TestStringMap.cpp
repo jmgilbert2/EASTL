@@ -27,12 +27,35 @@ namespace
 	static_assert(noexcept(StringMapNoexcept(eastl::declval<const StringMapNoexcept::allocator_type&>())), "string_map(const allocator_type&) must be noexcept");
 	static_assert(noexcept(eastl::declval<StringMapNoexcept&>().clear()), "string_map::clear must be noexcept");
 	static_assert(noexcept(eastl::declval<StringMapNoexcept&>().erase(eastl::declval<StringMapNoexcept::iterator>())), "string_map::erase(iterator) must be noexcept");
+
+	// The moves and swap take the other map's nodes and keys; erase(key) only finds the key and frees it.
+	static_assert(noexcept(StringMapNoexcept(eastl::declval<StringMapNoexcept&&>())) == eastl::is_nothrow_move_constructible<StringMapNoexcept::base>::value, "string_map(string_map&&) follows the base's");
+	static_assert(noexcept(eastl::declval<StringMapNoexcept&>() = eastl::declval<StringMapNoexcept&&>()) == eastl::is_nothrow_move_assignable<StringMapNoexcept::base>::value, "string_map::operator=(string_map&&) follows the base's");
+	static_assert(noexcept(swap(eastl::declval<StringMapNoexcept&>(), eastl::declval<StringMapNoexcept&>())) == noexcept(eastl::declval<StringMapNoexcept&>().swap(eastl::declval<StringMapNoexcept&>())), "swap(string_map&, string_map&) follows the member swap");
+	static_assert(noexcept(eastl::declval<StringMapNoexcept&>().erase("")) == eastl::is_nothrow_invocable_v<const eastl::str_less<const char*>&, const char* const&, const char* const&>, "string_map::erase(key) follows the comparison");
 }
 
 
 int TestStringMap()
 {
 	int nErrorCount = 0;
+
+	{
+		// The moves and swap take the other map's nodes and keys (they used to copy them): the keys keep their addresses.
+		string_map<int> a;
+		a.insert("one", 1);
+		a.insert("two", 2);
+		const char* const pOne = a.find("one")->first;
+		string_map<int> b(eastl::move(a));
+		EATEST_VERIFY(a.empty() && (b.size() == 2) && (b.find("one")->first == pOne) && (b.find("two")->second == 2));
+		string_map<int> c;
+		c.insert("three", 3);
+		c = eastl::move(b);
+		EATEST_VERIFY(b.empty() && (c.size() == 2) && (c.find("one")->first == pOne) && (c.find("three") == c.end()));
+		swap(a, c);
+		EATEST_VERIFY(c.empty() && (a.size() == 2) && (a.find("one")->first == pOne));
+		EATEST_VERIFY((a.erase("one") == 1) && (a.erase("one") == 0) && (a.size() == 1));
+	}
 
 	{  // Test declarations
 		string_map<int>	stringMap;

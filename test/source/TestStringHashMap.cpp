@@ -33,12 +33,35 @@ namespace
 	static_assert(noexcept(eastl::declval<StringHashMapNoexcept&>().clear()), "string_hash_map::clear must be noexcept");
 	static_assert(noexcept(eastl::declval<StringHashMapNoexcept&>().clear(true)), "string_hash_map::clear(bool) must be noexcept");
 	static_assert(noexcept(eastl::declval<StringHashMapNoexcept&>().erase(eastl::declval<StringHashMapNoexcept::const_iterator>())), "string_hash_map::erase(const_iterator) must be noexcept");
+
+	// The moves and swap take the other map's nodes and keys; erase(key) only finds the key and frees it.
+	static_assert(noexcept(StringHashMapNoexcept(eastl::declval<StringHashMapNoexcept&&>())) == eastl::is_nothrow_move_constructible<StringHashMapNoexcept::base>::value, "string_hash_map(string_hash_map&&) follows the base's");
+	static_assert(noexcept(eastl::declval<StringHashMapNoexcept&>() = eastl::declval<StringHashMapNoexcept&&>()) == eastl::is_nothrow_move_assignable<StringHashMapNoexcept::base>::value, "string_hash_map::operator=(string_hash_map&&) follows the base's");
+	static_assert(noexcept(swap(eastl::declval<StringHashMapNoexcept&>(), eastl::declval<StringHashMapNoexcept&>())) == noexcept(eastl::declval<StringHashMapNoexcept&>().swap(eastl::declval<StringHashMapNoexcept&>())), "swap(string_hash_map&, string_hash_map&) follows the member swap");
+	static_assert(noexcept(eastl::declval<StringHashMapNoexcept&>().erase("")) == (eastl::is_nothrow_invocable_v<const eastl::hash<const char*>&, const char* const&> && eastl::is_nothrow_invocable_v<const eastl::str_equal_to<const char*>&, const char* const&, const char* const&>), "string_hash_map::erase(key) follows the hash and the equality");
 }
 
 
 int TestStringHashMap()
 {   
 	int nErrorCount = 0;
+
+	{
+		// The moves and swap take the other map's nodes and keys (they used to copy them): the keys keep their addresses.
+		string_hash_map<int> a;
+		a.insert("one", 1);
+		a.insert("two", 2);
+		const char* const pOne = a.find("one")->first;
+		string_hash_map<int> b(eastl::move(a));
+		EATEST_VERIFY(a.empty() && (b.size() == 2) && (b.find("one")->first == pOne) && (b.find("two")->second == 2));
+		string_hash_map<int> c;
+		c.insert("three", 3);
+		c = eastl::move(b);
+		EATEST_VERIFY(b.empty() && (c.size() == 2) && (c.find("one")->first == pOne) && (c.find("three") == c.end()));
+		swap(a, c);
+		EATEST_VERIFY(c.empty() && (a.size() == 2) && (a.find("one")->first == pOne));
+		EATEST_VERIFY((a.erase("one") == 1) && (a.erase("one") == 0) && (a.size() == 1));
+	}
 
 	{  // Test declarations
 		string_hash_map<int>	stringHashMap;

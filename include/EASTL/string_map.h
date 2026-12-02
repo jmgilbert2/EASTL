@@ -35,15 +35,17 @@ public:
 		                string_map() EA_NOEXCEPT_IF((eastl::is_nothrow_default_constructible<allocator_type>::value && eastl::is_nothrow_constructible<base, const allocator_type&>::value)) : base(allocator_type()) {}
 		       explicit string_map(const allocator_type& allocator) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<base, const allocator_type&>::value)) : base(allocator) {}
 						string_map(const string_map& src, const allocator_type& allocator = allocator_type());
+						string_map(string_map&& x) EA_NOEXCEPT_IF(eastl::is_nothrow_move_constructible<base>::value); // Takes x's nodes and keys, with the allocator that allocated them.
 						~string_map();
 	void				clear() EA_NOEXCEPT;
 	
 	this_type&			operator=(const this_type& x);
+	this_type&			operator=(this_type&& x) EA_NOEXCEPT_IF(eastl::is_nothrow_move_assignable<base>::value);
 
 	insert_return_type	insert(const char* key, const T& value);
 	insert_return_type	insert(const char* key);
 	iterator			erase(iterator position) EA_NOEXCEPT;
-	size_type			erase(const char* key);
+	size_type			erase(const char* key) EA_NOEXCEPT_IF((eastl::is_nothrow_invocable_v<const Predicate&, const char* const&, const char* const&>));
 	mapped_type&		operator[](const char* key);
 
 private:
@@ -93,6 +95,24 @@ string_map<T, Predicate, Allocator>::operator=(const this_type& x)
 }
 
 template<typename T, typename Predicate, typename Allocator>
+string_map<T, Predicate, Allocator>::string_map(string_map&& x) EA_NOEXCEPT_IF(eastl::is_nothrow_move_constructible<base>::value)
+	: base(eastl::move(x))
+{
+}
+
+template<typename T, typename Predicate, typename Allocator>
+typename string_map<T, Predicate, Allocator>::this_type&
+string_map<T, Predicate, Allocator>::operator=(this_type&& x) EA_NOEXCEPT_IF(eastl::is_nothrow_move_assignable<base>::value)
+{
+	if(this != &x)
+	{
+		clear();                         // Frees our keys with our allocator.
+		base::operator=(eastl::move(x)); // Takes x's nodes and keys, with the allocator that allocated them, and leaves x empty.
+	}
+	return *this;
+}
+
+template<typename T, typename Predicate, typename Allocator>
 typename string_map<T, Predicate, Allocator>::insert_return_type
 string_map<T, Predicate, Allocator>::insert(const char* key)
 {
@@ -127,7 +147,7 @@ string_map<T, Predicate, Allocator>::erase(iterator position) EA_NOEXCEPT
 
 template<typename T, typename Predicate, typename Allocator>
 typename string_map<T, Predicate, Allocator>::size_type
-string_map<T, Predicate, Allocator>::erase(const char* key)
+string_map<T, Predicate, Allocator>::erase(const char* key) EA_NOEXCEPT_IF((eastl::is_nothrow_invocable_v<const Predicate&, const char* const&, const char* const&>))
 {
 	const iterator it(base::base_type::find(key));
 
@@ -160,6 +180,14 @@ string_map<T, Predicate, Allocator>::strduplicate(const char* str)
 	char* result = (char*)base::base_type::get_allocator().allocate(len + 1);
 	memcpy(result, str, len+1);
 	return result;
+}
+
+
+// The generic swap would move through a temporary; this swaps the maps' nodes, keys and allocators.
+template<typename T, typename Predicate, typename Allocator>
+inline void swap(string_map<T, Predicate, Allocator>& a, string_map<T, Predicate, Allocator>& b) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(a.swap(b)))
+{
+	a.swap(b);
 }
 
 
