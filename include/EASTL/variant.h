@@ -688,13 +688,19 @@ namespace eastl
 	struct variant_hash : eastl::Internal::disabled_hash {};
 	EA_RESTORE_VC_WARNING()
 
-	// Whether hashing every alternative is noexcept (MSVC STL's _Is_nothrow_hashable).
+	// Whether hashing an alternative is noexcept as variant_hash does it: constructing its hash, calling it and converting
+	// the result to size_t (MSVC STL's _Is_nothrow_hashable, plus the conversion).
+	template<class T>
+	struct variant_alternative_is_nothrow_hashable
+		: bool_constant<EA_NOEXCEPT_EXPR(internal::is_nothrow_convertible_test<size_t>(hash<T>{}(eastl::declval<const T&>())))> {};
+
+	// Whether hashing every alternative is noexcept.
 	template<class Variant>
 	struct variant_is_nothrow_hashable;
 
 	template<class... Types>
 	struct variant_is_nothrow_hashable<variant<Types...>>
-		: bool_constant<conjunction_v<is_nothrow_invocable<hash<remove_const_t<Types>>, const remove_const_t<Types>&>...>> {};
+		: bool_constant<conjunction_v<variant_alternative_is_nothrow_hashable<remove_const_t<Types>>...>> {};
 
 	template<class Variant>
 	struct variant_hash<Variant, true>

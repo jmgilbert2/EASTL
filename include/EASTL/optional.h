@@ -962,12 +962,12 @@ namespace eastl
     template <class T>
     inline EA_CONSTEXPR bool operator!=(const optional<T>& opt, const T& value)
 		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(static_cast<bool>(*opt == value)))
-		{ return bool(opt) ? !(*opt == value) : true; }
+		{ return bool(opt) ? !static_cast<bool>(*opt == value) : true; }
 
     template <class T>
     inline EA_CONSTEXPR bool operator!=(const T& value, const optional<T>& opt)
 		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(static_cast<bool>(value == *opt)))
-		{ return bool(opt) ? !(value == *opt) : true; }
+		{ return bool(opt) ? !static_cast<bool>(value == *opt) : true; }
 
     template <class T>
     inline EA_CONSTEXPR bool operator<(const optional<T>& opt, const T& value)

@@ -854,8 +854,9 @@ namespace eastl
 		};
 
 		template <class U>
-		// value_or and error_or build the alternative with a static_cast, a direct-initialization, so their exception
-		// specifications use is_nothrow_constructible (MSVC STL's is_nothrow_convertible is the implicit conversion's).
+		// value_or builds the alternative with a static_cast, a direct-initialization, so its exception specification uses
+		// is_nothrow_constructible (MSVC STL's is_nothrow_convertible is the implicit conversion's). error_or returns the
+		// alternative, an implicit conversion, so its specification uses is_nothrow_convertible, as MSVC STL's does.
 		constexpr T value_or(U&& alt) const&
 		    noexcept(is_nothrow_copy_constructible_v<T> && is_nothrow_constructible_v<T, U>)
 		{
@@ -873,7 +874,7 @@ namespace eastl
 
 		template <class U>
 		constexpr E error_or(U&& alt) const&
-		    noexcept(is_nothrow_copy_constructible_v<E> && is_nothrow_constructible_v<E, U>)
+		    noexcept(is_nothrow_copy_constructible_v<E> && is_nothrow_convertible_v<U, E>)
 		{
 			static_assert(is_copy_constructible_v<E> && is_convertible_v<U, E>);
 			if (has_value())
@@ -885,7 +886,7 @@ namespace eastl
 
 		template <class U>
 		constexpr E error_or(U&& alt) &&
-		    noexcept(is_nothrow_move_constructible_v<E> && is_nothrow_constructible_v<E, U>)
+		    noexcept(is_nothrow_move_constructible_v<E> && is_nothrow_convertible_v<U, E>)
 		{
 			static_assert(is_move_constructible_v<E> && is_convertible_v<U, E>);
 			if (has_value())
@@ -1429,7 +1430,7 @@ namespace eastl
 
 		template <class U = E>
 		constexpr E error_or(U&& alt) const&
-		    noexcept(is_nothrow_copy_constructible_v<E> && is_nothrow_constructible_v<E, U>)
+		    noexcept(is_nothrow_copy_constructible_v<E> && is_nothrow_convertible_v<U, E>)
 		{
 			static_assert(is_copy_constructible_v<E> && is_convertible_v<U, E>);
 			if (has_value())
@@ -1441,7 +1442,7 @@ namespace eastl
 
 		template <class U = E>
 		constexpr E error_or(U&& alt) &&
-		    noexcept(is_nothrow_move_constructible_v<E> && is_nothrow_constructible_v<E, U>)
+		    noexcept(is_nothrow_move_constructible_v<E> && is_nothrow_convertible_v<U, E>)
 		{
 			static_assert(is_move_constructible_v<E> && is_convertible_v<U, E>);
 			if (has_value())

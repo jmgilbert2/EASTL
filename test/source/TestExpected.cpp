@@ -208,6 +208,18 @@ namespace NoexceptExpectedTest
 	EASTL_TEST_NOT_NOEXCEPT(declval<const VT&>().error_or(declval<T>()));
 	EASTL_TEST_NOEXCEPT    (declval<VN>().error_or(declval<N>()));
 	EASTL_TEST_NOT_NOEXCEPT(declval<VT>().error_or(declval<T>()));
+
+	// error_or converts its argument implicitly (a copy-initialization), so it doesn't use the explicit, noexcept
+	// constructor from int.
+	struct ImplicitFromLong
+	{
+		explicit ImplicitFromLong(int) EA_NOEXCEPT {}
+		ImplicitFromLong(long) {}
+	};
+	EASTL_TEST_NOT_NOEXCEPT(declval<const expected<int, ImplicitFromLong>&>().error_or(1));
+	EASTL_TEST_NOT_NOEXCEPT(declval<expected<int, ImplicitFromLong>>().error_or(1));
+	EASTL_TEST_NOT_NOEXCEPT(declval<const expected<void, ImplicitFromLong>&>().error_or(1));
+	EASTL_TEST_NOT_NOEXCEPT(declval<expected<void, ImplicitFromLong>>().error_or(1));
 	EASTL_TEST_NOEXCEPT    (declval<const VN&>() == declval<const VN&>());
 	EASTL_TEST_NOT_NOEXCEPT(declval<const VT&>() == declval<const VT&>());
 	EASTL_TEST_NOEXCEPT    (declval<const VN&>() == declval<const UN&>());

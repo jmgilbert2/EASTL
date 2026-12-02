@@ -247,7 +247,8 @@ namespace eastl
 		/// Example usage:
 		///    unique_ptr<int> ptr(new int(3));
 		///    int x = *ptr;
-		typename add_lvalue_reference<T>::type operator*() const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(*eastl::declval<pointer>())) // Like std: dereferencing a NULL pointer is undefined behavior, not an exception.
+		/// noexcept if dereferencing the stored pointer, a const lvalue, and converting the result to T& are.
+		typename add_lvalue_reference<T>::type operator*() const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(internal::is_nothrow_convertible_test<typename add_lvalue_reference<T>::type>(*eastl::declval<const pointer&>()))) // Like std: dereferencing a NULL pointer is undefined behavior, not an exception.
 		{
 			return *mPair.first();
 		}

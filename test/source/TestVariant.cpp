@@ -36,6 +36,15 @@ namespace NoexceptVariantTest
 	{
 		ListElem(std::initializer_list<int>, int) EA_NOEXCEPT_IF(Nothrow);
 	};
+
+	// Alternatives whose hash's default constructor may throw, or whose hash returns a proxy whose conversion to size_t
+	// may throw; the calls themselves can't.
+	struct HashCtorElem {};
+	struct HashProxyElem {};
+	struct HashProxy
+	{
+		operator size_t() const;
+	};
 }
 
 namespace eastl
@@ -44,6 +53,19 @@ namespace eastl
 	struct hash<NoexceptVariantTest::HashedElem<Nothrow>>
 	{
 		size_t operator()(const NoexceptVariantTest::HashedElem<Nothrow>&) const EA_NOEXCEPT_IF(Nothrow);
+	};
+
+	template <>
+	struct hash<NoexceptVariantTest::HashCtorElem>
+	{
+		hash();
+		size_t operator()(const NoexceptVariantTest::HashCtorElem&) const EA_NOEXCEPT;
+	};
+
+	template <>
+	struct hash<NoexceptVariantTest::HashProxyElem>
+	{
+		NoexceptVariantTest::HashProxy operator()(const NoexceptVariantTest::HashProxyElem&) const EA_NOEXCEPT;
 	};
 }
 
@@ -56,6 +78,8 @@ namespace NoexceptVariantTest
 	static_assert(noexcept(eastl::hash<eastl::monostate>()(declval<eastl::monostate>())), "hash<monostate> is noexcept");
 	static_assert( noexcept(eastl::hash<NothrowHashVariant>()(declval<const NothrowHashVariant&>())), "hash<variant> is noexcept if hashing every alternative is");
 	static_assert(!noexcept(eastl::hash<ThrowingHashVariant>()(declval<const ThrowingHashVariant&>())), "hash<variant> may throw if hashing an alternative may");
+	static_assert(!noexcept(eastl::hash<eastl::variant<HashCtorElem>>()(declval<const eastl::variant<HashCtorElem>&>())), "hash<variant> may throw if constructing an alternative's hash may");
+	static_assert(!noexcept(eastl::hash<eastl::variant<HashProxyElem>>()(declval<const eastl::variant<HashProxyElem>&>())), "hash<variant> may throw if converting an alternative's hash to size_t may");
 
 	static_assert(noexcept(eastl::variant<ListElem<true>>(eastl::in_place_index<0>, declval<std::initializer_list<int>>(), 1)), "variant(in_place_index<I>, initializer_list, args...) is noexcept");
 	static_assert(!noexcept(eastl::variant<ListElem<false>>(eastl::in_place_index<0>, declval<std::initializer_list<int>>(), 1)), "variant(in_place_index<I>, initializer_list, args...) may throw if the alternative's constructor may");

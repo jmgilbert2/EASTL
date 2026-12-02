@@ -76,6 +76,50 @@ namespace NoexceptSmartPtrTest
 	static_assert(!noexcept(*declval<const eastl::unique_ptr<int, FancyDeleter<false>>&>()), "unique_ptr::operator* may throw if the pointer's operator* may");
 	static_assert( noexcept(declval<const eastl::unique_ptr<int[]>&>()[0]), "unique_ptr<int[]>::operator[] is noexcept");
 
+	// unique_ptr::operator* dereferences its stored pointer as a const lvalue and converts the result to T&: a pointer
+	// whose operator* can't be called on an rvalue, and one whose operator* returns a proxy whose conversion may throw.
+	struct LvalueDerefPtr
+	{
+		LvalueDerefPtr() EA_NOEXCEPT;
+		LvalueDerefPtr(std::nullptr_t) EA_NOEXCEPT;
+		int& operator*() const& EA_NOEXCEPT;
+		int& operator*() && = delete;
+		int* operator->() const EA_NOEXCEPT;
+		explicit operator bool() const EA_NOEXCEPT;
+		friend bool operator==(const LvalueDerefPtr&, const LvalueDerefPtr&) EA_NOEXCEPT;
+		friend bool operator!=(const LvalueDerefPtr&, const LvalueDerefPtr&) EA_NOEXCEPT;
+		friend bool operator==(const LvalueDerefPtr&, std::nullptr_t) EA_NOEXCEPT;
+		friend bool operator!=(const LvalueDerefPtr&, std::nullptr_t) EA_NOEXCEPT;
+	};
+
+	struct IntRefProxy
+	{
+		operator int&() const;
+	};
+
+	struct ProxyDerefPtr
+	{
+		ProxyDerefPtr() EA_NOEXCEPT;
+		ProxyDerefPtr(std::nullptr_t) EA_NOEXCEPT;
+		IntRefProxy operator*() const EA_NOEXCEPT;
+		int* operator->() const EA_NOEXCEPT;
+		explicit operator bool() const EA_NOEXCEPT;
+		friend bool operator==(const ProxyDerefPtr&, const ProxyDerefPtr&) EA_NOEXCEPT;
+		friend bool operator!=(const ProxyDerefPtr&, const ProxyDerefPtr&) EA_NOEXCEPT;
+		friend bool operator==(const ProxyDerefPtr&, std::nullptr_t) EA_NOEXCEPT;
+		friend bool operator!=(const ProxyDerefPtr&, std::nullptr_t) EA_NOEXCEPT;
+	};
+
+	template <typename Pointer>
+	struct PointerDeleter
+	{
+		typedef Pointer pointer;
+		void operator()(pointer) const EA_NOEXCEPT;
+	};
+
+	static_assert( noexcept(*declval<const eastl::unique_ptr<int, PointerDeleter<LvalueDerefPtr>>&>()), "unique_ptr::operator* dereferences a const lvalue pointer");
+	static_assert(!noexcept(*declval<const eastl::unique_ptr<int, PointerDeleter<ProxyDerefPtr>>&>()), "unique_ptr::operator* may throw if converting the dereferenced pointer to T& may");
+
 	// weak_ptr::reset, weak_ptr::swap and swap(weak_ptr&, weak_ptr&)
 	static_assert(noexcept(declval<eastl::weak_ptr<int>&>().reset()), "weak_ptr::reset is noexcept");
 	static_assert(noexcept(declval<eastl::weak_ptr<int>&>().swap(declval<eastl::weak_ptr<int>&>())), "weak_ptr::swap is noexcept");

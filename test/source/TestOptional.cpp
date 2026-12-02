@@ -156,6 +156,24 @@ namespace NoexceptOptionalTest
 	EASTL_TEST_NOEXCEPT    (eastl::make_optional<N>(declval<ID>(), 1));
 	EASTL_TEST_NOT_NOEXCEPT(eastl::make_optional<T>(declval<ID>(), 1));
 
+	// != with a value negates the result of == converted to bool, not the result itself: BoolProxy's operator! is
+	// deleted.
+	struct BoolProxy
+	{
+		bool mValue;
+		operator bool() const EA_NOEXCEPT { return mValue; }
+		bool operator!() const = delete;
+	};
+
+	struct ProxyEqual
+	{
+		int mValue;
+		friend BoolProxy operator==(const ProxyEqual& a, const ProxyEqual& b) EA_NOEXCEPT { return BoolProxy{a.mValue == b.mValue}; }
+	};
+
+	EASTL_TEST_NOEXCEPT    (declval<const eastl::optional<ProxyEqual>&>() != declval<const ProxyEqual&>());
+	EASTL_TEST_NOEXCEPT    (declval<const ProxyEqual&>() != declval<const eastl::optional<ProxyEqual>&>());
+
 	#undef EASTL_TEST_NOEXCEPT
 	#undef EASTL_TEST_NOT_NOEXCEPT
 }
@@ -676,6 +694,15 @@ int TestOptional()
 	using namespace eastl;
 	int nErrorCount = 0;
 	#if defined(EASTL_OPTIONAL_ENABLED) && EASTL_OPTIONAL_ENABLED
+	{
+		// != with a value negates the result of == converted to bool.
+		using NoexceptOptionalTest::ProxyEqual;
+		optional<ProxyEqual> o(ProxyEqual{1});
+		VERIFY(o != ProxyEqual{2});
+		VERIFY(!(o != ProxyEqual{1}));
+		VERIFY(ProxyEqual{2} != o);
+		VERIFY(optional<ProxyEqual>() != ProxyEqual{1});
+	}
 	{
 		{
 			VERIFY( (is_same<optional<int>::value_type, int>::value));
