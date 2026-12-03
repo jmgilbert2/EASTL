@@ -1140,7 +1140,7 @@ namespace eastl
 		size_type        erase(KX&& k) EA_NOEXCEPT_IF((eastl::is_nothrow_invocable_v<const H1&, const eastl::remove_reference_t<KX>&> && (bUniqueKeys || (eastl::is_nothrow_invocable_v<const Equal&, const Key&, const eastl::remove_reference_t<KX>&> && eastl::is_nothrow_invocable_v<const Equal&, const eastl::remove_reference_t<KX>&, const Key&>)))) { return DoErase(eastl::forward<KX>(k)); }
 
 		void clear() EA_NOEXCEPT;
-		void clear(bool clearBuckets) EA_NOEXCEPT;                  // If clearBuckets is true, we free the bucket memory and set the bucket count back to the newly constructed count.
+		void clear(bool clearBuckets) EA_NOEXCEPT;      // If clearBuckets is true, we free the bucket memory and set the bucket count back to the newly constructed count.
 		void reset_lose_memory() EA_NOEXCEPT;           // This is a unilateral reset to an initially empty state. No destructors are called, no deallocation occurs.
 		void rehash(size_type nBucketCount);
 		void reserve(size_type nElementCount);

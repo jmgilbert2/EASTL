@@ -24,7 +24,7 @@ static const char* strings[] = { "a", "b", "c", "d", "e", "f", "g", "h", "i", "j
 static const size_t kStringCount = 10; // This is intentionally half the length of strings, so that we can test with strings that are not inserted to the map. 
 
 
-///////////////////////////////////////////////////////////////////////////////
+/////////////////////////////////////////////////////////////////////////////
 // Exception specifications (EASTL extensions): clear and erase by position only free the duplicated keys.
 namespace
 {

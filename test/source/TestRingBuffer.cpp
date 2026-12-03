@@ -93,7 +93,7 @@ static int TestRingBufferRandomAccess()
 
 
 
-///////////////////////////////////////////////////////////////////////////////
+/////////////////////////////////////////////////////////////////////////////
 // Exception specifications (EASTL extensions): a ring_buffer overwrites in place, so pushing, popping and erasing only assign elements.
 namespace
 {
@@ -131,8 +131,8 @@ int TestRingBuffer()
 		const int64_t copyAssignCount = TestObject::sTOCopyAssignCount;
 		const int64_t moveAssignCount = TestObject::sTOMoveAssignCount;
 		rb.erase(rb.begin());
-		VERIFY((TestObject::sTOCopyAssignCount == copyAssignCount) && (TestObject::sTOMoveAssignCount == moveAssignCount + 2));
-		VERIFY((rb.size() == 2) && (rb.front().mX == 2) && (rb.back().mX == 3));
+		EATEST_VERIFY((TestObject::sTOCopyAssignCount == copyAssignCount) && (TestObject::sTOMoveAssignCount == moveAssignCount + 2));
+		EATEST_VERIFY((rb.size() == 2) && (rb.front().mX == 2) && (rb.back().mX == 3));
 	}
 
 	// GCC prior to 4.1 has a fatal code generation bug in string arrays, which we use below.

@@ -223,8 +223,8 @@ namespace eastl
 		bool            empty() const EA_NOEXCEPT;
 		eastl_size_t    size() const EA_NOEXCEPT;  ///< Returns the number of elements in the list; O(n).
 		void            clear() EA_NOEXCEPT;       ///< Clears the list; O(1). No deallocation occurs.
-		void            pop_front() EA_NOEXCEPT;               ///< Removes an element from the front of the list; O(1). The element must exist, but is not deallocated.
-		void            pop_back() EA_NOEXCEPT;                ///< Removes an element from the back of the list; O(1). The element must exist, but is not deallocated.
+		void            pop_front() EA_NOEXCEPT;   ///< Removes an element from the front of the list; O(1). The element must exist, but is not deallocated.
+		void            pop_back() EA_NOEXCEPT;    ///< Removes an element from the back of the list; O(1). The element must exist, but is not deallocated.
 		EASTL_API void  reverse() EA_NOEXCEPT;     ///< Reverses a list so that front and back are swapped; O(n).
 
 		EASTL_API bool  validate() const EA_NOEXCEPT;          ///< Scans a list for linkage inconsistencies; O(n) time, O(1) space. Returns false if errors are detected, such as loops or branching.

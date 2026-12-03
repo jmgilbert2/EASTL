@@ -119,13 +119,13 @@ namespace MapNoexceptSwapTest
 	// are only declared: they're used in unevaluated operands.
 	struct MapSwapNothrowCompare
 	{
-		bool operator()(int a, int b) const EA_NOEXCEPT { return a < b; }
+		bool operator()(int a, int b) const noexcept { return a < b; }
 		MapSwapNothrowCompare& operator=(const MapSwapNothrowCompare&); // May throw.
-		friend void swap(MapSwapNothrowCompare&, MapSwapNothrowCompare&) EA_NOEXCEPT;
+		friend void swap(MapSwapNothrowCompare&, MapSwapNothrowCompare&) noexcept;
 	};
 	struct MapSwapThrowingCompare
 	{
-		bool operator()(int a, int b) const EA_NOEXCEPT { return a < b; }
+		bool operator()(int a, int b) const noexcept { return a < b; }
 		friend void swap(MapSwapThrowingCompare&, MapSwapThrowingCompare&); // May throw; the implicit move assignment doesn't.
 	};
 	static_assert(noexcept(eastl::declval<eastl::map<int, int, MapSwapNothrowCompare>&>() = eastl::declval<eastl::map<int, int, MapSwapNothrowCompare>&&>()), "map::operator=(map&&) swaps the comparators");
@@ -164,14 +164,14 @@ int TestMap()
 		eastl::map<int, int> a, b;
 		a[1] = 10; a[2] = 20; b[3] = 30;
 		eastl::swap(a, b);
-		EATEST_VERIFY(a.size() == 1 && a.at(3) == 30);
-		EATEST_VERIFY(b.size() == 2 && b.at(1) == 10 && b.at(2) == 20);
+		VERIFY(a.size() == 1 && a.at(3) == 30);
+		VERIFY(b.size() == 2 && b.at(1) == 10 && b.at(2) == 20);
 
 		eastl::multimap<int, int> ma, mb;
 		ma.insert(eastl::make_pair(1, 10)); ma.insert(eastl::make_pair(1, 11)); mb.insert(eastl::make_pair(3, 30));
 		eastl::swap(ma, mb);
-		EATEST_VERIFY(ma.size() == 1 && ma.count(3) == 1);
-		EATEST_VERIFY(mb.size() == 2 && mb.count(1) == 2);
+		VERIFY(ma.size() == 1 && ma.count(3) == 1);
+		VERIFY(mb.size() == 2 && mb.count(1) == 2);
 	}
 
 	#ifndef EA_COMPILER_NO_STANDARD_CPP_LIBRARY

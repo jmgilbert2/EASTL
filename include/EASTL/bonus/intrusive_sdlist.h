@@ -193,17 +193,17 @@ namespace eastl
 		static void      remove(value_type& value) EA_NOEXCEPT;                      ///< Erases an element from a list; O(1). Note that this is static so you don't need to know which list the element, although it must be in some list.
 
 		void  splice(iterator position, value_type& value) EA_NOEXCEPT;              ///< Moves the given element into this list before the element pointed to by position; O(1).
-																		 ///< Required: x must be in some list or have first/next pointers that point it itself.
+																					 ///< Required: x must be in some list or have first/next pointers that point it itself.
 
 		void  splice(iterator position, this_type& x) EA_NOEXCEPT;                   ///< Moves the contents of a list into this list before the element pointed to by position; O(1).
-																		 ///< Required: &x != this (same as std::list).
+																					 ///< Required: &x != this (same as std::list).
 
 		void  splice(iterator position, this_type& x, iterator xPosition) EA_NOEXCEPT;      ///< Moves the given element pointed to i within the list x into the current list before
-																				///< the element pointed to by position; O(1).
+																							///< the element pointed to by position; O(1).
 
 		void  splice(iterator position, this_type& x, iterator first, iterator last) EA_NOEXCEPT;   ///< Moves the range of elements [first, last) from list x into the current list before
-																						///< the element pointed to by position; O(1).
-																						///< Required: position must not be in [first, last). (same as std::list).
+																									///< the element pointed to by position; O(1).
+																									///< Required: position must not be in [first, last). (same as std::list).
 		bool validate() const EA_NOEXCEPT;
 		int  validate_iterator(const_iterator i) const EA_NOEXCEPT;
 

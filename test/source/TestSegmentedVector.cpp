@@ -15,7 +15,7 @@ template class eastl::segmented_vector<Align64, 16>;
 template class eastl::segmented_vector<TestObject, 16>;
 
 
-///////////////////////////////////////////////////////////////////////////////
+/////////////////////////////////////////////////////////////////////////////
 // Exception specifications (EASTL extensions): moving, swapping, clearing and removing elements only relink segments or destroy elements.
 namespace
 {
@@ -44,7 +44,7 @@ int TestSegmentedVector()
 		for (int i = 0; i < 6; ++i)
 			v.push_back(eastl::make_unique<int>(i));
 		v.erase_unsorted(v.begin());
-		VERIFY((v.size() == 5) && (**v.begin() == 5));
+		EATEST_VERIFY((v.size() == 5) && (**v.begin() == 5));
 	}
 
 	TestObject::Reset();

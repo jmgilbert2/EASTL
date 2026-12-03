@@ -27,14 +27,14 @@ namespace eastl
 		typedef T*								iterator;
 		typedef const T*						const_iterator;
 
-		const this_type*		next_segment() const EA_NOEXCEPT;
-		this_type*				next_segment() EA_NOEXCEPT;
+		const this_type*		next_segment() const noexcept;
+		this_type*				next_segment() noexcept;
 
-		const_iterator			begin() const EA_NOEXCEPT;
-		iterator				begin() EA_NOEXCEPT;
+		const_iterator			begin() const noexcept;
+		iterator				begin() noexcept;
 
-		const_iterator			end() const EA_NOEXCEPT;
-		iterator				end() EA_NOEXCEPT;
+		const_iterator			end() const noexcept;
+		iterator				end() noexcept;
 
 		segment() = default;
 		// TODO: should we implement copy/move ctor/assign?
@@ -52,7 +52,7 @@ namespace eastl
 
 	private:
 		// Destroys all the elements in the segment.
-		void                    DestroyData() EA_NOEXCEPT;
+		void                    DestroyData() noexcept;
 
 		static const uintptr_t	kIsLastSegment = 1 << 0;
 		uintptr_t				mPrev;
@@ -91,11 +91,11 @@ namespace eastl
 
 		// does not conform to any Iterator concept. could be a bidirectional iterator, but not random access iterator because segment is a double-linked list.
 
-        T*						operator->() const EA_NOEXCEPT;
-        T&						operator*() const EA_NOEXCEPT;
+        T*						operator->() const noexcept;
+        T&						operator*() const noexcept;
 
-        this_type&				operator++() EA_NOEXCEPT;
-        this_type				operator++(int) EA_NOEXCEPT;
+        this_type&				operator++() noexcept;
+        this_type				operator++(int) noexcept;
 		
 	public:
 		T*						mCurrent;
@@ -118,11 +118,11 @@ namespace eastl
 		typedef T															value_type;
 
 
-		segmented_vector(const Allocator& allocator = Allocator()) EA_NOEXCEPT;
+		segmented_vector(const Allocator& allocator = Allocator()) noexcept;
 		segmented_vector(const segmented_vector& other);
-		segmented_vector(segmented_vector&& other) EA_NOEXCEPT;
+		segmented_vector(segmented_vector&& other) noexcept;
 		segmented_vector& operator=(const segmented_vector& other);
-		segmented_vector& operator=(segmented_vector&& other) EA_NOEXCEPT;
+		segmented_vector& operator=(segmented_vector&& other) noexcept;
 		~segmented_vector();
 
 		// constructors that initialize from a range, etc. missing
@@ -165,7 +165,7 @@ namespace eastl
 
 		// Destroys the elements in the container, but does not
 		// relinquish any memory (i.e. capacity() is unchanged)
-		void clear() EA_NOEXCEPT;
+		void clear() noexcept;
 
 		// Increase the capacity so it fits at least `n` elements.
 		// This is less useful than in normal vectors since this will
@@ -212,12 +212,12 @@ namespace eastl
 		template <class... Args>
 		T& emplace_back(Args&&... args);
 
-		void pop_back() EA_NOEXCEPT;
+		void pop_back() noexcept;
 
-		void erase_unsorted(segment_type& segment, typename segment_type::iterator it) EA_NOEXCEPT_IF(eastl::is_nothrow_move_assignable<T>::value);
-		iterator erase_unsorted(const iterator& i) EA_NOEXCEPT_IF(eastl::is_nothrow_move_assignable<T>::value);
+		void erase_unsorted(segment_type& segment, typename segment_type::iterator it) noexcept(eastl::is_nothrow_move_assignable<T>::value);
+		iterator erase_unsorted(const iterator& i) noexcept(eastl::is_nothrow_move_assignable<T>::value);
 
-		void swap(this_type& other) EA_NOEXCEPT;
+		void swap(this_type& other) noexcept;
 
 	protected:
 		// This does not initialize the entry, it just makes returns a
@@ -273,7 +273,7 @@ namespace eastl
 
 	template<typename T, size_t Count, typename Allocator>
 	inline const segment<T, Count, Allocator>*
-	segment<T, Count, Allocator>::next_segment() const EA_NOEXCEPT
+	segment<T, Count, Allocator>::next_segment() const noexcept
 	{
 		if (mPrev & kIsLastSegment)
 			return nullptr;
@@ -283,7 +283,7 @@ namespace eastl
 
 	template<typename T, size_t Count, typename Allocator>
 	inline segment<T, Count, Allocator>*
-	segment<T, Count, Allocator>::next_segment() EA_NOEXCEPT
+	segment<T, Count, Allocator>::next_segment() noexcept
 	{
 		if (mPrev & kIsLastSegment)
 			return nullptr;
@@ -293,21 +293,21 @@ namespace eastl
 
 	template<typename T, size_t Count, typename Allocator>
 	inline typename segment<T, Count, Allocator>::const_iterator
-	segment<T, Count, Allocator>::begin() const EA_NOEXCEPT
+	segment<T, Count, Allocator>::begin() const noexcept
 	{
 		return reinterpret_cast<const T*>(&mData);
 	}
 
 	template<typename T, size_t Count, typename Allocator>
 	inline typename segment<T, Count, Allocator>::iterator
-	segment<T, Count, Allocator>::begin() EA_NOEXCEPT
+	segment<T, Count, Allocator>::begin() noexcept
 	{
 		return reinterpret_cast<T*>(&mData);
 	}
 
 	template<typename T, size_t Count, typename Allocator>
 	inline typename segment<T, Count, Allocator>::const_iterator
-	segment<T, Count, Allocator>::end() const EA_NOEXCEPT
+	segment<T, Count, Allocator>::end() const noexcept
 	{
 		if (mPrev & kIsLastSegment)
 			return begin() + mSize;
@@ -317,7 +317,7 @@ namespace eastl
 
 	template<typename T, size_t Count, typename Allocator>
 	inline typename segment<T, Count, Allocator>::iterator
-	segment<T, Count, Allocator>::end() EA_NOEXCEPT
+	segment<T, Count, Allocator>::end() noexcept
 	{
 		if (mPrev & kIsLastSegment)
 			return begin() + mSize;
@@ -326,7 +326,7 @@ namespace eastl
 	}
 
 	template <typename T, size_t Count, typename Allocator>
-	inline void segment<T, Count, Allocator>::DestroyData() EA_NOEXCEPT
+	inline void segment<T, Count, Allocator>::DestroyData() noexcept
 	{
 		// TODO: Our current call sites know the value of
 		// (mPrev & kIsLastSegment), consider having 2 implementations
@@ -348,21 +348,21 @@ namespace eastl
 
 	template<typename T, size_t Count, typename Allocator>
     T*
-	segmented_vector_iterator<T, Count, Allocator>::operator->() const EA_NOEXCEPT
+	segmented_vector_iterator<T, Count, Allocator>::operator->() const noexcept
 	{
 		return mCurrent;
 	}
 
 	template<typename T, size_t Count, typename Allocator>
     T&
-	segmented_vector_iterator<T, Count, Allocator>::operator*() const EA_NOEXCEPT
+	segmented_vector_iterator<T, Count, Allocator>::operator*() const noexcept
 	{
 		return *mCurrent;
 	}
 
 	template<typename T, size_t Count, typename Allocator>
     segmented_vector_iterator<T, Count, Allocator>&
-	segmented_vector_iterator<T, Count, Allocator>::operator++() EA_NOEXCEPT
+	segmented_vector_iterator<T, Count, Allocator>::operator++() noexcept
 	{
 		++mCurrent;
         if(EASTL_UNLIKELY(mCurrent == mEnd))
@@ -381,7 +381,7 @@ namespace eastl
 
 	template<typename T, size_t Count, typename Allocator>
     segmented_vector_iterator<T, Count, Allocator>
-	segmented_vector_iterator<T, Count, Allocator>::operator++(int) EA_NOEXCEPT
+	segmented_vector_iterator<T, Count, Allocator>::operator++(int) noexcept
 	{
 		this_type i(*this);
 		operator++();
@@ -394,7 +394,7 @@ namespace eastl
 	/////////////////////////////////////
 
 	template <typename T, size_t Count, typename Allocator>
-	inline segmented_vector<T, Count, Allocator>::segmented_vector(const Allocator& allocator) EA_NOEXCEPT
+	inline segmented_vector<T, Count, Allocator>::segmented_vector(const Allocator& allocator) noexcept
 	:	mAllocator(allocator)
 	{
 	}
@@ -407,7 +407,7 @@ namespace eastl
 	}
 
 	template <typename T, size_t Count, typename Allocator>
-	inline segmented_vector<T, Count, Allocator>::segmented_vector(segmented_vector&& other) EA_NOEXCEPT
+	inline segmented_vector<T, Count, Allocator>::segmented_vector(segmented_vector&& other) noexcept
 	    : mAllocator(other.mAllocator)
 	{
 		swap(other);
@@ -455,7 +455,7 @@ namespace eastl
 
 	template <typename T, size_t Count, typename Allocator>
 	inline segmented_vector<T, Count, Allocator>& segmented_vector<T, Count, Allocator>::operator=(
-	    segmented_vector&& other) EA_NOEXCEPT
+	    segmented_vector&& other) noexcept
 	{
 		if (EA_UNLIKELY(this == &other))
 		{
@@ -607,7 +607,7 @@ namespace eastl
 
 	template <typename T, size_t Count, typename Allocator>
 	inline void
-	segmented_vector<T, Count, Allocator>::clear() EA_NOEXCEPT
+	segmented_vector<T, Count, Allocator>::clear() noexcept
 	{
 		Clear<false>();
 	}
@@ -694,7 +694,7 @@ namespace eastl
 
 	template <typename T, size_t Count, typename Allocator>
 	inline void
-	segmented_vector<T, Count, Allocator>::pop_back() EA_NOEXCEPT
+	segmented_vector<T, Count, Allocator>::pop_back() noexcept
 	{
 		segment_type* lastSegment = mLastSegment;
         #if EASTL_ASSERT_ENABLED
@@ -710,7 +710,7 @@ namespace eastl
 
 	template <typename T, size_t Count, typename Allocator>
 	inline void
-	segmented_vector<T, Count, Allocator>::erase_unsorted(segment_type& segment, typename segment_type::iterator it) EA_NOEXCEPT_IF(eastl::is_nothrow_move_assignable<T>::value)
+	segmented_vector<T, Count, Allocator>::erase_unsorted(segment_type& segment, typename segment_type::iterator it) noexcept(eastl::is_nothrow_move_assignable<T>::value)
 	{
 		EA_UNUSED(segment);
 
@@ -720,7 +720,7 @@ namespace eastl
 
 	template <typename T, size_t Count, typename Allocator>
 	inline typename segmented_vector<T, Count, Allocator>::iterator
-	segmented_vector<T, Count, Allocator>::erase_unsorted(const iterator& i) EA_NOEXCEPT_IF(eastl::is_nothrow_move_assignable<T>::value)
+	segmented_vector<T, Count, Allocator>::erase_unsorted(const iterator& i) noexcept(eastl::is_nothrow_move_assignable<T>::value)
 	{
 		iterator ret(i);
 		*i = eastl::move(back());
@@ -732,7 +732,7 @@ namespace eastl
 
 	template <typename T, size_t Count, typename Allocator>
 	void
-	segmented_vector<T, Count, Allocator>::swap(this_type& other) EA_NOEXCEPT
+	segmented_vector<T, Count, Allocator>::swap(this_type& other) noexcept
 	{
 		using eastl::swap;
 		//
@@ -975,27 +975,27 @@ namespace eastl
 	}
 
 	template<typename T, size_t Count, typename Allocator>
-    inline bool operator==(const segmented_vector_iterator<const T, Count, Allocator>& a, const segmented_vector_iterator<const T, Count, Allocator>& b) EA_NOEXCEPT
+    inline bool operator==(const segmented_vector_iterator<const T, Count, Allocator>& a, const segmented_vector_iterator<const T, Count, Allocator>& b) noexcept
     {
         return a.mCurrent == b.mCurrent;
     }
 
 
 	template<typename T, size_t Count, typename Allocator>
-    inline bool operator!=(const segmented_vector_iterator<const T, Count, Allocator>& a, const segmented_vector_iterator<const T, Count, Allocator>& b) EA_NOEXCEPT
+    inline bool operator!=(const segmented_vector_iterator<const T, Count, Allocator>& a, const segmented_vector_iterator<const T, Count, Allocator>& b) noexcept
     {
         return a.mCurrent != b.mCurrent;
     }
 
 	template<typename T, size_t Count, typename Allocator>
-    inline bool operator==(const segmented_vector_iterator<T, Count, Allocator>& a, const segmented_vector_iterator<T, Count, Allocator>& b) EA_NOEXCEPT
+    inline bool operator==(const segmented_vector_iterator<T, Count, Allocator>& a, const segmented_vector_iterator<T, Count, Allocator>& b) noexcept
     {
         return a.mCurrent == b.mCurrent;
     }
 
 
 	template<typename T, size_t Count, typename Allocator>
-    inline bool operator!=(const segmented_vector_iterator<T, Count, Allocator>& a, const segmented_vector_iterator<T, Count, Allocator>& b) EA_NOEXCEPT
+    inline bool operator!=(const segmented_vector_iterator<T, Count, Allocator>& a, const segmented_vector_iterator<T, Count, Allocator>& b) noexcept
     {
         return a.mCurrent != b.mCurrent;
     }
@@ -1049,7 +1049,7 @@ namespace eastl
 	}
 
 	template<typename T, size_t Count, typename Allocator>
-	inline void swap(segmented_vector<T, Count, Allocator>& a, segmented_vector<T, Count, Allocator>& b) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(a.swap(b)))
+	inline void swap(segmented_vector<T, Count, Allocator>& a, segmented_vector<T, Count, Allocator>& b) noexcept(noexcept(a.swap(b)))
 	{
 		a.swap(b);
 	}

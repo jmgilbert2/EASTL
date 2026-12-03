@@ -135,7 +135,7 @@ template class eastl::intrusive_hash_multimap<int, IHWidget, 37, IHWHash>;
 
 
 
-///////////////////////////////////////////////////////////////////////////////
+/////////////////////////////////////////////////////////////////////////////
 // Exception specifications (EASTL extensions). Intrusive containers never allocate: linking and unlinking nodes
 // can't throw, so only the operations that call user code (hashing, comparing, sorting) may.
 namespace

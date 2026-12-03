@@ -12,7 +12,7 @@
 using namespace eastl;
 
 
-///////////////////////////////////////////////////////////////////////////////
+/////////////////////////////////////////////////////////////////////////////
 // Exception specifications: slist (and SListIterator) are at least as noexcept as MSVC STL's forward_list.
 // EASTL has no allocator_traits and behaves as if propagate_on_container_move_assignment
 // and propagate_on_container_swap were true (the allocator is moved/swapped with the nodes),
@@ -145,9 +145,7 @@ struct TestObj
 };
 
 
-/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// TestSList
-///////////////////////////////////////////////////////////////////////////////
+/////////////////////////////////////////////////////////////////////////////
 // swap and move assignment with unequal allocators: like vector, the allocators are exchanged along with
 // the nodes, no element is copied, and every node is still freed by the allocator that allocated it.
 namespace
@@ -190,15 +188,15 @@ namespace
 			SListCopyCounted::sCopies = 0;
 
 			a.swap(b);
-			EATEST_VERIFY(SListHolds(a, { 4, 5 }) && SListHolds(b, { 1, 2, 3 }));
-			EATEST_VERIFY(a.get_allocator().mInstanceId == 2 && b.get_allocator().mInstanceId == 1);
-			EATEST_VERIFY(a.validate() && b.validate());
+			VERIFY(SListHolds(a, { 4, 5 }) && SListHolds(b, { 1, 2, 3 }));
+			VERIFY(a.get_allocator().mInstanceId == 2 && b.get_allocator().mInstanceId == 1);
+			VERIFY(a.validate() && b.validate());
 
 			eastl::swap(a, b);
-			EATEST_VERIFY(SListHolds(a, { 1, 2, 3 }) && SListHolds(b, { 4, 5 }));
-			EATEST_VERIFY(a.get_allocator().mInstanceId == 1 && b.get_allocator().mInstanceId == 2);
+			VERIFY(SListHolds(a, { 1, 2, 3 }) && SListHolds(b, { 4, 5 }));
+			VERIFY(a.get_allocator().mInstanceId == 1 && b.get_allocator().mInstanceId == 2);
 
-			EATEST_VERIFY(SListCopyCounted::sCopies == 0); // No element was copied.
+			VERIFY(SListCopyCounted::sCopies == 0); // No element was copied.
 		}
 
 		{   // move assignment
@@ -207,10 +205,10 @@ namespace
 			SListCopyCounted::sCopies = 0;
 
 			a = eastl::move(b);
-			EATEST_VERIFY(SListHolds(a, { 4, 5 }));
-			EATEST_VERIFY(a.get_allocator().mInstanceId == 2);
-			EATEST_VERIFY(a.validate() && b.validate());
-			EATEST_VERIFY(SListCopyCounted::sCopies == 0); // No element was copied.
+			VERIFY(SListHolds(a, { 4, 5 }));
+			VERIFY(a.get_allocator().mInstanceId == 2);
+			VERIFY(a.validate() && b.validate());
+			VERIFY(SListCopyCounted::sCopies == 0); // No element was copied.
 		}
 
 		EATEST_VERIFY_MSG(InstanceAllocator::reset_all(), "slist nodes should be deallocated by the allocator that allocated them.");
@@ -220,7 +218,7 @@ namespace
 }
 
 
-///////////////////////////////////////////////////////////////////////////////
+/////////////////////////////////////////////////////////////////////////////
 // slist(slist&&, const allocator_type&) constructs with the given allocator. With equal allocators it takes x's
 // nodes; with unequal allocators it moves x's elements one by one into nodes from the given allocator and
 // leaves x empty and valid.
@@ -235,11 +233,11 @@ namespace
 			SListCopyCounted::sCopies = 0;
 
 			UnequalAllocatorSList y(eastl::move(x), InstanceAllocator(2));
-			EATEST_VERIFY(SListHolds(y, { 1, 2, 3 }));
-			EATEST_VERIFY(y.get_allocator().mInstanceId == 2);
-			EATEST_VERIFY(x.empty() && x.validate() && y.validate());
-			EATEST_VERIFY(x.get_allocator().mInstanceId == 1);
-			EATEST_VERIFY(SListCopyCounted::sCopies == 0);
+			VERIFY(SListHolds(y, { 1, 2, 3 }));
+			VERIFY(y.get_allocator().mInstanceId == 2);
+			VERIFY(x.empty() && x.validate() && y.validate());
+			VERIFY(x.get_allocator().mInstanceId == 1);
+			VERIFY(SListCopyCounted::sCopies == 0);
 		}
 
 		{   // Equal allocators: x's nodes are taken, no element is moved or copied.
@@ -248,11 +246,11 @@ namespace
 			SListCopyCounted::sCopies = 0;
 
 			UnequalAllocatorSList y(eastl::move(x), InstanceAllocator(1));
-			EATEST_VERIFY(SListHolds(y, { 1, 2, 3 }));
-			EATEST_VERIFY(&y.front() == p);
-			EATEST_VERIFY(y.get_allocator().mInstanceId == 1);
-			EATEST_VERIFY(x.empty() && x.validate() && y.validate());
-			EATEST_VERIFY(SListCopyCounted::sCopies == 0);
+			VERIFY(SListHolds(y, { 1, 2, 3 }));
+			VERIFY(&y.front() == p);
+			VERIFY(y.get_allocator().mInstanceId == 1);
+			VERIFY(x.empty() && x.validate() && y.validate());
+			VERIFY(SListCopyCounted::sCopies == 0);
 		}
 
 		EATEST_VERIFY_MSG(InstanceAllocator::reset_all(), "slist nodes should be deallocated by the allocator that allocated them.");
@@ -262,6 +260,8 @@ namespace
 }
 
 
+/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// TestSList
 int TestSList()
 {
 	int nErrorCount = 0;

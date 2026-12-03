@@ -18,7 +18,7 @@ template class eastl::list<Align64>;
 template class eastl::list<TestObject>;
 
 
-///////////////////////////////////////////////////////////////////////////////
+/////////////////////////////////////////////////////////////////////////////
 // Exception specifications: list is at least as noexcept as MSVC STL's list.
 // EASTL has no allocator_traits and behaves as if propagate_on_container_move_assignment
 // and propagate_on_container_swap were true (the allocator is moved/swapped with the nodes),
@@ -77,7 +77,7 @@ namespace
 // template class eastl::list<eastl::unique_ptr<int>>;
 
 
-///////////////////////////////////////////////////////////////////////////////
+/////////////////////////////////////////////////////////////////////////////
 // swap and move assignment with unequal allocators: like vector, the allocators are exchanged along with
 // the nodes, no element is copied, and every node is still freed by the allocator that allocated it.
 namespace
@@ -120,15 +120,15 @@ namespace
 			ListCopyCounted::sCopies = 0;
 
 			a.swap(b);
-			EATEST_VERIFY(ListHolds(a, { 4, 5 }) && ListHolds(b, { 1, 2, 3 }));
-			EATEST_VERIFY(a.get_allocator().mInstanceId == 2 && b.get_allocator().mInstanceId == 1);
-			EATEST_VERIFY(a.validate() && b.validate());
+			VERIFY(ListHolds(a, { 4, 5 }) && ListHolds(b, { 1, 2, 3 }));
+			VERIFY(a.get_allocator().mInstanceId == 2 && b.get_allocator().mInstanceId == 1);
+			VERIFY(a.validate() && b.validate());
 
 			eastl::swap(a, b);
-			EATEST_VERIFY(ListHolds(a, { 1, 2, 3 }) && ListHolds(b, { 4, 5 }));
-			EATEST_VERIFY(a.get_allocator().mInstanceId == 1 && b.get_allocator().mInstanceId == 2);
+			VERIFY(ListHolds(a, { 1, 2, 3 }) && ListHolds(b, { 4, 5 }));
+			VERIFY(a.get_allocator().mInstanceId == 1 && b.get_allocator().mInstanceId == 2);
 
-			EATEST_VERIFY(ListCopyCounted::sCopies == 0); // No element was copied.
+			VERIFY(ListCopyCounted::sCopies == 0); // No element was copied.
 		}
 
 		{   // move assignment
@@ -137,10 +137,10 @@ namespace
 			ListCopyCounted::sCopies = 0;
 
 			a = eastl::move(b);
-			EATEST_VERIFY(ListHolds(a, { 4, 5 }));
-			EATEST_VERIFY(a.get_allocator().mInstanceId == 2);
-			EATEST_VERIFY(a.validate() && b.validate());
-			EATEST_VERIFY(ListCopyCounted::sCopies == 0); // No element was copied.
+			VERIFY(ListHolds(a, { 4, 5 }));
+			VERIFY(a.get_allocator().mInstanceId == 2);
+			VERIFY(a.validate() && b.validate());
+			VERIFY(ListCopyCounted::sCopies == 0); // No element was copied.
 		}
 
 		EATEST_VERIFY_MSG(InstanceAllocator::reset_all(), "list nodes should be deallocated by the allocator that allocated them.");
@@ -150,7 +150,7 @@ namespace
 }
 
 
-///////////////////////////////////////////////////////////////////////////////
+/////////////////////////////////////////////////////////////////////////////
 // list(list&&, const allocator_type&) constructs with the given allocator. With equal allocators it takes x's
 // nodes; with unequal allocators it moves x's elements one by one into nodes from the given allocator and
 // leaves x empty and valid.
@@ -165,11 +165,11 @@ namespace
 			ListCopyCounted::sCopies = 0;
 
 			UnequalAllocatorList y(eastl::move(x), InstanceAllocator(2));
-			EATEST_VERIFY(ListHolds(y, { 1, 2, 3 }));
-			EATEST_VERIFY(y.get_allocator().mInstanceId == 2);
-			EATEST_VERIFY(x.empty() && x.validate() && y.validate());
-			EATEST_VERIFY(x.get_allocator().mInstanceId == 1);
-			EATEST_VERIFY(ListCopyCounted::sCopies == 0);
+			VERIFY(ListHolds(y, { 1, 2, 3 }));
+			VERIFY(y.get_allocator().mInstanceId == 2);
+			VERIFY(x.empty() && x.validate() && y.validate());
+			VERIFY(x.get_allocator().mInstanceId == 1);
+			VERIFY(ListCopyCounted::sCopies == 0);
 		}
 
 		{   // Equal allocators: x's nodes are taken, no element is moved or copied.
@@ -178,11 +178,11 @@ namespace
 			ListCopyCounted::sCopies = 0;
 
 			UnequalAllocatorList y(eastl::move(x), InstanceAllocator(1));
-			EATEST_VERIFY(ListHolds(y, { 1, 2, 3 }));
-			EATEST_VERIFY(&y.front() == p);
-			EATEST_VERIFY(y.get_allocator().mInstanceId == 1);
-			EATEST_VERIFY(x.empty() && x.validate() && y.validate());
-			EATEST_VERIFY(ListCopyCounted::sCopies == 0);
+			VERIFY(ListHolds(y, { 1, 2, 3 }));
+			VERIFY(&y.front() == p);
+			VERIFY(y.get_allocator().mInstanceId == 1);
+			VERIFY(x.empty() && x.validate() && y.validate());
+			VERIFY(ListCopyCounted::sCopies == 0);
 		}
 
 		EATEST_VERIFY_MSG(InstanceAllocator::reset_all(), "list nodes should be deallocated by the allocator that allocated them.");

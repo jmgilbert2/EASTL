@@ -290,7 +290,7 @@ namespace eastl
 		const_reference back() const EA_NOEXCEPT;
 
 		bool            test(size_type n, bool defaultValue) const EA_NOEXCEPT; // Returns true if the bit index is < size() and set. Returns defaultValue if the bit is >= size().
-		void            set(size_type n, bool value);               // Resizes the container to accomodate n if necessary. 
+		void            set(size_type n, bool value);                           // Resizes the container to accomodate n if necessary. 
 
 		reference       at(size_type n);                    // throws an out_of_range exception if n is invalid.
 		const_reference at(size_type n) const;

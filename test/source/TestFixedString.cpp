@@ -199,7 +199,7 @@ static bool FixedStringHashMatchesString(const FixedStringType& fs)
 }
 
 
-///////////////////////////////////////////////////////////////////////////////
+/////////////////////////////////////////////////////////////////////////////
 // Exception specifications (EASTL extensions). Without overflow, a fixed_string never allocates from the heap, so
 // constructing it empty and its observers can't throw.
 namespace
@@ -228,7 +228,7 @@ namespace
 }
 
 
-///////////////////////////////////////////////////////////////////////////////
+/////////////////////////////////////////////////////////////////////////////
 // Exception specifications (EASTL extensions): a fixed_substring only points at characters it doesn't own.
 namespace
 {
@@ -271,10 +271,10 @@ int TestFixedString()
 		// The moves leave the source empty, like the other containers'.
 		eastl::fixed_string<char, 16, false> a("abc");
 		eastl::fixed_string<char, 16, false> b(eastl::move(a));
-		VERIFY(a.empty() && (b == "abc"));
+		EATEST_VERIFY(a.empty() && (b == "abc"));
 		eastl::fixed_string<char, 16, false> c;
 		c = eastl::move(b);
-		VERIFY(b.empty() && (c == "abc"));
+		EATEST_VERIFY(b.empty() && (c == "abc"));
 	}
 
 	{

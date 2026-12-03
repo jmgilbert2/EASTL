@@ -619,7 +619,7 @@ static int TestBitVectorHelper(eastl_size_t startCapacity = 0)
 }
 
 
-///////////////////////////////////////////////////////////////////////////////
+/////////////////////////////////////////////////////////////////////////////
 // Exception specifications (EASTL extensions): the bit references and iterators, element access and the members that only use the container's noexcept members.
 namespace
 {

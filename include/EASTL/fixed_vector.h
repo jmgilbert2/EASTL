@@ -107,7 +107,8 @@ namespace eastl
 
 	public:
 		fixed_vector() EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(base_type(fixed_allocator_type(eastl::declval<void*>()))) && EA_NOEXCEPT_EXPR(eastl::declval<fixed_allocator_type&>().set_name(eastl::declval<const char*>())));
-		explicit fixed_vector(const overflow_allocator_type& overflowAllocator) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(base_type(fixed_allocator_type(eastl::declval<void*>(), eastl::declval<const overflow_allocator_type&>())))); // Only applicable if bEnableOverflow is true.
+		// Only applicable if bEnableOverflow is true.
+		explicit fixed_vector(const overflow_allocator_type& overflowAllocator) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(base_type(fixed_allocator_type(eastl::declval<void*>(), eastl::declval<const overflow_allocator_type&>()))));
 		explicit fixed_vector(size_type n);                                      // Currently we don't support overflowAllocator specification for other constructors, for simplicity.
 		fixed_vector(size_type n, const overflow_allocator_type& overflowAllocator);
 		fixed_vector(size_type n, const value_type& value);

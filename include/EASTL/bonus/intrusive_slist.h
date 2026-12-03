@@ -117,7 +117,7 @@ namespace eastl
 		typedef IntrusiveSListIterator<T, const T*, const T&>   const_iterator;
 
 	public:
-		intrusive_slist() EA_NOEXCEPT;                        ///< Creates an empty list.
+		intrusive_slist() EA_NOEXCEPT;            ///< Creates an empty list.
 	  //intrusive_slist(const this_type& x);      ///< Creates an empty list; ignores the argument. To consider: Is this a useful function?
 	  //this_type& operator=(const this_type& x); ///< Clears the list; ignores the argument.       To consider: Is this a useful function?
 
@@ -158,26 +158,26 @@ namespace eastl
 
 
 		void splice(iterator position, value_type& value) EA_NOEXCEPT;              ///< Moves the given element into this list before the element pointed to by position; O(n).
-																		///< Required: x must be in some list or have first/next pointers that point it itself.
+																					///< Required: x must be in some list or have first/next pointers that point it itself.
 
 		void splice(iterator position, this_type& x) EA_NOEXCEPT;                   ///< Moves the contents of a list into this list before the element pointed to by position; O(n).
-																		///< Required: &x != this (same as std::list).
+																					///< Required: &x != this (same as std::list).
 
 		void splice(iterator position, this_type& x, iterator xPosition) EA_NOEXCEPT;      ///< Moves the given element pointed to i within the list x into the current list before
-																			   ///< the element pointed to by position; O(n).
+																						   ///< the element pointed to by position; O(n).
 
 		void splice(iterator position, this_type& x, iterator first, iterator last) EA_NOEXCEPT;   ///< Moves the range of elements [first, last) from list x into the current list before
-																					   ///< the element pointed to by position; O(n).
-																					   ///< Required: position must not be in [first, last). (same as std::list).
+																								   ///< the element pointed to by position; O(n).
+																								   ///< Required: position must not be in [first, last). (same as std::list).
 
 		void splice_after(iterator position, value_type& value) EA_NOEXCEPT;            ///< Moves the given element into this list after the element pointed to by position; O(1).
-																			///< Required: x must be in some list or have first/next pointers that point it itself.
+																						///< Required: x must be in some list or have first/next pointers that point it itself.
 
 		void splice_after(iterator position, this_type& x) EA_NOEXCEPT;                 ///< Moves the contents of a list into this list after the element pointed to by position; O(n).
-																			///< Required: &x != this (same as std::list).
+																						///< Required: &x != this (same as std::list).
 
 		void splice_after(iterator position, this_type& x, iterator xPrevious) EA_NOEXCEPT; ///< Moves the element after xPrevious to be after position. O(1).
-																				///< Required: &x != this (same as std::list).
+																							///< Required: &x != this (same as std::list).
 
 		void splice_after(iterator position, this_type& x, iterator before_first, iterator before_last) EA_NOEXCEPT;  ///< Moves the elements in the range of [before_first+1, before_last+1) to be after position. O(1).
 

@@ -1580,7 +1580,7 @@ int TestFixedTupleVectorVariant()
 	return nErrorCount;
 }
 
-///////////////////////////////////////////////////////////////////////////////
+/////////////////////////////////////////////////////////////////////////////
 // Exception specifications (EASTL extensions): without overflow, constructing an empty fixed_tuple_vector and its observers can't throw.
 namespace
 {

@@ -185,14 +185,14 @@ int TestSet()
 		eastl::set<int> a, b;
 		a.insert(1); a.insert(2); b.insert(3);
 		eastl::swap(a, b);
-		EATEST_VERIFY(a.size() == 1 && a.count(3) == 1);
-		EATEST_VERIFY(b.size() == 2 && b.count(1) == 1 && b.count(2) == 1);
+		VERIFY(a.size() == 1 && a.count(3) == 1);
+		VERIFY(b.size() == 2 && b.count(1) == 1 && b.count(2) == 1);
 
 		eastl::multiset<int> ma, mb;
 		ma.insert(1); ma.insert(1); mb.insert(3);
 		eastl::swap(ma, mb);
-		EATEST_VERIFY(ma.size() == 1 && ma.count(3) == 1);
-		EATEST_VERIFY(mb.size() == 2 && mb.count(1) == 2);
+		VERIFY(ma.size() == 1 && ma.count(3) == 1);
+		VERIFY(mb.size() == 2 && mb.count(1) == 2);
 	}
 
 	#ifndef EA_COMPILER_NO_STANDARD_CPP_LIBRARY

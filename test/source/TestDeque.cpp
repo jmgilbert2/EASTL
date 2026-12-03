@@ -41,9 +41,9 @@ namespace
 	{
 		DequeNoexceptThrowing() {}
 		DequeNoexceptThrowing(const DequeNoexceptThrowing&) {}
-		DequeNoexceptThrowing(DequeNoexceptThrowing&&) noexcept(false) {}
+		DequeNoexceptThrowing(DequeNoexceptThrowing&&) EA_NOEXCEPT_IF(false) {}
 		DequeNoexceptThrowing& operator=(const DequeNoexceptThrowing&) { return *this; }
-		DequeNoexceptThrowing& operator=(DequeNoexceptThrowing&&) noexcept(false) { return *this; }
+		DequeNoexceptThrowing& operator=(DequeNoexceptThrowing&&) EA_NOEXCEPT_IF(false) { return *this; }
 	};
 
 	template <typename T, bool kNothrowMoveAssign>
@@ -687,9 +687,9 @@ namespace
 	{
 		DequeMoveCounted(int i = 0) : mI(i) {}
 		DequeMoveCounted(const DequeMoveCounted& x) : mI(x.mI) { ++sCopies; }
-		DequeMoveCounted(DequeMoveCounted&& x) noexcept : mI(x.mI) {}
+		DequeMoveCounted(DequeMoveCounted&& x) EA_NOEXCEPT : mI(x.mI) {}
 		DequeMoveCounted& operator=(const DequeMoveCounted& x) { mI = x.mI; ++sCopies; return *this; }
-		DequeMoveCounted& operator=(DequeMoveCounted&& x) noexcept { mI = x.mI; return *this; }
+		DequeMoveCounted& operator=(DequeMoveCounted&& x) EA_NOEXCEPT { mI = x.mI; return *this; }
 
 		int        mI;
 		static int sCopies;

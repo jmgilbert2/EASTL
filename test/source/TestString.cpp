@@ -40,7 +40,7 @@ static_assert(false, "Building with char8_t tests enabled, but EA_CHAR8_UNIQUE e
 #define LITERAL(x) EA_CHAR32(x)
 #include "TestString.inl"
 
-///////////////////////////////////////////////////////////////////////////////
+/////////////////////////////////////////////////////////////////////////////
 // Exception specifications: basic_string is at least as noexcept as MSVC STL's basic_string.
 // EASTL has no allocator_traits and behaves as if propagate_on_container_move_assignment
 // and propagate_on_container_swap were true (the allocator is moved/swapped with the string),
@@ -125,7 +125,7 @@ namespace
 }
 
 
-///////////////////////////////////////////////////////////////////////////////
+/////////////////////////////////////////////////////////////////////////////
 // swap and move assignment with unequal allocators: like vector, the allocators are exchanged along with
 // the strings, no character is copied (a heap buffer is traded, not reallocated), and every heap block is
 // still freed by the allocator that allocated it. Both the heap and the SSO (small string) cases are tested.
@@ -140,15 +140,15 @@ namespace
 		{   // swap
 			UnequalAllocatorString a(pA, InstanceAllocator(1));
 			UnequalAllocatorString b(pB, InstanceAllocator(2));
-			const char* const dataA = a.data();
-			const char* const dataB = b.data();
+			const char* const pDataA = a.data();
+			const char* const pDataB = b.data();
 
 			a.swap(b);
 			EATEST_VERIFY(a == pB && b == pA);
 			EATEST_VERIFY(a.get_allocator().mInstanceId == 2 && b.get_allocator().mInstanceId == 1);
 			EATEST_VERIFY(a.validate() && b.validate());
-			EATEST_VERIFY(!bHeapB || a.data() == dataB); // A heap buffer is traded, not copied.
-			EATEST_VERIFY(!bHeapA || b.data() == dataA);
+			EATEST_VERIFY(!bHeapB || a.data() == pDataB); // A heap buffer is traded, not copied.
+			EATEST_VERIFY(!bHeapA || b.data() == pDataA);
 
 			eastl::swap(a, b);
 			EATEST_VERIFY(a == pA && b == pB);
@@ -158,13 +158,13 @@ namespace
 		{   // move assignment and assign(basic_string&&)
 			UnequalAllocatorString a(pA, InstanceAllocator(1));
 			UnequalAllocatorString b(pB, InstanceAllocator(2));
-			const char* const dataB = b.data();
+			const char* const pDataB = b.data();
 
 			a = eastl::move(b);
 			EATEST_VERIFY(a == pB);
 			EATEST_VERIFY(a.get_allocator().mInstanceId == 2);
 			EATEST_VERIFY(a.validate() && b.validate());
-			EATEST_VERIFY(!bHeapB || a.data() == dataB);
+			EATEST_VERIFY(!bHeapB || a.data() == pDataB);
 
 			UnequalAllocatorString c(pA, InstanceAllocator(3));
 			a.assign(eastl::move(c));
@@ -197,7 +197,7 @@ namespace
 }
 
 
-///////////////////////////////////////////////////////////////////////////////
+/////////////////////////////////////////////////////////////////////////////
 // basic_string(basic_string&&, const allocator_type&) constructs with the given allocator. With equal allocators
 // it takes x's buffer; with unequal allocators it moves x's characters into a buffer from the given allocator
 // and leaves x empty and valid. Both the heap and the SSO (small string) cases are tested.

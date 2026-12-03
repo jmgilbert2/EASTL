@@ -28,7 +28,7 @@ EA_RESTORE_ALL_VC_WARNINGS()
 using namespace eastl;
 
 
-///////////////////////////////////////////////////////////////////////////////
+/////////////////////////////////////////////////////////////////////////////
 // Exception specifications: hash_map, hash_multimap, hash_set, hash_multiset (hashtable and its iterators)
 // are at least as noexcept as MSVC STL's unordered containers.
 // EASTL has no allocator_traits and behaves as if propagate_on_container_move_assignment
@@ -144,13 +144,13 @@ namespace HashNoexceptSwapTest
 	// The swaps are only declared: they're used in unevaluated operands.
 	struct HashSwapNothrow
 	{
-		size_t operator()(int x) const EA_NOEXCEPT { return static_cast<size_t>(x); }
+		size_t operator()(int x) const noexcept { return static_cast<size_t>(x); }
 		HashSwapNothrow& operator=(const HashSwapNothrow&); // May throw.
-		friend void swap(HashSwapNothrow&, HashSwapNothrow&) EA_NOEXCEPT;
+		friend void swap(HashSwapNothrow&, HashSwapNothrow&) noexcept;
 	};
 	struct HashSwapThrowing
 	{
-		size_t operator()(int x) const EA_NOEXCEPT { return static_cast<size_t>(x); }
+		size_t operator()(int x) const noexcept { return static_cast<size_t>(x); }
 		friend void swap(HashSwapThrowing&, HashSwapThrowing&); // May throw; the implicit move assignment doesn't.
 	};
 	static_assert(noexcept(eastl::declval<eastl::hash_map<int, int, HashSwapNothrow>&>() = eastl::declval<eastl::hash_map<int, int, HashSwapNothrow>&&>()), "hash_map::operator=(hash_map&&) swaps the hashers");

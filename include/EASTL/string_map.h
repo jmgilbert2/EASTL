@@ -104,7 +104,7 @@ template<typename T, typename Predicate, typename Allocator>
 typename string_map<T, Predicate, Allocator>::this_type&
 string_map<T, Predicate, Allocator>::operator=(this_type&& x) EA_NOEXCEPT_IF(eastl::is_nothrow_move_assignable<base>::value)
 {
-	if(this != &x)
+	if (this != &x)
 	{
 		clear();                         // Frees our keys with our allocator.
 		base::operator=(eastl::move(x)); // Takes x's nodes and keys, with the allocator that allocated them, and leaves x empty.

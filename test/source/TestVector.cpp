@@ -55,7 +55,7 @@ struct HasAddressOfOperator
 template class eastl::vector<HasAddressOfOperator>;  // force compile all functions of vector
 
 
-///////////////////////////////////////////////////////////////////////////////
+/////////////////////////////////////////////////////////////////////////////
 // Exception specifications: vector is at least as noexcept as MSVC STL's vector.
 // EASTL has no allocator_traits and behaves as if propagate_on_container_move_assignment
 // and propagate_on_container_swap were true (the allocator is moved/swapped with the storage),
@@ -66,17 +66,17 @@ namespace
 	{
 		VectorNoexceptThrowing() {}
 		VectorNoexceptThrowing(const VectorNoexceptThrowing&) {}
-		VectorNoexceptThrowing(VectorNoexceptThrowing&&) noexcept(false) {}
+		VectorNoexceptThrowing(VectorNoexceptThrowing&&) EA_NOEXCEPT_IF(false) {}
 		VectorNoexceptThrowing& operator=(const VectorNoexceptThrowing&) { return *this; }
-		VectorNoexceptThrowing& operator=(VectorNoexceptThrowing&&) noexcept(false) { return *this; }
+		VectorNoexceptThrowing& operator=(VectorNoexceptThrowing&&) EA_NOEXCEPT_IF(false) { return *this; }
 	};
 
 	template <typename T, bool kNothrowMoveAssign>
 	struct VectorNoexceptChecks
 	{
-		typedef eastl::vector<T>              V;
-		typedef typename V::allocator_type    A;
-		typedef typename V::const_iterator    CI;
+		typedef eastl::vector<T>                   V;
+		typedef typename V::allocator_type         A;
+		typedef typename V::const_iterator         CI;
 		typedef typename V::const_reverse_iterator CRI;
 
 		static_assert(noexcept(eastl::declval<V&>() = eastl::declval<V&&>()), "vector::operator=(vector&&) must be noexcept");
@@ -215,7 +215,7 @@ struct TestMoveAssignToSelf
 #endif
 
 
-///////////////////////////////////////////////////////////////////////////////
+/////////////////////////////////////////////////////////////////////////////
 // vector(vector&&, const allocator_type&) constructs with the given allocator. With equal allocators it takes x's
 // storage; with unequal allocators it moves x's elements one by one into storage from the given allocator and
 // leaves x empty and valid.
@@ -225,9 +225,9 @@ namespace
 	{
 		VectorMoveCounted(int i = 0) : mI(i) {}
 		VectorMoveCounted(const VectorMoveCounted& x) : mI(x.mI) { ++sCopies; }
-		VectorMoveCounted(VectorMoveCounted&& x) noexcept : mI(x.mI) {}
+		VectorMoveCounted(VectorMoveCounted&& x) EA_NOEXCEPT : mI(x.mI) {}
 		VectorMoveCounted& operator=(const VectorMoveCounted& x) { mI = x.mI; ++sCopies; return *this; }
-		VectorMoveCounted& operator=(VectorMoveCounted&& x) noexcept { mI = x.mI; return *this; }
+		VectorMoveCounted& operator=(VectorMoveCounted&& x) EA_NOEXCEPT { mI = x.mI; return *this; }
 
 		int        mI;
 		static int sCopies;

@@ -51,7 +51,7 @@ namespace
 }
 
 
-///////////////////////////////////////////////////////////////////////////////
+/////////////////////////////////////////////////////////////////////////////
 // Exception specifications (EASTL extensions). Without overflow, a fixed_vector never allocates from the heap, so
 // constructing it empty and its observers can't throw.
 namespace
@@ -96,10 +96,10 @@ namespace
 	// The fixed allocators: without overflow they only hand out buffer space (or null when it's exhausted).
 	typedef FixedVectorNoexcept::fixed_allocator_type FixedVectorNoexceptA;
 	static_assert(noexcept(eastl::declval<FixedVectorNoexceptA&>().allocate(size_t(1))), "fixed_vector_allocator::allocate without overflow must be noexcept");
-	static_assert(noexcept(eastl::declval<FixedVectorNoexceptA&>().deallocate(nullptr, size_t(1))), "fixed_vector_allocator::deallocate must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedVectorNoexceptA&>().deallocate(eastl::declval<void*>(), size_t(1))), "fixed_vector_allocator::deallocate must be noexcept");
 	static_assert(noexcept(eastl::declval<eastl::fixed_pool&>().allocate()), "fixed_pool::allocate must be noexcept");
-	static_assert(noexcept(eastl::declval<eastl::fixed_pool&>().deallocate(nullptr)), "fixed_pool::deallocate must be noexcept");
-	static_assert(noexcept(eastl::declval<eastl::fixed_pool_base&>().init(nullptr, 0, 0, 0)), "fixed_pool_base::init must be noexcept");
+	static_assert(noexcept(eastl::declval<eastl::fixed_pool&>().deallocate(eastl::declval<void*>())), "fixed_pool::deallocate must be noexcept");
+	static_assert(noexcept(eastl::declval<eastl::fixed_pool_base&>().init(eastl::declval<void*>(), 0, 0, 0)), "fixed_pool_base::init must be noexcept");
 	static_assert(!noexcept(eastl::declval<FixedVectorNoexceptO::fixed_allocator_type&>().allocate(size_t(1))), "overflow allocation may throw");
 }
 

@@ -82,7 +82,7 @@ template class eastl::intrusive_list<IntNode>;
 
 
 
-///////////////////////////////////////////////////////////////////////////////
+/////////////////////////////////////////////////////////////////////////////
 // Exception specifications (EASTL extensions). Intrusive containers never allocate: linking and unlinking nodes
 // can't throw, so only the operations that call user code (hashing, comparing, sorting) may.
 namespace
