@@ -111,7 +111,7 @@ namespace eastl
 	template <typename T>
 	inline void cp_swap(T& t1, T& t2) EA_NOEXCEPT_IF(eastl::is_nothrow_move_constructible<T>::value && eastl::is_nothrow_move_assignable<T>::value)
 	{
-		T tTemp = eastl::move(t1);
+		T tTemp(eastl::move(t1));
 		t1 = eastl::move(t2);
 		t2 = eastl::move(tTemp);
 	}

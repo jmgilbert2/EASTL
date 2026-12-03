@@ -984,6 +984,26 @@ static int TestCompressedPair()
 		EATEST_VERIFY(h.first().mValue == 10 && h.second().mValue == 11 && i.first().mValue == 8 && i.second().mValue == 9);
 	}
 
+	{
+		// swap moves the members through a temporary it direct-initializes, as eastl::swap does, so an explicit move
+		// constructor is used rather than the copy constructor.
+		struct ExplicitMove
+		{
+			explicit ExplicitMove(int* pCopies) : mpCopies(pCopies) {}
+			explicit ExplicitMove(ExplicitMove&& x) noexcept : mpCopies(x.mpCopies) {}
+			ExplicitMove(const ExplicitMove& x) : mpCopies(x.mpCopies) { ++*mpCopies; }
+			ExplicitMove& operator=(ExplicitMove&&) noexcept = default;
+			ExplicitMove& operator=(const ExplicitMove&) = default;
+			int* mpCopies;
+		};
+
+		int copies = 0;
+		compressed_pair<ExplicitMove, int> a(ExplicitMove(&copies), 1), b(ExplicitMove(&copies), 2);
+		copies = 0;
+		a.swap(b);
+		EATEST_VERIFY(copies == 0 && a.second() == 2 && b.second() == 1);
+	}
+
 	return nErrorCount;
 }
 
