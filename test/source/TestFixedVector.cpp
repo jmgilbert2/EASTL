@@ -103,10 +103,32 @@ namespace
 	static_assert(!noexcept(eastl::declval<FixedVectorNoexceptO::fixed_allocator_type&>().allocate(size_t(1))), "overflow allocation may throw");
 }
 
+namespace
+{
+	struct FixedVectorNoDefault // Not default constructible.
+	{
+		FixedVectorNoDefault(int value) : mValue(value) {}
+		int mValue;
+	};
+}
+
 
 int TestFixedVector()
 {
 	int nErrorCount = 0;
+
+	{
+		// shrink_to_fit and set_capacity only destroy elements when they shrink the size, so the elements needn't be
+		// default constructible (set_capacity called resize).
+		fixed_vector<FixedVectorNoDefault, 4, true> v;
+		for (int i = 0; i < 6; ++i)
+			v.push_back(FixedVectorNoDefault(i));
+		v.erase(v.begin() + 3, v.end());
+		v.shrink_to_fit();
+		EATEST_VERIFY((v.size() == 3) && !v.has_overflowed() && (v[2].mValue == 2) && v.validate());
+		v.set_capacity(1);
+		EATEST_VERIFY((v.size() == 1) && (v[0].mValue == 0) && v.validate());
+	}
 
 	{
 		// shrink_to_fit keeps the fixed buffer (vector's reallocated through the fixed allocator, which fails without

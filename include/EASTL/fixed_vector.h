@@ -427,7 +427,10 @@ namespace eastl
 					internalCapacityPtr() = mpBegin + n;
 			} // Else the new capacity would be within our fixed buffer.
 			else if(n < nPrevSize) // If the newly requested capacity is less than our size, we do what vector::set_capacity does and resize, even though we actually aren't reducing the capacity.
-				resize(n);
+			{
+				eastl::destruct(mpBegin + n, mpEnd); // What resize(n) does here, without requiring a default constructor (shrink_to_fit calls this function).
+				mpEnd = mpBegin + n;
+			}
 		}
 	}
 
