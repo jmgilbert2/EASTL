@@ -79,10 +79,34 @@ namespace
 	static_assert(!noexcept(eastl::declval<FixedSListNoexceptO&>().splice_after(eastl::declval<FixedSListNoexceptO::const_iterator>(), eastl::declval<FixedSListNoexceptO&>())), "with overflow, splice_after may allocate");
 }
 
+namespace
+{
+	struct FixedSListNoMoveAssign // Copyable and move constructible, but not move assignable.
+	{
+		FixedSListNoMoveAssign(int value = 0) : mValue(value) {}
+		FixedSListNoMoveAssign(const FixedSListNoMoveAssign&) = default;
+		FixedSListNoMoveAssign(FixedSListNoMoveAssign&&) = default;
+		FixedSListNoMoveAssign& operator=(const FixedSListNoMoveAssign&) = default;
+		FixedSListNoMoveAssign& operator=(FixedSListNoMoveAssign&&) = delete;
+		int mValue;
+	};
+}
+
 
 int TestFixedSList()
 {
 	int nErrorCount = 0;
+
+	{
+		// The moves only construct the elements, so they needn't be move assignable (they also assigned them).
+		fixed_slist<FixedSListNoMoveAssign, 4> a;
+		a.push_front(FixedSListNoMoveAssign(2));
+		a.push_front(FixedSListNoMoveAssign(1));
+		fixed_slist<FixedSListNoMoveAssign, 4> b(eastl::move(a));
+		VERIFY(a.empty() && (b.size() == 2) && (b.front().mValue == 1) && (eastl::next(b.begin())->mValue == 2) && b.validate());
+		a = eastl::move(b);
+		VERIFY(b.empty() && (a.size() == 2) && (a.front().mValue == 1) && (eastl::next(a.begin())->mValue == 2) && a.validate());
+	}
 
 	{
 		// The moves move each element (so move-only elements work) and leave the source empty.

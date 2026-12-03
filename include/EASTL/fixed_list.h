@@ -221,7 +221,7 @@ namespace eastl
 			internalAllocator().set_name(x.internalAllocator().get_name());
 		#endif
 
-		assign(eastl::make_move_iterator(x.begin()), eastl::make_move_iterator(x.end()));
+		insert(base_type::end(), eastl::make_move_iterator(x.begin()), eastl::make_move_iterator(x.end())); // Unlike assign, insert doesn't need the elements to be move assignable.
 		x.clear();
 	}
 
@@ -237,7 +237,7 @@ namespace eastl
 			internalAllocator().set_name(x.internalAllocator().get_name());
 		#endif
 
-		assign(eastl::make_move_iterator(x.begin()), eastl::make_move_iterator(x.end()));
+		insert(base_type::end(), eastl::make_move_iterator(x.begin()), eastl::make_move_iterator(x.end())); // Unlike assign, insert doesn't need the elements to be move assignable.
 		x.clear();
 	}
 
@@ -293,7 +293,7 @@ namespace eastl
 				internalAllocator() = x.internalAllocator(); // The primary effect of this is to copy the overflow allocator.
 			#endif
 
-			base_type::assign(eastl::make_move_iterator(x.begin()), eastl::make_move_iterator(x.end()));
+			base_type::insert(base_type::end(), eastl::make_move_iterator(x.begin()), eastl::make_move_iterator(x.end())); // Unlike assign, insert doesn't need the elements to be move assignable.
 			x.clear();
 		}
 		return *this;

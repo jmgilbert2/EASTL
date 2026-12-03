@@ -87,11 +87,35 @@ namespace
 	static_assert(!noexcept(eastl::declval<FixedListNoexceptO&>().merge(eastl::declval<FixedListNoexceptO&>())), "with overflow, merge may allocate");
 }
 
+namespace
+{
+	struct FixedListNoMoveAssign // Copyable and move constructible, but not move assignable.
+	{
+		FixedListNoMoveAssign(int value = 0) : mValue(value) {}
+		FixedListNoMoveAssign(const FixedListNoMoveAssign&) = default;
+		FixedListNoMoveAssign(FixedListNoMoveAssign&&) = default;
+		FixedListNoMoveAssign& operator=(const FixedListNoMoveAssign&) = default;
+		FixedListNoMoveAssign& operator=(FixedListNoMoveAssign&&) = delete;
+		int mValue;
+	};
+}
+
 
 EA_DISABLE_VC_WARNING(6262)
 int TestFixedList()
 {
 	int nErrorCount = 0;
+
+	{
+		// The moves only construct the elements, so they needn't be move assignable (they also assigned them).
+		fixed_list<FixedListNoMoveAssign, 4> a;
+		a.push_back(FixedListNoMoveAssign(1));
+		a.push_back(FixedListNoMoveAssign(2));
+		fixed_list<FixedListNoMoveAssign, 4> b(eastl::move(a));
+		VERIFY(a.empty() && (b.size() == 2) && (b.front().mValue == 1) && (b.back().mValue == 2) && b.validate());
+		a = eastl::move(b);
+		VERIFY(b.empty() && (a.size() == 2) && (a.front().mValue == 1) && (a.back().mValue == 2) && a.validate());
+	}
 
 	{
 		// The moves move each element (so move-only elements work) and leave the source empty.
