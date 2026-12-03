@@ -94,6 +94,7 @@ namespace eastl
 
 		using base_type::npos;
 		using base_type::append;
+		using base_type::assign;
 		using base_type::resize;
 		using base_type::clear;
 		using base_type::capacity;
@@ -137,6 +138,7 @@ namespace eastl
 		this_type& operator=(const value_type c);
 		this_type& operator=(std::initializer_list<T> ilist);
 		this_type& operator=(this_type&& x) EA_NOEXCEPT_IF(!bEnableOverflow);
+		this_type& assign(this_type&& x) EA_NOEXCEPT_IF(!bEnableOverflow); // basic_string's would exchange the fixed buffers.
 
 		void swap(this_type& x) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::fixed_swap(eastl::declval<this_type&>(), eastl::declval<this_type&>())));
 
@@ -527,6 +529,14 @@ namespace eastl
 			x.clear(); // Like the other containers, a moved-from fixed_string is empty.
 		}
 		return *this;
+	}
+
+
+	template <typename T, int nodeCount, bool bEnableOverflow, typename OverflowAllocator>
+	inline typename fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::
+	this_type& fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::assign(this_type&& x) EA_NOEXCEPT_IF(!bEnableOverflow)
+	{
+		return operator=(eastl::move(x));
 	}
 
 

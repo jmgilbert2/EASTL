@@ -275,6 +275,14 @@ int TestFixedString()
 		eastl::fixed_string<char, 16, false> c;
 		c = eastl::move(b);
 		EATEST_VERIFY(b.empty() && (c == "abc"));
+
+		// assign(fixed_string&&) moves the characters too, and each string keeps its own buffer (basic_string's exchanged
+		// the strings with their allocators, so that each one used the other's fixed buffer).
+		eastl::fixed_string<char, 16> d("dest"), e("source");
+		const char* const pBufferD = d.data();
+		const char* const pBufferE = e.data();
+		d.assign(eastl::move(e));
+		EATEST_VERIFY(e.empty() && (d == "source") && (d.data() == pBufferD) && (e.data() == pBufferE) && d.validate() && e.validate());
 	}
 
 	{
