@@ -172,7 +172,7 @@ public:
 		// then we can do a fast pointer swap instead of content swap.
 		if ((has_overflowed() && x.has_overflowed()) && (get_overflow_allocator() == x.get_overflow_allocator()))
 		{
-			base_type::swap(x);
+			base_type::DoSwap(x); // Both blocks are from equal overflow allocators, so the storage can be exchanged.
 		}
 		else
 		{
