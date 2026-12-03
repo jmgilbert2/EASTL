@@ -111,6 +111,19 @@ namespace
 	template struct MapNoexceptChecks<eastl::multimap<int, MapNoexceptThrowing, MapNothrowCompare>, true>;
 	template struct MapNoexceptChecks<eastl::map<int, int, MapThrowingCompare>, false>;
 	template struct MapNoexceptChecks<eastl::multimap<int, int, MapThrowingCompare>, false>;
+
+	// erase(key) searches through a non-const comparator, so a const call operator that doesn't throw doesn't make it
+	// noexcept.
+	struct MapSplitCompare
+	{
+		typedef int is_transparent;
+		bool operator()(int a, int b) const noexcept { return a < b; }
+		bool operator()(int a, int b) { return a < b; } // May throw.
+	};
+	static_assert(!noexcept(eastl::declval<eastl::map<int, int, MapSplitCompare>&>().erase(eastl::declval<const int&>())), "map::erase(const key_type&) calls the non-const comparison, which may throw");
+	static_assert(!noexcept(eastl::declval<eastl::map<int, int, MapSplitCompare>&>().erase(eastl::declval<const long&>())), "map::erase(KX&&) calls the non-const comparison, which may throw");
+	static_assert(!noexcept(eastl::declval<eastl::multimap<int, int, MapSplitCompare>&>().erase(eastl::declval<const int&>())), "multimap::erase(const key_type&) calls the non-const comparison, which may throw");
+	static_assert(!noexcept(eastl::declval<eastl::multimap<int, int, MapSplitCompare>&>().erase(eastl::declval<const long&>())), "multimap::erase(KX&&) calls the non-const comparison, which may throw");
 }
 
 namespace MapNoexceptSwapTest

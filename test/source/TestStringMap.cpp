@@ -32,7 +32,16 @@ namespace
 	static_assert(noexcept(StringMapNoexcept(eastl::declval<StringMapNoexcept&&>())) == eastl::is_nothrow_move_constructible<StringMapNoexcept::base>::value, "string_map(string_map&&) follows the base's");
 	static_assert(noexcept(eastl::declval<StringMapNoexcept&>() = eastl::declval<StringMapNoexcept&&>()) == eastl::is_nothrow_move_assignable<StringMapNoexcept::base>::value, "string_map::operator=(string_map&&) follows the base's");
 	static_assert(noexcept(swap(eastl::declval<StringMapNoexcept&>(), eastl::declval<StringMapNoexcept&>())) == noexcept(eastl::declval<StringMapNoexcept&>().swap(eastl::declval<StringMapNoexcept&>())), "swap(string_map&, string_map&) follows the member swap");
-	static_assert(noexcept(eastl::declval<StringMapNoexcept&>().erase("")) == eastl::is_nothrow_invocable_v<const eastl::str_less<const char*>&, const char* const&, const char* const&>, "string_map::erase(key) follows the comparison");
+	static_assert(noexcept(eastl::declval<StringMapNoexcept&>().erase("")) == eastl::is_nothrow_invocable_v<eastl::str_less<const char*>&, const char* const&, const char* const&>, "string_map::erase(key) follows the comparison");
+
+	// The search goes through a non-const comparator, so a const call operator that doesn't throw doesn't make erasing
+	// noexcept.
+	struct StringMapSplitLess
+	{
+		bool operator()(const char* a, const char* b) const noexcept { return eastl::str_less<const char*>()(a, b); }
+		bool operator()(const char* a, const char* b) { return eastl::str_less<const char*>()(a, b); } // May throw.
+	};
+	static_assert(!noexcept(eastl::declval<eastl::string_map<int, StringMapSplitLess>&>().erase("")), "string_map::erase(key) calls the non-const comparison, which may throw");
 }
 
 

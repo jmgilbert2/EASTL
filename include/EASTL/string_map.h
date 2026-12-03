@@ -45,7 +45,7 @@ public:
 	insert_return_type	insert(const char* key, const T& value);
 	insert_return_type	insert(const char* key);
 	iterator			erase(iterator position) EA_NOEXCEPT;
-	size_type			erase(const char* key) EA_NOEXCEPT_IF((eastl::is_nothrow_invocable_v<const Predicate&, const char* const&, const char* const&>));
+	size_type			erase(const char* key) EA_NOEXCEPT_IF((eastl::is_nothrow_invocable_v<Predicate&, const char* const&, const char* const&>));
 	mapped_type&		operator[](const char* key);
 
 private:
@@ -147,7 +147,7 @@ string_map<T, Predicate, Allocator>::erase(iterator position) EA_NOEXCEPT
 
 template<typename T, typename Predicate, typename Allocator>
 typename string_map<T, Predicate, Allocator>::size_type
-string_map<T, Predicate, Allocator>::erase(const char* key) EA_NOEXCEPT_IF((eastl::is_nothrow_invocable_v<const Predicate&, const char* const&, const char* const&>))
+string_map<T, Predicate, Allocator>::erase(const char* key) EA_NOEXCEPT_IF((eastl::is_nothrow_invocable_v<Predicate&, const char* const&, const char* const&>))
 {
 	const iterator it(base::base_type::find(key));
 

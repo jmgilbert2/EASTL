@@ -143,11 +143,11 @@ namespace eastl
 	public:
 		value_compare value_comp() const;
 
-		size_type erase(const Key& k) EA_NOEXCEPT_IF((eastl::is_nothrow_invocable_v<const Compare&, const Key&, const Key&>)) { return DoErase(k); }
+		size_type erase(const Key& k) EA_NOEXCEPT_IF((eastl::is_nothrow_invocable_v<Compare&, const Key&, const Key&>)) { return DoErase(k); }
 		template<typename KX, typename Cmp = Compare,
 			eastl::enable_if_t<!eastl::is_convertible_v<KX&&, iterator> && !eastl::is_convertible_v<KX&&, const_iterator>
 			&& eastl::detail::is_transparent_comparison_v<Cmp>, bool> = true>
-		size_type erase(KX&& k) EA_NOEXCEPT_IF((eastl::is_nothrow_invocable_v<const Compare&, const Key&, const eastl::remove_reference_t<KX>&> && eastl::is_nothrow_invocable_v<const Compare&, const eastl::remove_reference_t<KX>&, const Key&>)) { return DoErase(eastl::forward<KX>(k)); }
+		size_type erase(KX&& k) EA_NOEXCEPT_IF((eastl::is_nothrow_invocable_v<Compare&, const Key&, const eastl::remove_reference_t<KX>&> && eastl::is_nothrow_invocable_v<Compare&, const eastl::remove_reference_t<KX>&, const Key&>)) { return DoErase(eastl::forward<KX>(k)); }
 		iterator  erase(const_iterator position) EA_NOEXCEPT;
 		iterator  erase(const_iterator first, const_iterator last) EA_NOEXCEPT;
 
@@ -288,11 +288,11 @@ namespace eastl
 	public:
 		value_compare value_comp() const;
 
-		size_type erase(const Key& k) EA_NOEXCEPT_IF((eastl::is_nothrow_invocable_v<const Compare&, const Key&, const Key&>)) { return DoErase(k); }
+		size_type erase(const Key& k) EA_NOEXCEPT_IF((eastl::is_nothrow_invocable_v<Compare&, const Key&, const Key&>)) { return DoErase(k); }
 		template<typename KX, typename Cmp = Compare,
 			eastl::enable_if_t<!eastl::is_convertible_v<KX&&, iterator> && !eastl::is_convertible_v<KX&&, const_iterator>
 			&& eastl::detail::is_transparent_comparison_v<Cmp>, bool> = true>
-		size_type erase(KX&& k) EA_NOEXCEPT_IF((eastl::is_nothrow_invocable_v<const Compare&, const Key&, const eastl::remove_reference_t<KX>&> && eastl::is_nothrow_invocable_v<const Compare&, const eastl::remove_reference_t<KX>&, const Key&>)) { return DoErase(eastl::forward<KX>(k)); }
+		size_type erase(KX&& k) EA_NOEXCEPT_IF((eastl::is_nothrow_invocable_v<Compare&, const Key&, const eastl::remove_reference_t<KX>&> && eastl::is_nothrow_invocable_v<Compare&, const eastl::remove_reference_t<KX>&, const Key&>)) { return DoErase(eastl::forward<KX>(k)); }
 		iterator  erase(const_iterator position) EA_NOEXCEPT;
 		iterator  erase(const_iterator first, const_iterator last) EA_NOEXCEPT;
 

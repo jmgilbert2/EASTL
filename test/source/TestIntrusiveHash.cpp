@@ -158,6 +158,16 @@ namespace
 	static_assert(noexcept(eastl::declval<IHThrowingSet&>().erase(eastl::declval<IHThrowingSet::const_iterator>())), "intrusive_hash_set::erase(const_iterator) must be noexcept");
 	static_assert(!noexcept(eastl::declval<IHThrowingSet&>().insert(eastl::declval<SetWidget&>())), "insert hashes the key");
 	static_assert(!noexcept(eastl::declval<IHThrowingSet&>().remove(eastl::declval<SetWidget&>())), "remove hashes the key");
+
+	// insert compares keys through a const key equality, erase(key) through a non-const one.
+	struct IHSplitEqual
+	{
+		bool operator()(int a, int b) const noexcept { return a == b; }
+		bool operator()(int a, int b) { return a == b; } // May throw.
+	};
+	typedef eastl::intrusive_hash_map<int, MapWidget, 37, IHNothrowHash, IHSplitEqual> IHSplitMap;
+	static_assert(noexcept(eastl::declval<IHSplitMap&>().insert(eastl::declval<MapWidget&>())), "intrusive_hash_map::insert compares through the const key equality");
+	static_assert(!noexcept(eastl::declval<IHSplitMap&>().erase(0)), "intrusive_hash_map::erase(const key_type&) compares through the non-const key equality, which may throw");
 }
 
 

@@ -288,8 +288,8 @@ namespace eastl
 		bool            push_front(const key_type& key, const mapped_type& value);
 		bool            push_back(const key_type& key, const mapped_type& value);
 
-		void            pop_front() EA_NOEXCEPT_IF((eastl::is_nothrow_invocable<const Compare&, const key_type&, const key_type&>::value));
-		void            pop_back() EA_NOEXCEPT_IF((eastl::is_nothrow_invocable<const Compare&, const key_type&, const key_type&>::value));
+		void            pop_front() EA_NOEXCEPT_IF((eastl::is_nothrow_invocable<Compare&, const key_type&, const key_type&>::value));
+		void            pop_back() EA_NOEXCEPT_IF((eastl::is_nothrow_invocable<Compare&, const key_type&, const key_type&>::value));
 
 	public:
 		// Map like methods
@@ -302,7 +302,7 @@ namespace eastl
 		const_iterator find_as(const U& u, Compare2 compare2) const;
 
 		size_type count(const key_type& key) const;
-		size_type erase(const key_type& key) EA_NOEXCEPT_IF((eastl::is_nothrow_invocable<const Compare&, const key_type&, const key_type&>::value));
+		size_type erase(const key_type& key) EA_NOEXCEPT_IF((eastl::is_nothrow_invocable<Compare&, const key_type&, const key_type&>::value));
 
 		// todo: add heterogenous lookup support (using a heterogeneous comparator - a type 'Comp' where 'Comp::is_transparent' is valid and denotes a type):
 		// template<typename KX, typename Cmp = Compare, eastl::enable_if_t<eastl::detail::is_transparent_comparison_v<Cmp>, bool> = true>
@@ -313,8 +313,8 @@ namespace eastl
 
 	public:
 		// Shared methods which are common to list and map
-		iterator erase(const_iterator position) EA_NOEXCEPT_IF((eastl::is_nothrow_invocable<const Compare&, const key_type&, const key_type&>::value));
-		reverse_iterator erase(const_reverse_iterator position) EA_NOEXCEPT_IF((eastl::is_nothrow_invocable<const Compare&, const key_type&, const key_type&>::value));
+		iterator erase(const_iterator position) EA_NOEXCEPT_IF((eastl::is_nothrow_invocable<Compare&, const key_type&, const key_type&>::value));
+		reverse_iterator erase(const_reverse_iterator position) EA_NOEXCEPT_IF((eastl::is_nothrow_invocable<Compare&, const key_type&, const key_type&>::value));
 
 		void clear() EA_NOEXCEPT;
 		void reset_lose_memory() EA_NOEXCEPT;
@@ -750,7 +750,7 @@ namespace eastl
 	}
 
 	template <typename Key, typename T, typename Compare, typename Allocator>
-	void list_map<Key, T, Compare, Allocator>::pop_front() EA_NOEXCEPT_IF((eastl::is_nothrow_invocable<const Compare&, const key_type&, const key_type&>::value))
+	void list_map<Key, T, Compare, Allocator>::pop_front() EA_NOEXCEPT_IF((eastl::is_nothrow_invocable<Compare&, const key_type&, const key_type&>::value))
 	{
 		#if EASTL_ASSERT_ENABLED
 			if (EASTL_UNLIKELY(empty()))
@@ -761,7 +761,7 @@ namespace eastl
 	}
 
 	template <typename Key, typename T, typename Compare, typename Allocator>
-	void list_map<Key, T, Compare, Allocator>::pop_back() EA_NOEXCEPT_IF((eastl::is_nothrow_invocable<const Compare&, const key_type&, const key_type&>::value))
+	void list_map<Key, T, Compare, Allocator>::pop_back() EA_NOEXCEPT_IF((eastl::is_nothrow_invocable<Compare&, const key_type&, const key_type&>::value))
 	{
 		#if EASTL_ASSERT_ENABLED
 			if (EASTL_UNLIKELY(empty()))
@@ -843,7 +843,7 @@ namespace eastl
 
 	template <typename Key, typename T, typename Compare, typename Allocator>
 	inline typename list_map<Key, T, Compare, Allocator>::size_type
-	list_map<Key, T, Compare, Allocator>::erase(const key_type& key) EA_NOEXCEPT_IF((eastl::is_nothrow_invocable<const Compare&, const key_type&, const key_type&>::value))
+	list_map<Key, T, Compare, Allocator>::erase(const key_type& key) EA_NOEXCEPT_IF((eastl::is_nothrow_invocable<Compare&, const key_type&, const key_type&>::value))
 	{
 		typename base_type::iterator baseIter = base_type::find(key);
 		if (baseIter != base_type::end())
@@ -862,7 +862,7 @@ namespace eastl
 
 	template <typename Key, typename T, typename Compare, typename Allocator>
 	inline typename list_map<Key, T, Compare, Allocator>::iterator
-	list_map<Key, T, Compare, Allocator>::erase(const_iterator position) EA_NOEXCEPT_IF((eastl::is_nothrow_invocable<const Compare&, const key_type&, const key_type&>::value))
+	list_map<Key, T, Compare, Allocator>::erase(const_iterator position) EA_NOEXCEPT_IF((eastl::is_nothrow_invocable<Compare&, const key_type&, const key_type&>::value))
 	{
 		iterator posIter(position.mpNode); // Convert from const.
 		iterator eraseIter(posIter++);
@@ -872,7 +872,7 @@ namespace eastl
 
 	template <typename Key, typename T, typename Compare, typename Allocator>
 	inline typename list_map<Key, T, Compare, Allocator>::reverse_iterator
-	list_map<Key, T, Compare, Allocator>::erase(const_reverse_iterator position) EA_NOEXCEPT_IF((eastl::is_nothrow_invocable<const Compare&, const key_type&, const key_type&>::value))
+	list_map<Key, T, Compare, Allocator>::erase(const_reverse_iterator position) EA_NOEXCEPT_IF((eastl::is_nothrow_invocable<Compare&, const key_type&, const key_type&>::value))
 	{
 		return reverse_iterator(erase((++position).base()));
 	}

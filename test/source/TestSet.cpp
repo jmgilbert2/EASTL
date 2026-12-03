@@ -102,6 +102,19 @@ namespace
 	template struct SetNoexceptChecks<eastl::multiset<int, SetNothrowCompare>, true>;
 	template struct SetNoexceptChecks<eastl::set<int, SetThrowingCompare>, false>;
 	template struct SetNoexceptChecks<eastl::multiset<int, SetThrowingCompare>, false>;
+
+	// erase(key) searches through a non-const comparator, so a const call operator that doesn't throw doesn't make it
+	// noexcept.
+	struct SetSplitCompare
+	{
+		typedef int is_transparent;
+		bool operator()(int a, int b) const noexcept { return a < b; }
+		bool operator()(int a, int b) { return a < b; } // May throw.
+	};
+	static_assert(!noexcept(eastl::declval<eastl::set<int, SetSplitCompare>&>().erase(eastl::declval<const int&>())), "set::erase(const key_type&) calls the non-const comparison, which may throw");
+	static_assert(!noexcept(eastl::declval<eastl::set<int, SetSplitCompare>&>().erase(eastl::declval<const long&>())), "set::erase(KX&&) calls the non-const comparison, which may throw");
+	static_assert(!noexcept(eastl::declval<eastl::multiset<int, SetSplitCompare>&>().erase(eastl::declval<const int&>())), "multiset::erase(const key_type&) calls the non-const comparison, which may throw");
+	static_assert(!noexcept(eastl::declval<eastl::multiset<int, SetSplitCompare>&>().erase(eastl::declval<const long&>())), "multiset::erase(KX&&) calls the non-const comparison, which may throw");
 }
 
 

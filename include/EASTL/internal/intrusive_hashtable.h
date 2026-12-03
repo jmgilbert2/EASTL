@@ -386,7 +386,7 @@ namespace eastl
 	public:
 		iterator  erase(const_iterator position) EA_NOEXCEPT;
 		iterator  erase(const_iterator first, const_iterator last) EA_NOEXCEPT;
-		size_type erase(const key_type& k) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<decltype(mHash)&>()(eastl::declval<const key_type&>())) && EA_NOEXCEPT_EXPR(eastl::declval<const key_equal&>()(eastl::declval<const key_type&>(), eastl::declval<const key_type&>())));
+		size_type erase(const key_type& k) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<decltype(mHash)&>()(eastl::declval<const key_type&>())) && EA_NOEXCEPT_EXPR(eastl::declval<key_equal&>()(eastl::declval<const key_type&>(), eastl::declval<const key_type&>())));
 		iterator  remove(value_type& value) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<decltype(mHash)&>()(eastl::declval<const key_type&>())));            // Removes by value instead of by iterator. This is an O(1) operation, due to this hashtable being 'intrusive'.
 
 		void clear() EA_NOEXCEPT;
@@ -863,7 +863,7 @@ namespace eastl
 
 	template <typename K, typename V, typename H, typename Eq, size_t bC, bool bM, bool bU>
 	typename intrusive_hashtable<K, V, H, Eq, bC, bM, bU>::size_type 
-	intrusive_hashtable<K, V, H, Eq, bC, bM, bU>::erase(const key_type& k) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<decltype(mHash)&>()(eastl::declval<const key_type&>())) && EA_NOEXCEPT_EXPR(eastl::declval<const key_equal&>()(eastl::declval<const key_type&>(), eastl::declval<const key_type&>())))
+	intrusive_hashtable<K, V, H, Eq, bC, bM, bU>::erase(const key_type& k) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<decltype(mHash)&>()(eastl::declval<const key_type&>())) && EA_NOEXCEPT_EXPR(eastl::declval<key_equal&>()(eastl::declval<const key_type&>(), eastl::declval<const key_type&>())))
 	{
 		const size_type n = (size_type)(mHash(k) % kBucketCount);
 		const size_type nElementCountSaved = mnElementCount;
