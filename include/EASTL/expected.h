@@ -217,11 +217,11 @@ namespace eastl
 			{
 				if (mHasValue)
 				{
-					eastl::destroy_at(&mValue);
+					eastl::destroy_at(eastl::addressof(mValue));
 				}
 				else
 				{
-					eastl::destroy_at(&mError);
+					eastl::destroy_at(eastl::addressof(mError));
 				}
 			}
 
@@ -334,19 +334,19 @@ namespace eastl
 #if EASTL_EXCEPTIONS_ENABLED
 				if constexpr (is_nothrow_constructible_v<NewVal, Args...>)
 				{
-					eastl::destroy_at(&oldval);
+					eastl::destroy_at(eastl::addressof(oldval));
 					eastl::construct_at(eastl::addressof(newval), eastl::forward<Args>(args)...);
 				}
 				else if constexpr (is_nothrow_move_constructible_v<NewVal>)
 				{
 					NewVal tmp(eastl::forward<Args>(args)...);
-					eastl::destroy_at(&oldval);
+					eastl::destroy_at(eastl::addressof(oldval));
 					eastl::construct_at(eastl::addressof(newval), eastl::move(tmp));
 				}
 				else
 				{
 					OldVal tmp(eastl::move(oldval));
-					eastl::destroy_at(&oldval);
+					eastl::destroy_at(eastl::addressof(oldval));
 					try
 					{
 						eastl::construct_at(eastl::addressof(newval), eastl::forward<Args>(args)...);
@@ -358,8 +358,8 @@ namespace eastl
 					}
 				}
 #else
-				eastl::destroy_at(&oldval);
-				eastl::construct_at(&newval, eastl::forward<Args>(args)...);
+				eastl::destroy_at(eastl::addressof(oldval));
+				eastl::construct_at(eastl::addressof(newval), eastl::forward<Args>(args)...);
 #endif
 			}
 		};
@@ -628,11 +628,11 @@ namespace eastl
 		{
 			if (this->mHasValue)
 			{
-				eastl::destroy_at(&this->mValue);
+				eastl::destroy_at(eastl::addressof(this->mValue));
 			}
 			else
 			{
-				eastl::destroy_at(&this->mError);
+				eastl::destroy_at(eastl::addressof(this->mError));
 				this->mHasValue = true;
 			}
 			return *eastl::construct_at(eastl::addressof(this->mValue), eastl::forward<Args>(args)...);
@@ -646,11 +646,11 @@ namespace eastl
 		{
 			if (this->mHasValue)
 			{
-				eastl::destroy_at(&this->mValue);
+				eastl::destroy_at(eastl::addressof(this->mValue));
 			}
 			else
 			{
-				eastl::destroy_at(&this->mError);
+				eastl::destroy_at(eastl::addressof(this->mError));
 				this->mHasValue = true;
 			}
 			return *eastl::construct_at(eastl::addressof(this->mValue), il, eastl::forward<Args>(args)...);
@@ -693,22 +693,22 @@ namespace eastl
 						// The definition of NoExcept implies the constructions here cannot throw.
 						// So notheng here throws.
 						E tmp(eastl::move(other.mError));
-						eastl::destroy_at(&other.mError);
+						eastl::destroy_at(eastl::addressof(other.mError));
 						eastl::construct_at(eastl::addressof(other.mValue), eastl::move(this->mValue));
-						eastl::destroy_at(&this->mValue);
+						eastl::destroy_at(eastl::addressof(this->mValue));
 						eastl::construct_at(eastl::addressof(this->mError), eastl::move(tmp));
 #if EASTL_EXCEPTIONS_ENABLED
 					}
 					else if constexpr (is_nothrow_move_constructible_v<E>)
 					{
 						E tmp(eastl::move(other.mError));
-						eastl::destroy_at(&other.mError);
+						eastl::destroy_at(eastl::addressof(other.mError));
 						try
 						{
 							// this may throw
 							eastl::construct_at(eastl::addressof(other.mValue), eastl::move(this->mValue));
 
-							eastl::destroy_at(&this->mValue);
+							eastl::destroy_at(eastl::addressof(this->mValue));
 							eastl::construct_at(eastl::addressof(this->mError), eastl::move(tmp));
 						}
 						catch (...)
@@ -722,13 +722,13 @@ namespace eastl
 					{
 						T tmp(eastl::move(this->mValue));
 
-						eastl::destroy_at(&this->mValue);
+						eastl::destroy_at(eastl::addressof(this->mValue));
 						try
 						{
 							// this may throw
 							eastl::construct_at(eastl::addressof(this->mError), eastl::move(other.mError));
 
-							eastl::destroy_at(&other.mError);
+							eastl::destroy_at(eastl::addressof(other.mError));
 							eastl::construct_at(eastl::addressof(other.mValue), eastl::move(tmp));
 						}
 						catch (...)
@@ -1395,7 +1395,7 @@ namespace eastl
 				{
 					// other has an error and this has a value, we need to swap them around.
 					eastl::construct_at(eastl::addressof(this->mError), eastl::move(other.mError));
-					eastl::destroy_at(&other.mError);
+					eastl::destroy_at(eastl::addressof(other.mError));
 					eastl::construct_at(eastl::addressof(other.mValue));
 
 					this->mHasValue = false;

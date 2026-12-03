@@ -1181,6 +1181,32 @@ int TestExpectedGeneric()
 		}
 	}
 
+	{
+		// expected takes the addresses of its value and error with addressof, so types whose operator& is deleted work.
+		struct NoAddressOf
+		{
+			explicit NoAddressOf(int value) noexcept : mValue(value) {}
+			NoAddressOf(const NoAddressOf&) = default;
+			NoAddressOf(NoAddressOf&&) = default;
+			NoAddressOf& operator=(const NoAddressOf&) = default;
+			NoAddressOf& operator=(NoAddressOf&&) = default;
+			~NoAddressOf() {}
+			void operator&() const = delete;
+			int mValue;
+		};
+
+		expected<NoAddressOf, NoAddressOf> e1(in_place, 1);
+		expected<NoAddressOf, NoAddressOf> e2(unexpect, 2);
+		e1.swap(e2);
+		EATEST_VERIFY(!e1.has_value() && e1.error().mValue == 2 && e2.has_value() && e2->mValue == 1);
+		e1 = NoAddressOf(3);
+		EATEST_VERIFY(e1.has_value() && e1->mValue == 3);
+		e1 = eastl::unexpected<NoAddressOf>(eastl::in_place, 4);
+		EATEST_VERIFY(!e1.has_value() && e1.error().mValue == 4);
+		e1.emplace(5);
+		EATEST_VERIFY(e1.has_value() && e1->mValue == 5);
+	}
+
 	return nErrorCount;
 }
 
@@ -1668,6 +1694,28 @@ int TestExpectedVoid()
 			EATEST_VERIFY(e1.error() == TestError::Error2);
 			counter = 0;
 		}
+	}
+
+	{
+		// expected<void, E> takes the address of its error with addressof, so error types whose operator& is deleted work.
+		struct NoAddressOf
+		{
+			explicit NoAddressOf(int value) noexcept : mValue(value) {}
+			NoAddressOf(const NoAddressOf&) = default;
+			NoAddressOf(NoAddressOf&&) = default;
+			NoAddressOf& operator=(const NoAddressOf&) = default;
+			NoAddressOf& operator=(NoAddressOf&&) = default;
+			~NoAddressOf() {}
+			void operator&() const = delete;
+			int mValue;
+		};
+
+		expected<void, NoAddressOf> e1;
+		expected<void, NoAddressOf> e2(unexpect, 1);
+		e1.swap(e2);
+		EATEST_VERIFY(!e1.has_value() && e1.error().mValue == 1 && e2.has_value());
+		e1.emplace();
+		EATEST_VERIFY(e1.has_value());
 	}
 
 	return nErrorCount;
