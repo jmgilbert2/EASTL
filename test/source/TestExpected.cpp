@@ -177,6 +177,38 @@ namespace NoexceptExpectedTest
 	EASTL_TEST_NOEXCEPT    (declval<const NN&>() == declval<const UN&>());
 	EASTL_TEST_NOT_NOEXCEPT(declval<const NT&>() == declval<const UT&>());
 
+	// The comparisons' conditions test the conversion to bool their bodies make: implicit where they return the result
+	// of the elements' ==, a static_cast in expected == value and expected == unexpected. The results of SN's and ST's
+	// == convert to bool implicitly through int, and explicitly through operator bool; only one of them can throw.
+	struct ImplicitNothrowBool
+	{
+		operator int() const noexcept;
+		explicit operator bool() const;
+	};
+
+	struct ExplicitNothrowBool
+	{
+		operator int() const;
+		explicit operator bool() const noexcept;
+	};
+
+	template <class Result>
+	struct SplitCompared
+	{
+		friend Result operator==(const SplitCompared&, const SplitCompared&) noexcept;
+	};
+
+	using SN = SplitCompared<ImplicitNothrowBool>;
+	using ST = SplitCompared<ExplicitNothrowBool>;
+	EASTL_TEST_NOEXCEPT    (declval<const unexpected<SN>&>() == declval<const unexpected<SN>&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<const unexpected<ST>&>() == declval<const unexpected<ST>&>());
+	EASTL_TEST_NOEXCEPT    (declval<const expected<SN, int>&>() == declval<const expected<SN, int>&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<const expected<ST, int>&>() == declval<const expected<ST, int>&>());
+	EASTL_TEST_NOEXCEPT    (declval<const expected<int, SN>&>() == declval<const expected<int, SN>&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<const expected<int, ST>&>() == declval<const expected<int, ST>&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<const expected<SN, int>&>() == declval<const SN&>());
+	EASTL_TEST_NOEXCEPT    (declval<const expected<ST, int>&>() == declval<const ST&>());
+
 	// expected<void, E>
 	EASTL_TEST_NOEXCEPT    (VN(declval<const VN&>()));
 	EASTL_TEST_NOT_NOEXCEPT(VT(declval<const VT&>()));

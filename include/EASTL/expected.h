@@ -120,7 +120,7 @@ namespace eastl
 		// equality operator
 		template <class E2>
 		friend constexpr bool operator==(const unexpected& x, const unexpected<E2>& y)
-		    noexcept(noexcept(static_cast<bool>(x.error() == y.error())))
+		    noexcept(noexcept(internal::is_nothrow_convertible_test<bool>(x.error() == y.error())))
 		{
 			return x.mError == y.mError;
 		}
@@ -1150,7 +1150,8 @@ namespace eastl
 		// equality operators
 		template <class T2, class E2>
 		friend constexpr bool operator==(const expected& x, const expected<T2, E2>& y)
-		    noexcept(noexcept(static_cast<bool>(*x == *y)) && noexcept(static_cast<bool>(x.error() == y.error())))
+		    noexcept(noexcept(internal::is_nothrow_convertible_test<bool>(*x == *y)) &&
+		             noexcept(internal::is_nothrow_convertible_test<bool>(x.error() == y.error())))
 		{
 			if (x.has_value() != y.has_value())
 			{
