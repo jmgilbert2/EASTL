@@ -38,12 +38,12 @@ namespace NoexceptVariantTest
 	};
 
 	// Alternatives whose hash's default constructor may throw, or whose hash returns a proxy whose conversion to size_t
-	// may throw; the calls themselves can't.
+	// may throw; the calls themselves can't. TestVariantHash hashes a variant<int, HashProxyElem>.
 	struct HashCtorElem {};
 	struct HashProxyElem {};
 	struct HashProxy
 	{
-		operator size_t() const;
+		operator size_t() const { return 7; }
 	};
 
 	// A move-only type whose move constructor may throw.
@@ -72,7 +72,7 @@ namespace eastl
 	template <>
 	struct hash<NoexceptVariantTest::HashProxyElem>
 	{
-		NoexceptVariantTest::HashProxy operator()(const NoexceptVariantTest::HashProxyElem&) const EA_NOEXCEPT;
+		NoexceptVariantTest::HashProxy operator()(const NoexceptVariantTest::HashProxyElem&) const EA_NOEXCEPT { return {}; }
 	};
 }
 
@@ -206,6 +206,13 @@ int TestVariantHash()
 		using variant_type = variant<int, int>;
 		hash<variant_type> hasher;
 		VERIFY(hasher(variant_type{ in_place_index<0>, 10 }) != hasher(variant_type{ in_place_index<1>, 10 }));
+	}
+
+	// The alternatives' hashes may return different types, each convertible to size_t.
+	{
+		using variant_type = variant<int, NoexceptVariantTest::HashProxyElem>;
+		hash<variant_type> hasher;
+		VERIFY(hasher(variant_type{ in_place_index<0>, 7 }) != hasher(variant_type{ in_place_index<1> }));
 	}
 
 	struct no_hash {};

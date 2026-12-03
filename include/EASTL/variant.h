@@ -710,7 +710,7 @@ namespace eastl
 			if (obj.valueless_by_exception())
 				return 0;
 
-			auto genericVisitor = [](const auto& thisAlternative)
+			auto genericVisitor = [](const auto& thisAlternative) -> size_t
 			{
 				using alternative_t = remove_const_t<remove_reference_t<decltype(thisAlternative)>>;
 				return hash<alternative_t>{}(thisAlternative);
