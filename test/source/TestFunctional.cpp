@@ -53,8 +53,8 @@ namespace NoexceptFunctionalTest
 		friend ThrowingBool operator<(const ThrowingBoolOperand&, const ThrowingBoolOperand&) EA_NOEXCEPT;
 	};
 
-	struct NothrowCallable { bool operator()(int) const EA_NOEXCEPT; bool operator()(int) EA_NOEXCEPT; int member; bool func(int) EA_NOEXCEPT; bool cfunc(int) const EA_NOEXCEPT; };
-	struct ThrowingCallable { bool operator()(int) const; bool operator()(int); int member; bool func(int); bool cfunc(int) const; };
+	struct NothrowCallable { bool operator()(int) const EA_NOEXCEPT; bool operator()(int) EA_NOEXCEPT; int mMember; bool func(int) EA_NOEXCEPT; bool cfunc(int) const EA_NOEXCEPT; };
+	struct ThrowingCallable { bool operator()(int) const; bool operator()(int); int mMember; bool func(int); bool cfunc(int) const; };
 	enum UnscopedEnum { UnscopedEnumValue };
 	enum class ScopedEnum { Value };
 
@@ -118,7 +118,7 @@ namespace NoexceptFunctionalTest
 	static_assert(noexcept(eastl::declval<eastl::reference_wrapper<NothrowCallable>&>()(1)), "reference_wrapper<NothrowCallable>::operator() is noexcept");
 	static_assert(!noexcept(eastl::declval<eastl::reference_wrapper<ThrowingCallable>&>()(1)), "reference_wrapper<ThrowingCallable>::operator() may throw");
 
-	static_assert(noexcept(eastl::mem_fn(&NothrowCallable::member)), "mem_fn(data member) is noexcept");
+	static_assert(noexcept(eastl::mem_fn(&NothrowCallable::mMember)), "mem_fn(data member) is noexcept");
 	static_assert(noexcept(eastl::mem_fn(&NothrowCallable::func)), "mem_fn(member function) is noexcept");
 	static_assert(noexcept(eastl::mem_fn(&NothrowCallable::cfunc)), "mem_fn(const member function) is noexcept");
 	static_assert(noexcept(eastl::mem_fn(&ThrowingCallable::func)), "mem_fn of a member function that may throw is noexcept");

@@ -51,11 +51,11 @@ namespace NoexceptUtilityTest
 		CopyThrowing& operator=(const CopyThrowing&); CopyThrowing& operator=(CopyThrowing&&) EA_NOEXCEPT;
 	};
 
-	typedef eastl::pair<Nothrow, Nothrow>         NothrowPair;
-	typedef eastl::pair<Throwing, Throwing>       ThrowingPair;
-	typedef eastl::pair<Nothrow, Throwing>        MixedPair;
+	typedef eastl::pair<Nothrow, Nothrow>           NothrowPair;
+	typedef eastl::pair<Throwing, Throwing>         ThrowingPair;
+	typedef eastl::pair<Nothrow, Throwing>          MixedPair;
 	typedef eastl::pair<CopyThrowing, CopyThrowing> CopyThrowingPair;
-	typedef eastl::pair<int, int>                 IntPair;
+	typedef eastl::pair<int, int>                   IntPair;
 
 	// Constructors.
 	static_assert(noexcept(NothrowPair()), "pair() is noexcept when the elements' default constructors are");

@@ -32,27 +32,27 @@ namespace NoexceptIteratorTest
 		typedef int*                              pointer;
 		typedef int&                              reference;
 
-		Iter() EA_NOEXCEPT_IF(Nothrow);
-		Iter(const Iter&) EA_NOEXCEPT_IF(Nothrow);
-		Iter& operator=(const Iter&) EA_NOEXCEPT_IF(Nothrow);
-		int& operator*() const EA_NOEXCEPT_IF(Nothrow);
-		int* operator->() const EA_NOEXCEPT_IF(Nothrow);
-		Iter& operator++() EA_NOEXCEPT_IF(Nothrow);
-		Iter operator++(int) EA_NOEXCEPT_IF(Nothrow);
-		Iter& operator--() EA_NOEXCEPT_IF(Nothrow);
-		Iter operator--(int) EA_NOEXCEPT_IF(Nothrow);
-		Iter& operator+=(ptrdiff_t) EA_NOEXCEPT_IF(Nothrow);
-		Iter& operator-=(ptrdiff_t) EA_NOEXCEPT_IF(Nothrow);
-		Iter operator+(ptrdiff_t) const EA_NOEXCEPT_IF(Nothrow);
-		Iter operator-(ptrdiff_t) const EA_NOEXCEPT_IF(Nothrow);
-		int& operator[](ptrdiff_t) const EA_NOEXCEPT_IF(Nothrow);
-		friend ptrdiff_t operator-(const Iter&, const Iter&) EA_NOEXCEPT_IF(Nothrow);
-		friend bool operator==(const Iter&, const Iter&) EA_NOEXCEPT_IF(Nothrow);
-		friend bool operator!=(const Iter&, const Iter&) EA_NOEXCEPT_IF(Nothrow);
-		friend bool operator<(const Iter&, const Iter&) EA_NOEXCEPT_IF(Nothrow);
-		friend bool operator>(const Iter&, const Iter&) EA_NOEXCEPT_IF(Nothrow);
-		friend bool operator<=(const Iter&, const Iter&) EA_NOEXCEPT_IF(Nothrow);
-		friend bool operator>=(const Iter&, const Iter&) EA_NOEXCEPT_IF(Nothrow);
+		Iter() noexcept(Nothrow);
+		Iter(const Iter&) noexcept(Nothrow);
+		Iter& operator=(const Iter&) noexcept(Nothrow);
+		int& operator*() const noexcept(Nothrow);
+		int* operator->() const noexcept(Nothrow);
+		Iter& operator++() noexcept(Nothrow);
+		Iter operator++(int) noexcept(Nothrow);
+		Iter& operator--() noexcept(Nothrow);
+		Iter operator--(int) noexcept(Nothrow);
+		Iter& operator+=(ptrdiff_t) noexcept(Nothrow);
+		Iter& operator-=(ptrdiff_t) noexcept(Nothrow);
+		Iter operator+(ptrdiff_t) const noexcept(Nothrow);
+		Iter operator-(ptrdiff_t) const noexcept(Nothrow);
+		int& operator[](ptrdiff_t) const noexcept(Nothrow);
+		friend ptrdiff_t operator-(const Iter&, const Iter&) noexcept(Nothrow);
+		friend bool operator==(const Iter&, const Iter&) noexcept(Nothrow);
+		friend bool operator!=(const Iter&, const Iter&) noexcept(Nothrow);
+		friend bool operator<(const Iter&, const Iter&) noexcept(Nothrow);
+		friend bool operator>(const Iter&, const Iter&) noexcept(Nothrow);
+		friend bool operator<=(const Iter&, const Iter&) noexcept(Nothrow);
+		friend bool operator>=(const Iter&, const Iter&) noexcept(Nothrow);
 	};
 	typedef Iter<true>  NothrowIter;
 	typedef Iter<false> ThrowingIter;
@@ -167,19 +167,19 @@ namespace NoexceptIteratorTest
 		typedef int*                              pointer;
 		typedef int&                              reference;
 
-		CopyThrowingIter() EA_NOEXCEPT;
+		CopyThrowingIter() noexcept;
 		CopyThrowingIter(const CopyThrowingIter&);
-		CopyThrowingIter(CopyThrowingIter&&) EA_NOEXCEPT;
+		CopyThrowingIter(CopyThrowingIter&&) noexcept;
 		CopyThrowingIter& operator=(const CopyThrowingIter&);
-		CopyThrowingIter& operator=(CopyThrowingIter&&) EA_NOEXCEPT;
-		int& operator*() const EA_NOEXCEPT;
-		CopyThrowingIter& operator++() EA_NOEXCEPT;
-		CopyThrowingIter& operator--() EA_NOEXCEPT;
-		friend ptrdiff_t operator-(const CopyThrowingIter&, const CopyThrowingIter&) EA_NOEXCEPT;
-		friend bool operator==(const CopyThrowingIter&, const CopyThrowingIter&) EA_NOEXCEPT;
-		friend bool operator!=(const CopyThrowingIter&, const CopyThrowingIter&) EA_NOEXCEPT;
-		friend bool operator<(const CopyThrowingIter&, const CopyThrowingIter&) EA_NOEXCEPT;
-		friend ThrowingBool operator>(const CopyThrowingIter&, const CopyThrowingIter&) EA_NOEXCEPT;
+		CopyThrowingIter& operator=(CopyThrowingIter&&) noexcept;
+		int& operator*() const noexcept;
+		CopyThrowingIter& operator++() noexcept;
+		CopyThrowingIter& operator--() noexcept;
+		friend ptrdiff_t operator-(const CopyThrowingIter&, const CopyThrowingIter&) noexcept;
+		friend bool operator==(const CopyThrowingIter&, const CopyThrowingIter&) noexcept;
+		friend bool operator!=(const CopyThrowingIter&, const CopyThrowingIter&) noexcept;
+		friend bool operator<(const CopyThrowingIter&, const CopyThrowingIter&) noexcept;
+		friend ThrowingBool operator>(const CopyThrowingIter&, const CopyThrowingIter&) noexcept;
 	};
 	typedef eastl::reverse_iterator<CopyThrowingIter> CopyThrowingReverseIter;
 	typedef eastl::move_iterator<CopyThrowingIter>    CopyThrowingMoveIter;
@@ -220,18 +220,18 @@ namespace NoexceptIteratorTest
 	template <bool Nothrow>
 	struct Range
 	{
-		int* begin() EA_NOEXCEPT_IF(Nothrow);
-		int* end() EA_NOEXCEPT_IF(Nothrow);
-		const int* begin() const EA_NOEXCEPT_IF(Nothrow);
-		const int* end() const EA_NOEXCEPT_IF(Nothrow);
-		eastl::reverse_iterator<int*> rbegin() EA_NOEXCEPT_IF(Nothrow);
-		eastl::reverse_iterator<int*> rend() EA_NOEXCEPT_IF(Nothrow);
-		eastl::reverse_iterator<const int*> rbegin() const EA_NOEXCEPT_IF(Nothrow);
-		eastl::reverse_iterator<const int*> rend() const EA_NOEXCEPT_IF(Nothrow);
-		size_t size() const EA_NOEXCEPT_IF(Nothrow);
-		bool empty() const EA_NOEXCEPT_IF(Nothrow);
-		int* data() EA_NOEXCEPT_IF(Nothrow);
-		const int* data() const EA_NOEXCEPT_IF(Nothrow);
+		int* begin() noexcept(Nothrow);
+		int* end() noexcept(Nothrow);
+		const int* begin() const noexcept(Nothrow);
+		const int* end() const noexcept(Nothrow);
+		eastl::reverse_iterator<int*> rbegin() noexcept(Nothrow);
+		eastl::reverse_iterator<int*> rend() noexcept(Nothrow);
+		eastl::reverse_iterator<const int*> rbegin() const noexcept(Nothrow);
+		eastl::reverse_iterator<const int*> rend() const noexcept(Nothrow);
+		size_t size() const noexcept(Nothrow);
+		bool empty() const noexcept(Nothrow);
+		int* data() noexcept(Nothrow);
+		const int* data() const noexcept(Nothrow);
 	};
 
 	#define EASTL_TEST_NOEXCEPT_RANGE(R, Expected) \
@@ -284,7 +284,7 @@ namespace NoexceptIteratorTest
 		typedef ptrdiff_t                         difference_type;
 		typedef int*                              pointer;
 		typedef int&                              reference;
-		RefProxy operator[](ptrdiff_t) const EA_NOEXCEPT;
+		RefProxy operator[](ptrdiff_t) const noexcept;
 	};
 	static_assert(!noexcept(eastl::declval<const eastl::reverse_iterator<ProxySubscriptIter>&>()[1]), "reverse_iterator::operator[] may throw if converting the subscript to reference may");
 
@@ -293,11 +293,11 @@ namespace NoexceptIteratorTest
 	struct BoolProxy
 	{
 		bool mValue;
-		operator bool() const EA_NOEXCEPT { return mValue; }
+		operator bool() const noexcept { return mValue; }
 		bool operator!() const = delete;
 	};
 	struct ProxySentinel {};
-	inline BoolProxy operator==(int* const& i, const ProxySentinel&) EA_NOEXCEPT { return BoolProxy{i == nullptr}; }
+	inline BoolProxy operator==(int* const& i, const ProxySentinel&) noexcept { return BoolProxy{i == nullptr}; }
 
 	// == converts the comparison to bool implicitly, which SplitBool does through int, giving true; its explicit
 	// conversion gives false. The C++17 != negates ==, as C++20's rewritten != does (TestIterator_moveIterator).

@@ -32,11 +32,11 @@
 // too: it compares the memory, without any user-provided operation.
 namespace NoexceptAlgorithmTest
 {
-	struct Nothrow { Nothrow() EA_NOEXCEPT; Nothrow(const Nothrow&) EA_NOEXCEPT; };
+	struct Nothrow { Nothrow() noexcept; Nothrow(const Nothrow&) noexcept; };
 	struct Throwing { Throwing(); Throwing(const Throwing&); };
-	bool operator<(const Nothrow&, const Nothrow&) EA_NOEXCEPT;
+	bool operator<(const Nothrow&, const Nothrow&) noexcept;
 	bool operator<(const Throwing&, const Throwing&);
-	struct NothrowCompare { bool operator()(const Nothrow&, const Nothrow&) const EA_NOEXCEPT; bool operator()(const Throwing&, const Throwing&) const EA_NOEXCEPT; };
+	struct NothrowCompare { bool operator()(const Nothrow&, const Nothrow&) const noexcept; bool operator()(const Throwing&, const Throwing&) const noexcept; };
 	struct ThrowingCompare { bool operator()(const Nothrow&, const Nothrow&) const; bool operator()(const Throwing&, const Throwing&) const; };
 
 	static_assert(noexcept(eastl::min(1, 2)) && noexcept(eastl::max(1, 2)) && noexcept(eastl::min_alt(1, 2)) && noexcept(eastl::max_alt(1, 2)), "min and max of scalars are noexcept");
@@ -57,13 +57,13 @@ namespace NoexceptAlgorithmTest
 	static_assert(!noexcept(eastl::min_alt(Level::Low, Level::High)) && !noexcept(eastl::max_alt(Level::Low, Level::High)), "min_alt and max_alt of an enumeration may throw when its operator< may");
 	static_assert(noexcept(eastl::min(BuiltinLevel::Low, BuiltinLevel::High)) && noexcept(eastl::max_alt(BuiltinLevel::Low, BuiltinLevel::High)), "min and max of an enumeration with the built-in operator< are noexcept");
 
-	static_assert(noexcept(eastl::lexicographical_compare(static_cast<const char*>(nullptr), static_cast<const char*>(nullptr), static_cast<const char*>(nullptr), static_cast<const char*>(nullptr))), "lexicographical_compare(const char*) is noexcept");
-	static_assert(noexcept(eastl::lexicographical_compare(static_cast<char*>(nullptr), static_cast<char*>(nullptr), static_cast<char*>(nullptr), static_cast<char*>(nullptr))), "lexicographical_compare(char*) is noexcept");
-	static_assert(noexcept(eastl::lexicographical_compare(static_cast<const unsigned char*>(nullptr), static_cast<const unsigned char*>(nullptr), static_cast<const unsigned char*>(nullptr), static_cast<const unsigned char*>(nullptr))), "lexicographical_compare(const unsigned char*) is noexcept");
-	static_assert(noexcept(eastl::lexicographical_compare(static_cast<unsigned char*>(nullptr), static_cast<unsigned char*>(nullptr), static_cast<unsigned char*>(nullptr), static_cast<unsigned char*>(nullptr))), "lexicographical_compare(unsigned char*) is noexcept");
-	static_assert(noexcept(eastl::lexicographical_compare(static_cast<const signed char*>(nullptr), static_cast<const signed char*>(nullptr), static_cast<const signed char*>(nullptr), static_cast<const signed char*>(nullptr))), "lexicographical_compare(const signed char*) is noexcept");
-	static_assert(noexcept(eastl::lexicographical_compare(static_cast<signed char*>(nullptr), static_cast<signed char*>(nullptr), static_cast<signed char*>(nullptr), static_cast<signed char*>(nullptr))), "lexicographical_compare(signed char*) is noexcept");
-	static_assert(!noexcept(eastl::lexicographical_compare(static_cast<const int*>(nullptr), static_cast<const int*>(nullptr), static_cast<const int*>(nullptr), static_cast<const int*>(nullptr))), "the generic lexicographical_compare may throw");
+	static_assert(noexcept(eastl::lexicographical_compare(eastl::declval<const char*>(), eastl::declval<const char*>(), eastl::declval<const char*>(), eastl::declval<const char*>())), "lexicographical_compare(const char*) is noexcept");
+	static_assert(noexcept(eastl::lexicographical_compare(eastl::declval<char*>(), eastl::declval<char*>(), eastl::declval<char*>(), eastl::declval<char*>())), "lexicographical_compare(char*) is noexcept");
+	static_assert(noexcept(eastl::lexicographical_compare(eastl::declval<const unsigned char*>(), eastl::declval<const unsigned char*>(), eastl::declval<const unsigned char*>(), eastl::declval<const unsigned char*>())), "lexicographical_compare(const unsigned char*) is noexcept");
+	static_assert(noexcept(eastl::lexicographical_compare(eastl::declval<unsigned char*>(), eastl::declval<unsigned char*>(), eastl::declval<unsigned char*>(), eastl::declval<unsigned char*>())), "lexicographical_compare(unsigned char*) is noexcept");
+	static_assert(noexcept(eastl::lexicographical_compare(eastl::declval<const signed char*>(), eastl::declval<const signed char*>(), eastl::declval<const signed char*>(), eastl::declval<const signed char*>())), "lexicographical_compare(const signed char*) is noexcept");
+	static_assert(noexcept(eastl::lexicographical_compare(eastl::declval<signed char*>(), eastl::declval<signed char*>(), eastl::declval<signed char*>(), eastl::declval<signed char*>())), "lexicographical_compare(signed char*) is noexcept");
+	static_assert(!noexcept(eastl::lexicographical_compare(eastl::declval<const int*>(), eastl::declval<const int*>(), eastl::declval<const int*>(), eastl::declval<const int*>())), "the generic lexicographical_compare may throw");
 }
 
 namespace eastl

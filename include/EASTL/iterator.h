@@ -326,8 +326,10 @@ EASTL_INTERNAL_RESTORE_DEPRECATED()
 		friend struct internal::iterator_adaptor_access;
 
 	public:
-		EA_CPP14_CONSTEXPR reverse_iterator() EA_NOEXCEPT_IF(eastl::is_nothrow_default_constructible<Iterator>::value) // It's important that we construct mIterator, because if Iterator
-			: mIterator() { }					   // is a pointer, there's a difference between doing it and not.
+		// It's important that we construct mIterator, because if Iterator is a pointer, there's a difference between doing
+		// it and not.
+		EA_CPP14_CONSTEXPR reverse_iterator() EA_NOEXCEPT_IF(eastl::is_nothrow_default_constructible<Iterator>::value)
+			: mIterator() { }
 
 		EA_CPP14_CONSTEXPR explicit reverse_iterator(iterator_type i) EA_NOEXCEPT_IF(eastl::is_nothrow_move_constructible<Iterator>::value)
 			: mIterator(eastl::move(i)) { }

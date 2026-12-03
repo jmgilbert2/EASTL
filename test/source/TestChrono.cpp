@@ -16,7 +16,7 @@ namespace NoexceptChronoTest
 	// A class type, which is not arithmetic, whose copy doesn't throw.
 	struct ClassRep
 	{
-		ClassRep() EA_NOEXCEPT; ClassRep(int) EA_NOEXCEPT; ClassRep(const ClassRep&) EA_NOEXCEPT; ClassRep& operator=(const ClassRep&) EA_NOEXCEPT;
+		ClassRep() noexcept; ClassRep(int) noexcept; ClassRep(const ClassRep&) noexcept; ClassRep& operator=(const ClassRep&) noexcept;
 		ClassRep& operator++(); ClassRep operator++(int); ClassRep& operator--(); ClassRep operator--(int);
 		ClassRep& operator+=(const ClassRep&); ClassRep& operator-=(const ClassRep&); ClassRep& operator*=(const ClassRep&);
 		ClassRep& operator/=(const ClassRep&); ClassRep& operator%=(const ClassRep&);
@@ -27,9 +27,10 @@ namespace NoexceptChronoTest
 	typedef eastl::chrono::duration<long long, eastl::milli>   MilliDuration;
 	typedef eastl::chrono::duration<double>                    DoubleDuration;
 	typedef eastl::chrono::duration<ClassRep>                  ClassDuration;
-	typedef eastl::chrono::time_point<eastl::chrono::system_clock, MilliDuration> MilliTimePoint;
+
+	typedef eastl::chrono::time_point<eastl::chrono::system_clock, MilliDuration>          MilliTimePoint;
 	typedef eastl::chrono::time_point<eastl::chrono::system_clock, eastl::chrono::seconds> SecondsTimePoint;
-	typedef eastl::chrono::time_point<eastl::chrono::system_clock, ClassDuration> ClassTimePoint;
+	typedef eastl::chrono::time_point<eastl::chrono::system_clock, ClassDuration>          ClassTimePoint;
 
 	// duration_values and the static members.
 	static_assert(noexcept(eastl::chrono::duration_values<int>::zero()) && noexcept(eastl::chrono::duration_values<int>::max()) && noexcept(eastl::chrono::duration_values<int>::min()), "duration_values is noexcept");
