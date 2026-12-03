@@ -227,6 +227,22 @@ namespace NoexceptOptionalTest
 	EASTL_TEST_NOEXCEPT    (declval<const OSN&>() > declval<const SN&>());
 	EASTL_TEST_NOT_NOEXCEPT(declval<const OST&>() > declval<const ST&>());
 
+	// A comparison result that converts both to and from bool: in a conditional expression with a bool operand, the two
+	// conversions are ambiguous, so the comparisons return it from a return statement (TestOptional).
+	struct TwoWayBool
+	{
+		TwoWayBool(bool b) noexcept : mValue(b) {}
+		operator bool() const noexcept { return mValue; }
+		bool mValue;
+	};
+
+	struct TwoWayCompared
+	{
+		int mValue;
+		friend TwoWayBool operator==(const TwoWayCompared& a, const TwoWayCompared& b) noexcept { return a.mValue == b.mValue; }
+		friend TwoWayBool operator<(const TwoWayCompared& a, const TwoWayCompared& b) noexcept { return a.mValue < b.mValue; }
+	};
+
 	#undef EASTL_TEST_NOEXCEPT
 	#undef EASTL_TEST_NOT_NOEXCEPT
 }
@@ -764,6 +780,17 @@ int TestOptional()
 		VERIFY(o == SN{});
 		VERIFY(!(o != SN{}));
 		VERIFY(!(SN{} != o));
+	}
+	{
+		// The comparisons work when the values' comparison returns a type that converts both to and from bool.
+		using NoexceptOptionalTest::TwoWayCompared;
+		const optional<TwoWayCompared> o1(TwoWayCompared{1}), o2(TwoWayCompared{2}), none;
+		const TwoWayCompared v1{1}, v2{2};
+		VERIFY(o1 == o1 && !(o1 == o2) && o1 != o2 && none == none && !(none == o1));
+		VERIFY(o1 < o2 && !(o2 < o1) && none < o1 && !(o1 < none) && o1 <= o2 && o2 > o1 && o2 >= o1);
+		VERIFY(o1 == v1 && v1 == o1 && o1 != v2 && v2 != o1 && !(none == v1) && none != v1);
+		VERIFY(o1 < v2 && v1 < o2 && none < v1 && !(v1 < none) && o2 > v1 && v2 > o1 && v1 > none);
+		VERIFY(o1 <= v1 && v1 <= o1 && o1 >= v1 && v1 >= o1);
 	}
 	{
 		{

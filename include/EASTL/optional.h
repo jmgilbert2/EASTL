@@ -847,14 +847,22 @@ namespace eastl
 	inline EA_CONSTEXPR bool operator==(const optional<T>& lhs, const optional<T>& rhs)
 		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(internal::is_nothrow_convertible_test<bool>(*lhs == *rhs)))
 	{
-		return (bool(lhs) != bool(rhs)) ? false : (bool(lhs) == false) ? true : *lhs == *rhs;
+		if (bool(lhs) != bool(rhs))
+			return false;
+		if (!bool(lhs))
+			return true;
+		return *lhs == *rhs;
 	}
 
 	template <class T>
 	inline EA_CONSTEXPR bool operator<(const optional<T>& lhs, const optional<T>& rhs)
 		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(internal::is_nothrow_convertible_test<bool>(*lhs < *rhs)))
 	{
-	    return (!bool(rhs)) ? false : (!bool(lhs)) ? true : *lhs < *rhs;
+		if (!bool(rhs))
+			return false;
+		if (!bool(lhs))
+			return true;
+		return *lhs < *rhs;
     }
 
     template <class T>
@@ -952,12 +960,20 @@ namespace eastl
     template <class T>
     inline EA_CONSTEXPR bool operator==(const optional<T>& opt, const T& value)
 		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(internal::is_nothrow_convertible_test<bool>(*opt == value)))
-		{ return bool(opt) ? *opt == value : false; }
+	{
+		if (opt)
+			return *opt == value;
+		return false;
+	}
 
     template <class T>
     inline EA_CONSTEXPR bool operator==(const T& value, const optional<T>& opt)
 		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(internal::is_nothrow_convertible_test<bool>(value == *opt)))
-		{ return bool(opt) ? value == *opt : false; }
+	{
+		if (opt)
+			return value == *opt;
+		return false;
+	}
 
     template <class T>
     inline EA_CONSTEXPR bool operator!=(const optional<T>& opt, const T& value)
@@ -972,12 +988,20 @@ namespace eastl
     template <class T>
     inline EA_CONSTEXPR bool operator<(const optional<T>& opt, const T& value)
 		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(internal::is_nothrow_convertible_test<bool>(*opt < value)))
-		{ return bool(opt) ? *opt < value  : true; }
+	{
+		if (opt)
+			return *opt < value;
+		return true;
+	}
 
     template <class T>
     inline EA_CONSTEXPR bool operator<(const T& value, const optional<T>& opt)
 		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(internal::is_nothrow_convertible_test<bool>(value < *opt)))
-		{ return bool(opt) ? value < *opt  : false;  }
+	{
+		if (opt)
+			return value < *opt;
+		return false;
+	}
 
     template <class T>
     inline EA_CONSTEXPR bool operator<=(const optional<T>& opt, const T& value)
@@ -992,12 +1016,20 @@ namespace eastl
     template <class T>
     inline EA_CONSTEXPR bool operator>(const optional<T>& opt, const T& value)
 		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(internal::is_nothrow_convertible_test<bool>(value < *opt)))
-		{ return bool(opt) ? value < *opt  : false; }
+	{
+		if (opt)
+			return value < *opt;
+		return false;
+	}
 
     template <class T>
     inline EA_CONSTEXPR bool operator>(const T& value, const optional<T>& opt)
 		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(internal::is_nothrow_convertible_test<bool>(*opt < value)))
-		{ return bool(opt) ? *opt < value  : true; }
+	{
+		if (opt)
+			return *opt < value;
+		return true;
+	}
 
     template <class T>
     inline EA_CONSTEXPR bool operator>=(const optional<T>& opt, const T& value)
