@@ -1454,6 +1454,9 @@ namespace eastl
 		iterator itFirst(first.mpContainer, first.mContainerIterator, first.mpBegin); // We merely copy from const_iterator to iterator.
 		iterator itLast(last.mpContainer, last.mContainerIterator, last.mpBegin);
 
+		if(itFirst == itLast) // Nothing to erase, and moving [itLast, end()) onto itself would leave the elements moved from.
+			return itFirst;
+
 		typename iterator::difference_type d = eastl::distance(itFirst, itLast);
 
 		eastl::move(itLast, end(), itFirst);

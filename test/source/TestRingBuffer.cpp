@@ -133,6 +133,10 @@ int TestRingBuffer()
 		rb.erase(rb.begin());
 		EATEST_VERIFY((TestObject::sTOCopyAssignCount == copyAssignCount) && (TestObject::sTOMoveAssignCount == moveAssignCount + 2));
 		EATEST_VERIFY((rb.size() == 2) && (rb.front().mX == 2) && (rb.back().mX == 3));
+
+		// An empty range moves nothing (it moved the following elements onto themselves).
+		rb.erase(rb.begin(), rb.begin());
+		EATEST_VERIFY((TestObject::sTOMoveAssignCount == moveAssignCount + 2) && (rb.size() == 2) && (rb.front().mX == 2) && (rb.back().mX == 3));
 	}
 
 	// GCC prior to 4.1 has a fatal code generation bug in string arrays, which we use below.
