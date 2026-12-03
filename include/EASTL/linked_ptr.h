@@ -67,7 +67,7 @@ namespace eastl
 		T* mpValue; /// The owned pointer.
 
 		template <typename U, typename D>
-		void link(const linked_ptr<U, D>& linkedPtr)
+		void link(const linked_ptr<U, D>& linkedPtr) EA_NOEXCEPT
 		{   // This code can only be called when we are in a reset state.
 			// assert(!mpValue && (mpNext == mpPrev));
 			mpNext           = linkedPtr.mpNext;
@@ -85,7 +85,7 @@ namespace eastl
 
 		/// linked_ptr
 		/// Default constructor.
-		linked_ptr() 
+		linked_ptr() EA_NOEXCEPT 
 			: mpValue(NULL)
 		{
 			mpPrev = mpNext = this;
@@ -95,7 +95,7 @@ namespace eastl
 		/// linked_ptr
 		/// Takes ownership of the pointer. It is OK if the input pointer is null.
 		template <typename U>
-		explicit linked_ptr(U* pValue) 
+		explicit linked_ptr(U* pValue) EA_NOEXCEPT 
 			: mpValue(pValue)
 		{
 			mpPrev = mpNext = this;
@@ -107,7 +107,7 @@ namespace eastl
 		/// If we want a shared_ptr constructor that is templated on linked_ptr<U>,
 		/// then we need to make it in addition to this function, as otherwise 
 		/// the compiler will generate this function and things will go wrong.
-		linked_ptr(const linked_ptr& linkedPtr)
+		linked_ptr(const linked_ptr& linkedPtr) EA_NOEXCEPT
 			: mpValue(linkedPtr.mpValue)
 		{
 			if(mpValue)
@@ -120,7 +120,7 @@ namespace eastl
 		/// linked_ptr
 		/// Shares ownership of a pointer with another instance of linked_ptr.
 		template <typename U, typename D>
-		linked_ptr(const linked_ptr<U, D>& linkedPtr)
+		linked_ptr(const linked_ptr<U, D>& linkedPtr) EA_NOEXCEPT
 			: mpValue(linkedPtr.mpValue)
 		{
 			if(mpValue)
@@ -144,7 +144,7 @@ namespace eastl
 		/// If we want a shared_ptr operator= that is templated on linked_ptr<U>,
 		/// then we need to make it in addition to this function, as otherwise 
 		/// the compiler will generate this function and things will go wrong.
-		linked_ptr& operator=(const linked_ptr& linkedPtr)
+		linked_ptr& operator=(const linked_ptr& linkedPtr) EA_NOEXCEPT
 		{
 			if(linkedPtr.mpValue != mpValue)
 			{
@@ -163,7 +163,7 @@ namespace eastl
 		/// this function removes ownership of the old pointer and takes shared 
 		/// ownership of the new pointer and increments its reference count.
 		template <typename U, typename D>
-		linked_ptr& operator=(const linked_ptr<U, D>& linkedPtr)
+		linked_ptr& operator=(const linked_ptr<U, D>& linkedPtr) EA_NOEXCEPT
 		{
 			if(linkedPtr.mpValue != mpValue)
 			{
@@ -181,7 +181,7 @@ namespace eastl
 		/// current pointer is unlinked and possibly destroyed.
 		/// The new pointer can be NULL.
 		template <typename U>
-		linked_ptr& operator=(U* pValue)
+		linked_ptr& operator=(U* pValue) EA_NOEXCEPT
 		{
 			reset(pValue);
 			return *this;
@@ -194,7 +194,7 @@ namespace eastl
 		/// as the owned pointer, nothing is done. The passed in pointer
 		/// can be NULL, in which case the use count is set to 1.
 		template <typename U>
-		void reset(U* pValue)
+		void reset(U* pValue) EA_NOEXCEPT
 		{
 			if(pValue != mpValue)
 			{
@@ -217,7 +217,7 @@ namespace eastl
 		/// reset
 		/// Resets the container with NULL. If the current pointer
 		/// is non-NULL, it is unlinked and possibly destroyed.
-		void reset()
+		void reset() EA_NOEXCEPT
 		{
 			reset((T*)NULL);
 		}
@@ -247,7 +247,7 @@ namespace eastl
 
 		/// operator*
 		/// Returns the owner pointer dereferenced.
-		T& operator*() const
+		T& operator*() const EA_NOEXCEPT
 		{
 			return *mpValue;
 		}
@@ -255,7 +255,7 @@ namespace eastl
 
 		/// operator->
 		/// Allows access to the owned pointer via operator->()
-		T* operator->() const
+		T* operator->() const EA_NOEXCEPT
 		{
 			return mpValue;
 		}
@@ -265,7 +265,7 @@ namespace eastl
 		/// Returns the owned pointer. Note that this class does 
 		/// not provide an operator T() function. This is because such
 		/// a thing (automatic conversion) is deemed unsafe.
-		T* get() const
+		T* get() const EA_NOEXCEPT
 		{
 			return mpValue;
 		}
@@ -278,7 +278,7 @@ namespace eastl
 		/// proposed C++ standard and for debugging purposes. It is not
 		/// intended for runtime use given that its execution time is
 		/// not constant.
-		int use_count() const
+		int use_count() const EA_NOEXCEPT
 		{
 			int useCount(1);
 			
@@ -293,7 +293,7 @@ namespace eastl
 		/// unique
 		/// Returns true if the use count of the owned pointer is one.
 		/// The return value is true if the owned pointer is null.
-		bool unique() const
+		bool unique() const EA_NOEXCEPT
 		{
 			return (mpNext == static_cast<const linked_ptr_base*>(this));
 		}
@@ -305,7 +305,7 @@ namespace eastl
 		/// is that booleans automatically convert up to short, int, float, etc.
 		/// The result is that this: if(linkedPtr == 1) would yield true (bad).
 		typedef T* (this_type::*bool_)() const;
-		operator bool_() const
+		operator bool_() const EA_NOEXCEPT
 		{
 			if(mpValue)
 				return &this_type::get;
@@ -316,7 +316,7 @@ namespace eastl
 		/// operator!
 		/// This returns the opposite of operator bool; it returns true if 
 		/// the owned pointer is null. Some compilers require this and some don't.
-		bool operator!()
+		bool operator!() EA_NOEXCEPT
 		{
 			return (mpValue == NULL);
 		}
@@ -327,7 +327,7 @@ namespace eastl
 		/// references to the pointer by any other owners to be NULL.
 		/// This function can work properly only if all entries in the list 
 		/// refer to type T and none refer to any other type (e.g. U).
-		T* detach()
+		T* detach() EA_NOEXCEPT
 		{
 			T* const pValue = mpValue;
 
@@ -349,7 +349,7 @@ namespace eastl
 		/// pointer by any other owners to be NULL.
 		/// This function can work properly only if all entries in the list 
 		/// refer to type T and none refer to any other type (e.g. U).
-		void force_delete()
+		void force_delete() EA_NOEXCEPT
 		{
 			T* const pValue = detach();
 			Deleter del;
@@ -364,7 +364,7 @@ namespace eastl
 	/// Returns linked_ptr::get() via the input linked_ptr. Provided for compatibility
 	/// with certain well-known libraries that use this functionality.
 	template <typename T, typename D>
-	inline T* get_pointer(const linked_ptr<T, D>& linkedPtr)
+	inline T* get_pointer(const linked_ptr<T, D>& linkedPtr) EA_NOEXCEPT
 	{
 		return linkedPtr.get();
 	}
@@ -374,7 +374,7 @@ namespace eastl
 	/// Compares two linked_ptr objects for equality. Equality is defined as 
 	/// being true when the pointer shared between two linked_ptr objects is equal.
 	template <typename T, typename TD, typename U, typename UD>
-	inline bool operator==(const linked_ptr<T, TD>& linkedPtr1, const linked_ptr<U, UD>& linkedPtr2)
+	inline bool operator==(const linked_ptr<T, TD>& linkedPtr1, const linked_ptr<U, UD>& linkedPtr2) EA_NOEXCEPT
 	{
 		return (linkedPtr1.get() == linkedPtr2.get());
 	}
@@ -384,7 +384,7 @@ namespace eastl
 	/// Compares two linked_ptr objects for inequality. Equality is defined as 
 	/// being true when the pointer shared between two linked_ptr objects is equal.
 	template <typename T, typename TD, typename U, typename UD>
-	inline bool operator!=(const linked_ptr<T, TD>& linkedPtr1, const linked_ptr<U, UD>& linkedPtr2)
+	inline bool operator!=(const linked_ptr<T, TD>& linkedPtr1, const linked_ptr<U, UD>& linkedPtr2) EA_NOEXCEPT
 	{
 		return (linkedPtr1.get() != linkedPtr2.get());
 	}
@@ -394,7 +394,7 @@ namespace eastl
 	/// Returns which linked_ptr is 'less' than the other. Useful when storing
 	/// sorted containers of linked_ptr objects.
 	template <typename T, typename TD, typename U, typename UD>
-	inline bool operator<(const linked_ptr<T, TD>& linkedPtr1, const linked_ptr<U, UD>& linkedPtr2)
+	inline bool operator<(const linked_ptr<T, TD>& linkedPtr1, const linked_ptr<U, UD>& linkedPtr2) EA_NOEXCEPT
 	{
 		return (linkedPtr1.get() < linkedPtr2.get());
 	}

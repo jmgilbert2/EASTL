@@ -149,7 +149,7 @@ namespace eastl
 		/// If we want a shared_array constructor that is templated on shared_array<U>,
 		/// then we need to make it in addition to this function, as otherwise 
 		/// the compiler will generate this function and things will go wrong.
-		shared_array(const shared_array& sharedArray)
+		shared_array(const shared_array& sharedArray) EA_NOEXCEPT
 			: mpArray(sharedArray.mpArray),
 			  mpRefCount(sharedArray.mpRefCount),
 			  mAllocator(sharedArray.mAllocator)
@@ -185,7 +185,7 @@ namespace eastl
 		/// If we want a shared_array operator= that is templated on shared_array<U>,
 		/// then we need to make it in addition to this function, as otherwise 
 		/// the compiler will generate this function and things will go wrong.
-		shared_array& operator=(const shared_array& sharedArray)
+		shared_array& operator=(const shared_array& sharedArray) EA_NOEXCEPT
 		{
 			if(mpArray != sharedArray.mpArray)
 			{
@@ -229,7 +229,7 @@ namespace eastl
 
 		/// swap
 		/// Exchanges the owned pointer beween two shared_array objects.
-		void swap(this_type& sharedArray)
+		void swap(this_type& sharedArray) EA_NOEXCEPT
 		{
 			// We leave mAllocator as-is.
 
@@ -251,7 +251,7 @@ namespace eastl
 		/// Example usage:
 		///    shared_array<int> ptr = new int[6];
 		///    int x = ptr[2];
-		T& operator[](ptrdiff_t i) const
+		T& operator[](ptrdiff_t i) const EA_NOEXCEPT
 		{
 			// assert(mpArray && (i >= 0));
 			return mpArray[i];
@@ -262,7 +262,7 @@ namespace eastl
 		/// Example usage:
 		///    shared_array<int> ptr = new int(3);
 		///    int x = *ptr;
-		T& operator*() const
+		T& operator*() const EA_NOEXCEPT
 		{
 			// assert(mpArray);
 			return *mpArray;
@@ -297,7 +297,7 @@ namespace eastl
 		/// use_count
 		/// Returns the reference count on the owned pointer.
 		/// The return value is one if the owned pointer is null.
-		int use_count() const
+		int use_count() const EA_NOEXCEPT
 		{
 			// assert(mpRefCount);
 			return (int)*mpRefCount;
@@ -311,7 +311,7 @@ namespace eastl
 		#if defined(EA_COMPILER_GNUC) && (EA_COMPILER_VERSION >= 12000)
 			EA_DISABLE_GCC_WARNING(-Wuse-after-free)
 		#endif
-		bool unique() const
+		bool unique() const EA_NOEXCEPT
 		{
 			// assert(mpRefCount);
 			return (*mpRefCount == 1);
@@ -376,7 +376,7 @@ namespace eastl
 	/// get_pointer
 	/// returns shared_array::get() via the input shared_array. 
 	template <typename T, typename A, typename D>
-	inline T* get_pointer(const shared_array<T, A, D>& sharedArray)
+	inline T* get_pointer(const shared_array<T, A, D>& sharedArray) EA_NOEXCEPT
 	{
 		return sharedArray.get();
 	}
@@ -386,7 +386,7 @@ namespace eastl
 	/// This non-member version is useful for compatibility of shared_array
 	/// objects with the C++ Standard Library and other libraries.
 	template <typename T, typename A, typename D>
-	inline void swap(shared_array<T, A, D>& sharedArray1, shared_array<T, A, D>& sharedArray2)
+	inline void swap(shared_array<T, A, D>& sharedArray1, shared_array<T, A, D>& sharedArray2) EA_NOEXCEPT
 	{
 		sharedArray1.swap(sharedArray2);
 	}
@@ -398,7 +398,7 @@ namespace eastl
 	/// It is debatable what the appropriate definition of equality is between two
 	/// shared_array objects, but we follow the current 2nd generation C++ standard proposal.
 	template <typename T, typename TA, typename TD, typename U, typename UA, typename UD>
-	inline bool operator==(const shared_array<T, TA, TD>& sharedArray1, const shared_array<U, UA, UD>& sharedArray2)
+	inline bool operator==(const shared_array<T, TA, TD>& sharedArray1, const shared_array<U, UA, UD>& sharedArray2) EA_NOEXCEPT
 	{
 		// assert((sharedArray1.get() != sharedArray2.get()) || (sharedArray1.use_count() == sharedArray2.use_count()));
 		return (sharedArray1.get() == sharedArray2.get());
@@ -411,7 +411,7 @@ namespace eastl
 	/// It is debatable what the appropriate definition of equality is between two
 	/// shared_array objects, but we follow the current 2nd generation C++ standard proposal.
 	template <typename T, typename TA, typename TD, typename U, typename UA, typename UD>
-	inline bool operator!=(const shared_array<T, TA, TD>& sharedArray1, const shared_array<U, UA, UD>& sharedArray2)
+	inline bool operator!=(const shared_array<T, TA, TD>& sharedArray1, const shared_array<U, UA, UD>& sharedArray2) EA_NOEXCEPT
 	{
 		// assert((sharedArray1.get() != sharedArray2.get()) || (sharedArray1.use_count() == sharedArray2.use_count()));
 		return (sharedArray1.get() != sharedArray2.get());
@@ -422,7 +422,7 @@ namespace eastl
 	/// Returns which shared_array is 'less' than the other. Useful when storing
 	/// sorted containers of scoped_ptr objects.
 	template <typename T, typename TA, typename TD, typename U, typename UA, typename UD>
-	inline bool operator<(const shared_array<T, TA, TD>& sharedArray1, const shared_array<U, UA, UD>& sharedArray2)
+	inline bool operator<(const shared_array<T, TA, TD>& sharedArray1, const shared_array<U, UA, UD>& sharedArray2) EA_NOEXCEPT
 	{
 		return (sharedArray1.get() < sharedArray2.get()); // Alternatively use: std::less<T*>(a.get(), b.get());
 	}

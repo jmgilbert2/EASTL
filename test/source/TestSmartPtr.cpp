@@ -39,6 +39,98 @@ EA_RESTORE_ALL_VC_WARNINGS()
 EA_DISABLE_VC_WARNING(4702 4800)  // 4702: unreachable code
 								  // 4800: forcing value to bool 'true' or 'false'
 
+/////////////////////////////////////////////////////////////////////////////
+// Exception specifications: unique_ptr, weak_ptr and enable_shared_from_this follow the standard.
+//
+namespace NoexceptSmartPtrTest
+{
+	// A pointer type whose operator* is noexcept when Nothrow. Only declared: used in unevaluated operands.
+	template <bool Nothrow>
+	struct FancyPtr
+	{
+		FancyPtr() EA_NOEXCEPT;
+		FancyPtr(std::nullptr_t) EA_NOEXCEPT;
+		int& operator*() const EA_NOEXCEPT_IF(Nothrow);
+		int* operator->() const EA_NOEXCEPT;
+		explicit operator bool() const EA_NOEXCEPT;
+		friend bool operator==(const FancyPtr&, const FancyPtr&) EA_NOEXCEPT;
+		friend bool operator!=(const FancyPtr&, const FancyPtr&) EA_NOEXCEPT;
+		friend bool operator==(const FancyPtr&, std::nullptr_t) EA_NOEXCEPT;
+		friend bool operator!=(const FancyPtr&, std::nullptr_t) EA_NOEXCEPT;
+	};
+
+	template <bool Nothrow>
+	struct FancyDeleter
+	{
+		typedef FancyPtr<Nothrow> pointer;
+		void operator()(pointer) const EA_NOEXCEPT;
+	};
+
+	struct Shareable : public eastl::enable_shared_from_this<Shareable> {};
+
+	using eastl::declval;
+
+	// unique_ptr::operator* is noexcept if dereferencing the pointer is, operator[] always is
+	static_assert( noexcept(*declval<const eastl::unique_ptr<int>&>()), "unique_ptr<int>::operator* is noexcept");
+	static_assert( noexcept(*declval<const eastl::unique_ptr<int, FancyDeleter<true>>&>()), "unique_ptr::operator* is noexcept if the pointer's operator* is");
+	static_assert(!noexcept(*declval<const eastl::unique_ptr<int, FancyDeleter<false>>&>()), "unique_ptr::operator* may throw if the pointer's operator* may");
+	static_assert( noexcept(declval<const eastl::unique_ptr<int[]>&>()[0]), "unique_ptr<int[]>::operator[] is noexcept");
+
+	// unique_ptr::operator* dereferences its stored pointer as a const lvalue and converts the result to T&: a pointer
+	// whose operator* can't be called on an rvalue, and one whose operator* returns a proxy whose conversion may throw.
+	struct LvalueDerefPtr
+	{
+		LvalueDerefPtr() EA_NOEXCEPT;
+		LvalueDerefPtr(std::nullptr_t) EA_NOEXCEPT;
+		int& operator*() const& EA_NOEXCEPT;
+		int& operator*() && = delete;
+		int* operator->() const EA_NOEXCEPT;
+		explicit operator bool() const EA_NOEXCEPT;
+		friend bool operator==(const LvalueDerefPtr&, const LvalueDerefPtr&) EA_NOEXCEPT;
+		friend bool operator!=(const LvalueDerefPtr&, const LvalueDerefPtr&) EA_NOEXCEPT;
+		friend bool operator==(const LvalueDerefPtr&, std::nullptr_t) EA_NOEXCEPT;
+		friend bool operator!=(const LvalueDerefPtr&, std::nullptr_t) EA_NOEXCEPT;
+	};
+
+	struct IntRefProxy
+	{
+		operator int&() const;
+	};
+
+	struct ProxyDerefPtr
+	{
+		ProxyDerefPtr() EA_NOEXCEPT;
+		ProxyDerefPtr(std::nullptr_t) EA_NOEXCEPT;
+		IntRefProxy operator*() const EA_NOEXCEPT;
+		int* operator->() const EA_NOEXCEPT;
+		explicit operator bool() const EA_NOEXCEPT;
+		friend bool operator==(const ProxyDerefPtr&, const ProxyDerefPtr&) EA_NOEXCEPT;
+		friend bool operator!=(const ProxyDerefPtr&, const ProxyDerefPtr&) EA_NOEXCEPT;
+		friend bool operator==(const ProxyDerefPtr&, std::nullptr_t) EA_NOEXCEPT;
+		friend bool operator!=(const ProxyDerefPtr&, std::nullptr_t) EA_NOEXCEPT;
+	};
+
+	template <typename Pointer>
+	struct PointerDeleter
+	{
+		typedef Pointer pointer;
+		void operator()(pointer) const EA_NOEXCEPT;
+	};
+
+	static_assert( noexcept(*declval<const eastl::unique_ptr<int, PointerDeleter<LvalueDerefPtr>>&>()), "unique_ptr::operator* dereferences a const lvalue pointer");
+	static_assert(!noexcept(*declval<const eastl::unique_ptr<int, PointerDeleter<ProxyDerefPtr>>&>()), "unique_ptr::operator* may throw if converting the dereferenced pointer to T& may");
+
+	// weak_ptr::reset, weak_ptr::swap and swap(weak_ptr&, weak_ptr&)
+	static_assert(noexcept(declval<eastl::weak_ptr<int>&>().reset()), "weak_ptr::reset is noexcept");
+	static_assert(noexcept(declval<eastl::weak_ptr<int>&>().swap(declval<eastl::weak_ptr<int>&>())), "weak_ptr::swap is noexcept");
+	static_assert(noexcept(eastl::swap(declval<eastl::weak_ptr<int>&>(), declval<eastl::weak_ptr<int>&>())), "swap(weak_ptr&, weak_ptr&) is noexcept");
+
+	// enable_shared_from_this::weak_from_this
+	static_assert(noexcept(declval<Shareable&>().weak_from_this()), "enable_shared_from_this::weak_from_this is noexcept");
+	static_assert(noexcept(declval<const Shareable&>().weak_from_this()), "enable_shared_from_this::weak_from_this const is noexcept");
+}
+
+
 
 
 namespace SmartPtrTest
@@ -423,6 +515,56 @@ namespace SmartPtrTest
 } // namespace SmartPtrTest
 
 
+
+
+/////////////////////////////////////////////////////////////////////////////
+// Exception specifications of the EASTL-only smart pointers: copying, comparing and resetting only link, count or
+// delete (deleters can't throw, as the C++ Standard requires of them); allocating a reference count can throw.
+// intrusive_ptr follows intrusive_ptr_add_ref and intrusive_ptr_release (by default, AddRef and Release).
+namespace NoexceptSmartPtrTest
+{
+	struct NothrowRefCounted
+	{
+		void AddRef() EA_NOEXCEPT {}
+		void Release() EA_NOEXCEPT {}
+	};
+
+	struct ThrowingRefCounted // AddRef may throw.
+	{
+		void AddRef() {}
+		void Release() EA_NOEXCEPT {}
+	};
+
+	typedef eastl::intrusive_ptr<NothrowRefCounted> IPN;
+	typedef eastl::intrusive_ptr<ThrowingRefCounted> IPT;
+	static_assert(noexcept(IPN(eastl::declval<const IPN&>())), "intrusive_ptr(const intrusive_ptr&) with a nothrow AddRef must be noexcept");
+	static_assert(noexcept(eastl::declval<IPN&>() = eastl::declval<const IPN&>()), "intrusive_ptr::operator=(const intrusive_ptr&) with a nothrow AddRef and Release must be noexcept");
+	static_assert(noexcept(eastl::declval<IPN&>().reset()), "intrusive_ptr::reset with a nothrow Release must be noexcept");
+	static_assert(noexcept(IPT(eastl::declval<IPT&&>())), "intrusive_ptr(intrusive_ptr&&) must be noexcept");
+	static_assert(noexcept(eastl::declval<IPT&>().swap(eastl::declval<IPT&>())), "intrusive_ptr::swap must be noexcept");
+	static_assert(noexcept(eastl::declval<const IPT&>().get()), "intrusive_ptr::get must be noexcept");
+	static_assert(noexcept(eastl::declval<IPT&>().detach()), "intrusive_ptr::detach must be noexcept");
+	static_assert(noexcept(eastl::declval<const IPT&>() == eastl::declval<const IPT&>()), "intrusive_ptr operator== must be noexcept");
+	static_assert(!noexcept(IPT(eastl::declval<const IPT&>())), "intrusive_ptr's copy calls a throwing AddRef");
+
+	static_assert(noexcept(eastl::linked_ptr<int>(eastl::declval<const eastl::linked_ptr<int>&>())), "linked_ptr(const linked_ptr&) must be noexcept");
+	static_assert(noexcept(eastl::declval<eastl::linked_ptr<int>&>().reset()), "linked_ptr::reset must be noexcept");
+	static_assert(noexcept(eastl::declval<const eastl::linked_ptr<int>&>().use_count()), "linked_ptr::use_count must be noexcept");
+	static_assert(noexcept(eastl::linked_array<int>(eastl::declval<const eastl::linked_array<int>&>())), "linked_array(const linked_array&) must be noexcept");
+	static_assert(noexcept(eastl::declval<const eastl::linked_array<int>&>()[0]), "linked_array::operator[] must be noexcept");
+	static_assert(noexcept(eastl::declval<eastl::scoped_ptr<int>&>().swap(eastl::declval<eastl::scoped_ptr<int>&>())), "scoped_ptr::swap must be noexcept");
+	static_assert(noexcept(*eastl::declval<const eastl::scoped_ptr<int>&>()), "scoped_ptr::operator* must be noexcept");
+	static_assert(noexcept(eastl::declval<eastl::scoped_array<int>&>().reset()), "scoped_array::reset must be noexcept");
+	static_assert(noexcept(eastl::declval<const eastl::scoped_array<int>&>()[0]), "scoped_array::operator[] must be noexcept");
+	static_assert(noexcept(eastl::shared_array<int>(eastl::declval<const eastl::shared_array<int>&>())), "shared_array(const shared_array&) must be noexcept");
+	static_assert(noexcept(eastl::declval<eastl::shared_array<int>&>() = eastl::declval<const eastl::shared_array<int>&>()), "shared_array::operator=(const shared_array&) must be noexcept");
+	static_assert(noexcept(eastl::declval<const eastl::shared_array<int>&>().use_count()), "shared_array::use_count must be noexcept");
+	static_assert(!noexcept(eastl::declval<eastl::shared_array<int>&>().reset()), "shared_array::reset allocates a reference count");
+
+	static_assert(noexcept(eastl::smart_ptr_deleter<int>()(nullptr)), "smart_ptr_deleter::operator() must be noexcept");
+	static_assert(noexcept(eastl::smart_array_deleter<int>()(nullptr)), "smart_array_deleter::operator() must be noexcept");
+	static_assert(noexcept(eastl::declval<const eastl::shared_ptr<int>&>().equivalent_ownership(eastl::declval<const eastl::shared_ptr<int>&>())), "shared_ptr::equivalent_ownership must be noexcept");
+}
 
 
 static int Test_unique_ptr()

@@ -48,7 +48,7 @@ namespace eastl
 		mutable const this_type* mpPrev;
 		mutable const this_type* mpNext;
 
-		void link(const linked_array& linkedArray)
+		void link(const linked_array& linkedArray) EA_NOEXCEPT
 		{   // This code can only be called when we are in a reset state.
 			// assert(!mpArray && (mpNext == mpPrev));
 			mpNext             = linkedArray.mpNext;
@@ -66,7 +66,7 @@ namespace eastl
 
 		/// linked_array
 		/// Takes ownership of the pointer. It is OK if the input pointer is null.
-		explicit linked_array(T* pArray = NULL) 
+		explicit linked_array(T* pArray = NULL) EA_NOEXCEPT 
 			: mpArray(pArray)
 		{
 			mpPrev = mpNext = this;
@@ -75,7 +75,7 @@ namespace eastl
 
 		/// linked_array
 		/// Shares ownership of a pointer with another instance of linked_array.
-		linked_array(const linked_array& linkedArray)
+		linked_array(const linked_array& linkedArray) EA_NOEXCEPT
 			: mpArray(linkedArray.mpArray)
 		{
 			if(mpArray)
@@ -101,7 +101,7 @@ namespace eastl
 		/// (but still of the same type) before this call. In that case,
 		/// this function removes ownership of the old pointer and takes shared 
 		/// ownership of the new pointer and increments its reference count.
-		linked_array& operator=(const linked_array& linkedArray)
+		linked_array& operator=(const linked_array& linkedArray) EA_NOEXCEPT
 		{
 			if(linkedArray.mpArray != mpArray)
 			{
@@ -118,7 +118,7 @@ namespace eastl
 		/// to the current pointer, nothing is done. Otherwise the 
 		/// current pointer is unlinked and possibly destroyed.
 		/// The new pointer can be NULL.
-		linked_array& operator=(T* pArray)
+		linked_array& operator=(T* pArray) EA_NOEXCEPT
 		{
 			reset(pArray);
 			return *this;
@@ -130,7 +130,7 @@ namespace eastl
 		/// passed in pointer. If the passed in pointer is the same
 		/// as the owned pointer, nothing is done. The passed in pointer
 		/// can be null, in which case the use count is set to 1.
-		void reset(T* pArray = NULL)
+		void reset(T* pArray = NULL) EA_NOEXCEPT
 		{
 			if(pArray != mpArray)
 			{
@@ -173,7 +173,7 @@ namespace eastl
 
 		/// operator[]
 		/// Returns a reference to the specified item in the owned pointer array. 
-		T& operator[](ptrdiff_t i) const
+		T& operator[](ptrdiff_t i) const EA_NOEXCEPT
 		{
 			// assert(mpArray && (i >= 0));
 			return mpArray[i];
@@ -182,7 +182,7 @@ namespace eastl
 
 		/// operator*
 		/// Returns the owner pointer dereferenced.
-		T& operator*() const
+		T& operator*() const EA_NOEXCEPT
 		{
 			return *mpArray;
 		}
@@ -190,7 +190,7 @@ namespace eastl
 
 		/// operator->
 		/// Allows access to the owned pointer via operator->()
-		T* operator->() const
+		T* operator->() const EA_NOEXCEPT
 		{
 			return mpArray;
 		}
@@ -200,7 +200,7 @@ namespace eastl
 		/// Returns the owned pointer. Note that this class does 
 		/// not provide an operator T() function. This is because such
 		/// a thing (automatic conversion) is deemed unsafe.
-		T* get() const
+		T* get() const EA_NOEXCEPT
 		{
 			return mpArray;
 		}
@@ -213,7 +213,7 @@ namespace eastl
 		/// proposed C++ standard and for debugging purposes. It is not
 		/// intended for runtime use given that its execution time is
 		/// not constant.
-		int use_count() const
+		int use_count() const EA_NOEXCEPT
 		{
 			int useCount(1);
 			
@@ -227,7 +227,7 @@ namespace eastl
 		/// unique
 		/// Returns true if the use count of the owned pointer is one.
 		/// The return value is true if the owned pointer is null.
-		bool unique() const
+		bool unique() const EA_NOEXCEPT
 		{
 			return (mpNext == this);
 		}
@@ -239,7 +239,7 @@ namespace eastl
 		/// is that booleans automatically convert up to short, int, float, etc.
 		/// The result is that this: if(linkedArray == 1) would yield true (bad).
 		typedef T* (this_type::*bool_)() const;
-		operator bool_() const
+		operator bool_() const EA_NOEXCEPT
 		{
 			if(mpArray)
 				return &this_type::get;
@@ -250,7 +250,7 @@ namespace eastl
 		/// operator!
 		/// This returns the opposite of operator bool; it returns true if 
 		/// the owned pointer is null. Some compilers require this and some don't.
-		bool operator!()
+		bool operator!() EA_NOEXCEPT
 		{
 			return (mpArray == NULL);
 		}
@@ -259,7 +259,7 @@ namespace eastl
 		/// force_delete
 		/// Forces deletion of the shared pointer. Fixes all references to the 
 		/// pointer by any other owners to be NULL.
-		void force_delete()
+		void force_delete() EA_NOEXCEPT
 		{
 			T* const pArray = mpArray;
 
@@ -285,7 +285,7 @@ namespace eastl
 	/// Returns linked_array::get() via the input linked_array. Provided for compatibility
 	/// with certain well-known libraries that use this functionality.
 	template <typename T>
-	inline T* get_pointer(const linked_array<T>& linkedArray)
+	inline T* get_pointer(const linked_array<T>& linkedArray) EA_NOEXCEPT
 	{
 		return linkedArray.get();
 	}
@@ -295,7 +295,7 @@ namespace eastl
 	/// Compares two linked_array objects for equality. Equality is defined as 
 	/// being true when the pointer shared between two linked_array objects is equal.
 	template <typename T, typename TD, typename U, typename UD>
-	inline bool operator==(const linked_array<T, TD>& linkedArray1, const linked_array<U, UD>& linkedArray2)
+	inline bool operator==(const linked_array<T, TD>& linkedArray1, const linked_array<U, UD>& linkedArray2) EA_NOEXCEPT
 	{
 		return (linkedArray1.get() == linkedArray2.get());
 	}
@@ -305,7 +305,7 @@ namespace eastl
 	/// Compares two linked_array objects for inequality. Equality is defined as 
 	/// being true when the pointer shared between two linked_array objects is equal.
 	template <typename T, typename TD, typename U, typename UD>
-	inline bool operator!=(const linked_array<T, TD>& linkedArray1, const linked_array<U, UD>& linkedArray2)
+	inline bool operator!=(const linked_array<T, TD>& linkedArray1, const linked_array<U, UD>& linkedArray2) EA_NOEXCEPT
 	{
 		return (linkedArray1.get() != linkedArray2.get());
 	}
@@ -315,7 +315,7 @@ namespace eastl
 	/// Returns which linked_array is 'less' than the other. Useful when storing
 	/// sorted containers of linked_array objects.
 	template <typename T, typename TD, typename U, typename UD>
-	inline bool operator<(const linked_array<T, TD>& linkedArray1, const linked_array<U, UD>& linkedArray2)
+	inline bool operator<(const linked_array<T, TD>& linkedArray1, const linked_array<U, UD>& linkedArray2) EA_NOEXCEPT
 	{
 		return (linkedArray1.get() < linkedArray2.get());
 	}

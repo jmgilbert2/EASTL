@@ -11,6 +11,243 @@
 #include <EASTL/unique_ptr.h>
 
 /////////////////////////////////////////////////////////////////////////////
+// Exception specifications: optional follows the standard (the conditional ones as MSVC's STL strengthens them).
+//
+namespace NoexceptOptionalTest
+{
+	// Everything is noexcept when Nothrow and may throw otherwise. Only declared: used in unevaluated operands.
+	template <bool Nothrow>
+	struct Elem
+	{
+		Elem() noexcept(Nothrow);
+		Elem(const Elem&) noexcept(Nothrow);
+		Elem(Elem&&) noexcept(Nothrow);
+		Elem& operator=(const Elem&) noexcept(Nothrow);
+		Elem& operator=(Elem&&) noexcept(Nothrow);
+		explicit Elem(int) noexcept(Nothrow);
+		Elem(std::initializer_list<int>, int) noexcept(Nothrow);
+		friend bool operator==(const Elem&, const Elem&) noexcept(Nothrow);
+		friend bool operator<(const Elem&, const Elem&) noexcept(Nothrow);
+	#if defined(EA_COMPILER_HAS_THREE_WAY_COMPARISON)
+		friend std::strong_ordering operator<=>(const Elem&, const Elem&) noexcept(Nothrow);
+	#endif
+	};
+
+	struct Src {};
+
+	// Constructible and assignable from Src; copying and moving it never throws.
+	template <bool Nothrow>
+	struct Dst
+	{
+		Dst(const Dst&) noexcept;
+		Dst(Dst&&) noexcept;
+		Dst& operator=(const Dst&) noexcept;
+		Dst& operator=(Dst&&) noexcept;
+		Dst(const Src&) noexcept(Nothrow);
+		Dst(Src&&) noexcept(Nothrow);
+		Dst& operator=(const Src&) noexcept(Nothrow);
+		Dst& operator=(Src&&) noexcept(Nothrow);
+	};
+
+	#define EASTL_TEST_NOEXCEPT(...)     static_assert(noexcept(__VA_ARGS__),  #__VA_ARGS__ " is noexcept")
+	#define EASTL_TEST_NOT_NOEXCEPT(...) static_assert(!noexcept(__VA_ARGS__), #__VA_ARGS__ " may throw")
+
+	using eastl::declval;
+	using N  = Elem<true>;
+	using T  = Elem<false>;
+	using ON = eastl::optional<N>;
+	using OT = eastl::optional<T>;
+	using ID = std::initializer_list<int>;
+
+	// copy constructor and copy assignment
+	EASTL_TEST_NOEXCEPT    (ON(declval<const ON&>()));
+	EASTL_TEST_NOT_NOEXCEPT(OT(declval<const OT&>()));
+	EASTL_TEST_NOEXCEPT    (declval<ON&>() = declval<const ON&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<OT&>() = declval<const OT&>());
+
+	// constructors from a value
+	EASTL_TEST_NOEXCEPT    (ON(declval<N>()));
+	EASTL_TEST_NOT_NOEXCEPT(OT(declval<T>()));
+	EASTL_TEST_NOEXCEPT    (ON(declval<const N&>()));
+	EASTL_TEST_NOT_NOEXCEPT(OT(declval<const T&>()));
+	EASTL_TEST_NOEXCEPT    (ON(eastl::in_place, 1));
+	EASTL_TEST_NOT_NOEXCEPT(OT(eastl::in_place, 1));
+	EASTL_TEST_NOEXCEPT    (ON(eastl::in_place, declval<ID>(), 1));
+	EASTL_TEST_NOT_NOEXCEPT(OT(eastl::in_place, declval<ID>(), 1));
+
+	// converting constructors and assignments
+	EASTL_TEST_NOEXCEPT    (eastl::optional<Dst<true>>(declval<const eastl::optional<Src>&>()));
+	EASTL_TEST_NOT_NOEXCEPT(eastl::optional<Dst<false>>(declval<const eastl::optional<Src>&>()));
+	EASTL_TEST_NOEXCEPT    (eastl::optional<Dst<true>>(declval<eastl::optional<Src>>()));
+	EASTL_TEST_NOT_NOEXCEPT(eastl::optional<Dst<false>>(declval<eastl::optional<Src>>()));
+	EASTL_TEST_NOEXCEPT    (eastl::optional<Dst<true>>(declval<Src>()));
+	EASTL_TEST_NOT_NOEXCEPT(eastl::optional<Dst<false>>(declval<Src>()));
+	EASTL_TEST_NOEXCEPT    (declval<eastl::optional<Dst<true>>&>() = declval<const eastl::optional<Src>&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<eastl::optional<Dst<false>>&>() = declval<const eastl::optional<Src>&>());
+	EASTL_TEST_NOEXCEPT    (declval<eastl::optional<Dst<true>>&>() = declval<eastl::optional<Src>>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<eastl::optional<Dst<false>>&>() = declval<eastl::optional<Src>>());
+
+	// assignment from a value
+	EASTL_TEST_NOEXCEPT    (declval<ON&>() = declval<N>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<OT&>() = declval<T>());
+	EASTL_TEST_NOEXCEPT    (declval<ON&>() = declval<const N&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<OT&>() = declval<const T&>());
+	EASTL_TEST_NOEXCEPT    (declval<eastl::optional<Dst<true>>&>() = declval<Src>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<eastl::optional<Dst<false>>&>() = declval<Src>());
+
+	// emplace
+	EASTL_TEST_NOEXCEPT    (declval<ON&>().emplace(1));
+	EASTL_TEST_NOT_NOEXCEPT(declval<OT&>().emplace(1));
+	EASTL_TEST_NOEXCEPT    (declval<ON&>().emplace(declval<ID>(), 1));
+	EASTL_TEST_NOT_NOEXCEPT(declval<OT&>().emplace(declval<ID>(), 1));
+
+	// comparisons of two optionals
+	EASTL_TEST_NOEXCEPT    (declval<const ON&>() == declval<const ON&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<const OT&>() == declval<const OT&>());
+	EASTL_TEST_NOEXCEPT    (declval<const ON&>() != declval<const ON&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<const OT&>() != declval<const OT&>());
+	EASTL_TEST_NOEXCEPT    (declval<const ON&>() < declval<const ON&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<const OT&>() < declval<const OT&>());
+	EASTL_TEST_NOEXCEPT    (declval<const ON&>() <= declval<const ON&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<const OT&>() <= declval<const OT&>());
+	EASTL_TEST_NOEXCEPT    (declval<const ON&>() > declval<const ON&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<const OT&>() > declval<const OT&>());
+	EASTL_TEST_NOEXCEPT    (declval<const ON&>() >= declval<const ON&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<const OT&>() >= declval<const OT&>());
+
+	// comparisons of an optional with a value
+	EASTL_TEST_NOEXCEPT    (declval<const ON&>() == declval<const N&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<const OT&>() == declval<const T&>());
+	EASTL_TEST_NOEXCEPT    (declval<const N&>() == declval<const ON&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<const T&>() == declval<const OT&>());
+	EASTL_TEST_NOEXCEPT    (declval<const ON&>() != declval<const N&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<const OT&>() != declval<const T&>());
+	EASTL_TEST_NOEXCEPT    (declval<const N&>() != declval<const ON&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<const T&>() != declval<const OT&>());
+	EASTL_TEST_NOEXCEPT    (declval<const ON&>() < declval<const N&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<const OT&>() < declval<const T&>());
+	EASTL_TEST_NOEXCEPT    (declval<const N&>() < declval<const ON&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<const T&>() < declval<const OT&>());
+	EASTL_TEST_NOEXCEPT    (declval<const ON&>() <= declval<const N&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<const OT&>() <= declval<const T&>());
+	EASTL_TEST_NOEXCEPT    (declval<const N&>() <= declval<const ON&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<const T&>() <= declval<const OT&>());
+	EASTL_TEST_NOEXCEPT    (declval<const ON&>() > declval<const N&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<const OT&>() > declval<const T&>());
+	EASTL_TEST_NOEXCEPT    (declval<const N&>() > declval<const ON&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<const T&>() > declval<const OT&>());
+	EASTL_TEST_NOEXCEPT    (declval<const ON&>() >= declval<const N&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<const OT&>() >= declval<const T&>());
+	EASTL_TEST_NOEXCEPT    (declval<const N&>() >= declval<const ON&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<const T&>() >= declval<const OT&>());
+
+#if defined(EA_COMPILER_HAS_THREE_WAY_COMPARISON)
+	EASTL_TEST_NOEXCEPT    (declval<const ON&>() <=> declval<const ON&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<const OT&>() <=> declval<const OT&>());
+	EASTL_TEST_NOEXCEPT    (declval<const ON&>() <=> declval<const N&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<const OT&>() <=> declval<const T&>());
+#endif
+
+	// make_optional
+	EASTL_TEST_NOEXCEPT    (eastl::make_optional(declval<N>()));
+	EASTL_TEST_NOT_NOEXCEPT(eastl::make_optional(declval<T>()));
+	EASTL_TEST_NOEXCEPT    (eastl::make_optional<N>(1));
+	EASTL_TEST_NOT_NOEXCEPT(eastl::make_optional<T>(1));
+	EASTL_TEST_NOEXCEPT    (eastl::make_optional<N>(declval<ID>(), 1));
+	EASTL_TEST_NOT_NOEXCEPT(eastl::make_optional<T>(declval<ID>(), 1));
+
+	// != with a value negates the result of optional's ==, a bool, not the result of the values' ==: BoolProxy's
+	// operator! is deleted.
+	struct BoolProxy
+	{
+		bool mValue;
+		operator bool() const noexcept { return mValue; }
+		bool operator!() const = delete;
+	};
+
+	struct ProxyEqual
+	{
+		int mValue;
+		friend BoolProxy operator==(const ProxyEqual& a, const ProxyEqual& b) noexcept { return BoolProxy{a.mValue == b.mValue}; }
+	};
+
+	EASTL_TEST_NOEXCEPT    (declval<const eastl::optional<ProxyEqual>&>() != declval<const ProxyEqual&>());
+	EASTL_TEST_NOEXCEPT    (declval<const ProxyEqual&>() != declval<const eastl::optional<ProxyEqual>&>());
+
+	// An optional of a move-only type whose move constructor may throw is move constructible, and its move may throw.
+	struct MoveOnlyMayThrow
+	{
+		MoveOnlyMayThrow(MoveOnlyMayThrow&&);
+		MoveOnlyMayThrow& operator=(MoveOnlyMayThrow&&);
+	};
+	static_assert( eastl::is_move_constructible<eastl::optional<MoveOnlyMayThrow>>::value, "optional of a move-only type whose move may throw is move constructible");
+	static_assert(!eastl::is_nothrow_move_constructible<eastl::optional<MoveOnlyMayThrow>>::value, "optional's move constructor may throw if the value's may");
+
+	// The comparisons convert the result of the values' comparison to bool implicitly, and their conditions test that
+	// conversion. The results of SN's and ST's comparisons convert to bool implicitly through int, giving true, and
+	// explicitly through operator bool, giving false; only one of the two can throw (TestOptional checks that != with a
+	// value is the negation of ==).
+	struct ImplicitNothrowBool
+	{
+		operator int() const noexcept { return 1; }
+		explicit operator bool() const { return false; }
+	};
+
+	struct ExplicitNothrowBool
+	{
+		operator int() const { return 1; }
+		explicit operator bool() const noexcept { return false; }
+	};
+
+	template <class Result>
+	struct SplitCompared
+	{
+		friend Result operator==(const SplitCompared&, const SplitCompared&) noexcept { return {}; }
+		friend Result operator<(const SplitCompared&, const SplitCompared&) noexcept { return {}; }
+	};
+
+	using SN  = SplitCompared<ImplicitNothrowBool>;
+	using ST  = SplitCompared<ExplicitNothrowBool>;
+	using OSN = eastl::optional<SN>;
+	using OST = eastl::optional<ST>;
+	EASTL_TEST_NOEXCEPT    (declval<const OSN&>() == declval<const OSN&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<const OST&>() == declval<const OST&>());
+	EASTL_TEST_NOEXCEPT    (declval<const OSN&>() < declval<const OSN&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<const OST&>() < declval<const OST&>());
+	EASTL_TEST_NOEXCEPT    (declval<const OSN&>() == declval<const SN&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<const OST&>() == declval<const ST&>());
+	EASTL_TEST_NOEXCEPT    (declval<const SN&>() == declval<const OSN&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<const ST&>() == declval<const OST&>());
+	EASTL_TEST_NOEXCEPT    (declval<const OSN&>() != declval<const SN&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<const OST&>() != declval<const ST&>());
+	EASTL_TEST_NOEXCEPT    (declval<const OSN&>() < declval<const SN&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<const OST&>() < declval<const ST&>());
+	EASTL_TEST_NOEXCEPT    (declval<const SN&>() < declval<const OSN&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<const ST&>() < declval<const OST&>());
+	EASTL_TEST_NOEXCEPT    (declval<const OSN&>() > declval<const SN&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<const OST&>() > declval<const ST&>());
+
+	// A comparison result that converts both to and from bool: in a conditional expression with a bool operand, the two
+	// conversions are ambiguous, so the comparisons return it from a return statement (TestOptional).
+	struct TwoWayBool
+	{
+		TwoWayBool(bool b) noexcept : mValue(b) {}
+		operator bool() const noexcept { return mValue; }
+		bool mValue;
+	};
+
+	struct TwoWayCompared
+	{
+		int mValue;
+		friend TwoWayBool operator==(const TwoWayCompared& a, const TwoWayCompared& b) noexcept { return a.mValue == b.mValue; }
+		friend TwoWayBool operator<(const TwoWayCompared& a, const TwoWayCompared& b) noexcept { return a.mValue < b.mValue; }
+	};
+
+	#undef EASTL_TEST_NOEXCEPT
+	#undef EASTL_TEST_NOT_NOEXCEPT
+}
+
+/////////////////////////////////////////////////////////////////////////////
 struct IntStruct
 {
 	IntStruct(int in) : data(in) {}
@@ -526,6 +763,35 @@ int TestOptional()
 	using namespace eastl;
 	int nErrorCount = 0;
 	#if defined(EASTL_OPTIONAL_ENABLED) && EASTL_OPTIONAL_ENABLED
+	{
+		// != with a value negates the result of == converted to bool.
+		using NoexceptOptionalTest::ProxyEqual;
+		optional<ProxyEqual> o(ProxyEqual{1});
+		VERIFY(o != ProxyEqual{2});
+		VERIFY(!(o != ProxyEqual{1}));
+		VERIFY(ProxyEqual{2} != o);
+		VERIFY(optional<ProxyEqual>() != ProxyEqual{1});
+	}
+	{
+		// != with a value is the negation of ==, also when the implicit and explicit conversions to bool of the values'
+		// == disagree.
+		using NoexceptOptionalTest::SN;
+		optional<SN> o(SN{});
+		VERIFY(o == SN{});
+		VERIFY(!(o != SN{}));
+		VERIFY(!(SN{} != o));
+	}
+	{
+		// The comparisons work when the values' comparison returns a type that converts both to and from bool.
+		using NoexceptOptionalTest::TwoWayCompared;
+		const optional<TwoWayCompared> o1(TwoWayCompared{1}), o2(TwoWayCompared{2}), none;
+		const TwoWayCompared v1{1}, v2{2};
+		VERIFY(o1 == o1 && !(o1 == o2) && o1 != o2 && none == none && !(none == o1));
+		VERIFY(o1 < o2 && !(o2 < o1) && none < o1 && !(o1 < none) && o1 <= o2 && o2 > o1 && o2 >= o1);
+		VERIFY(o1 == v1 && v1 == o1 && o1 != v2 && v2 != o1 && !(none == v1) && none != v1);
+		VERIFY(o1 < v2 && v1 < o2 && none < v1 && !(v1 < none) && o2 > v1 && v2 > o1 && v1 > none);
+		VERIFY(o1 <= v1 && v1 <= o1 && o1 >= v1 && v1 >= o1);
+	}
 	{
 		{
 			VERIFY( (is_same<optional<int>::value_type, int>::value));

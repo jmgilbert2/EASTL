@@ -20,6 +20,81 @@ EA_DISABLE_VC_WARNING(4512 4626);
 #include "ConceptImpls.h"
 #include <EASTL/variant.h>
 
+///////////////////////////////////////////////////////////////////////////////
+// Exception specifications: hash<monostate> is noexcept, hash<variant> is noexcept if hashing every alternative is,
+// and the in_place_index constructor with an initializer_list is noexcept if the alternative's constructor is.
+//
+namespace NoexceptVariantTest
+{
+	// A hash that is noexcept when Nothrow. Only declared: used in unevaluated operands.
+	template <bool Nothrow>
+	struct HashedElem {};
+
+	// The constructor with an initializer_list may throw when !Nothrow.
+	template <bool Nothrow>
+	struct ListElem
+	{
+		ListElem(std::initializer_list<int>, int) EA_NOEXCEPT_IF(Nothrow);
+	};
+
+	// Alternatives whose hash's default constructor may throw, or whose hash returns a proxy whose conversion to size_t
+	// may throw; the calls themselves can't. TestVariantHash hashes a variant<int, HashProxyElem>.
+	struct HashCtorElem {};
+	struct HashProxyElem {};
+	struct HashProxy
+	{
+		operator size_t() const { return 7; }
+	};
+
+	// A move-only type whose move constructor may throw.
+	struct MoveOnlyMayThrow
+	{
+		MoveOnlyMayThrow(MoveOnlyMayThrow&&);
+		MoveOnlyMayThrow& operator=(MoveOnlyMayThrow&&);
+	};
+}
+
+namespace eastl
+{
+	template <bool Nothrow>
+	struct hash<NoexceptVariantTest::HashedElem<Nothrow>>
+	{
+		size_t operator()(const NoexceptVariantTest::HashedElem<Nothrow>&) const EA_NOEXCEPT_IF(Nothrow);
+	};
+
+	template <>
+	struct hash<NoexceptVariantTest::HashCtorElem>
+	{
+		hash();
+		size_t operator()(const NoexceptVariantTest::HashCtorElem&) const EA_NOEXCEPT;
+	};
+
+	template <>
+	struct hash<NoexceptVariantTest::HashProxyElem>
+	{
+		NoexceptVariantTest::HashProxy operator()(const NoexceptVariantTest::HashProxyElem&) const EA_NOEXCEPT { return {}; }
+	};
+}
+
+namespace NoexceptVariantTest
+{
+	using eastl::declval;
+	typedef eastl::variant<HashedElem<true>>                    NothrowHashVariant;
+	typedef eastl::variant<HashedElem<true>, HashedElem<false>> ThrowingHashVariant;
+
+	static_assert(noexcept(eastl::hash<eastl::monostate>()(declval<eastl::monostate>())), "hash<monostate> is noexcept");
+	static_assert( noexcept(eastl::hash<NothrowHashVariant>()(declval<const NothrowHashVariant&>())), "hash<variant> is noexcept if hashing every alternative is");
+	static_assert(!noexcept(eastl::hash<ThrowingHashVariant>()(declval<const ThrowingHashVariant&>())), "hash<variant> may throw if hashing an alternative may");
+	static_assert(!noexcept(eastl::hash<eastl::variant<HashCtorElem>>()(declval<const eastl::variant<HashCtorElem>&>())), "hash<variant> may throw if constructing an alternative's hash may");
+	static_assert(!noexcept(eastl::hash<eastl::variant<HashProxyElem>>()(declval<const eastl::variant<HashProxyElem>&>())), "hash<variant> may throw if converting an alternative's hash to size_t may");
+
+	static_assert( eastl::is_move_constructible<eastl::variant<MoveOnlyMayThrow>>::value, "variant of a move-only type whose move may throw is move constructible");
+	static_assert(!eastl::is_nothrow_move_constructible<eastl::variant<MoveOnlyMayThrow>>::value, "variant's move constructor may throw if the alternative's may");
+
+	static_assert(noexcept(eastl::variant<ListElem<true>>(eastl::in_place_index<0>, declval<std::initializer_list<int>>(), 1)), "variant(in_place_index<I>, initializer_list, args...) is noexcept");
+	static_assert(!noexcept(eastl::variant<ListElem<false>>(eastl::in_place_index<0>, declval<std::initializer_list<int>>(), 1)), "variant(in_place_index<I>, initializer_list, args...) may throw if the alternative's constructor may");
+}
+
 
 #if EASTL_EXCEPTIONS_ENABLED
 
@@ -131,6 +206,13 @@ int TestVariantHash()
 		using variant_type = variant<int, int>;
 		hash<variant_type> hasher;
 		VERIFY(hasher(variant_type{ in_place_index<0>, 10 }) != hasher(variant_type{ in_place_index<1>, 10 }));
+	}
+
+	// The alternatives' hashes may return different types, each convertible to size_t.
+	{
+		using variant_type = variant<int, NoexceptVariantTest::HashProxyElem>;
+		hash<variant_type> hasher;
+		VERIFY(hasher(variant_type{ in_place_index<0>, 7 }) != hasher(variant_type{ in_place_index<1> }));
 	}
 
 	struct no_hash {};
@@ -1433,6 +1515,25 @@ int TestVariantMoveOnly()
 	{
 		variant<int, MoveOnlyType> v = MoveOnlyType(1337);
 		VERIFY(get<MoveOnlyType>(v).mVal == 1337);
+	}
+
+	{
+		// Moving a variant moves its alternative, also when the alternative's move constructor may throw.
+		struct Counted
+		{
+			Counted(int* pMoves, int* pCopies) : mpMoves(pMoves), mpCopies(pCopies) {}
+			Counted(const Counted& x) : mpMoves(x.mpMoves), mpCopies(x.mpCopies) { ++*mpCopies; }
+			Counted(Counted&& x) : mpMoves(x.mpMoves), mpCopies(x.mpCopies) { ++*mpMoves; }
+			Counted& operator=(const Counted&) = default;
+			Counted& operator=(Counted&&) = default;
+			int* mpMoves;
+			int* mpCopies;
+		};
+
+		int moves = 0, copies = 0;
+		variant<Counted> v(in_place_index<0>, &moves, &copies);
+		variant<Counted> v2(eastl::move(v));
+		VERIFY(moves == 1 && copies == 0);
 	}
 
 	return nErrorCount;

@@ -214,7 +214,7 @@ namespace eastl
 	{
 		typedef T value_type;
 
-		void operator()(const value_type* p) const // We use a const argument type in order to be most flexible with what types we accept. 
+		void operator()(const value_type* p) const EA_NOEXCEPT // We use a const argument type in order to be most flexible with what types we accept. 
 			{ delete const_cast<value_type*>(p); }
 	};
 
@@ -223,7 +223,7 @@ namespace eastl
 	{
 		typedef void value_type;
 
-		void operator()(const void* p) const
+		void operator()(const void* p) const EA_NOEXCEPT
 			{ delete[] (char*)p; } // We don't seem to have much choice but to cast to a scalar type.
 	};
 
@@ -232,7 +232,7 @@ namespace eastl
 	{
 		typedef void value_type;
 
-		void operator()(const void* p) const
+		void operator()(const void* p) const EA_NOEXCEPT
 			{ delete[] (char*)p; } // We don't seem to have much choice but to cast to a scalar type.
 	};
 
@@ -247,7 +247,7 @@ namespace eastl
 	{
 		typedef T value_type;
 
-		void operator()(const value_type* p) const // We use a const argument type in order to be most flexible with what types we accept. 
+		void operator()(const value_type* p) const EA_NOEXCEPT // We use a const argument type in order to be most flexible with what types we accept. 
 			{ delete[] const_cast<value_type*>(p); }
 	};
 
@@ -256,7 +256,7 @@ namespace eastl
 	{
 		typedef void value_type;
 
-		void operator()(const void* p) const
+		void operator()(const void* p) const EA_NOEXCEPT
 			{ delete[] (char*)p; } // We don't seem to have much choice but to cast to a scalar type.
 	};
 

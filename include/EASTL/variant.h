@@ -132,7 +132,7 @@ namespace eastl
 	// 20.7.11, hash support
 	template <class T> struct hash;
 	template <> struct hash<monostate>
-		{ size_t operator()(monostate) const { return static_cast<size_t>(-0x42); } };
+		{ size_t operator()(monostate) const EA_NOEXCEPT { return static_cast<size_t>(-0x42); } };
 
 
 	///////////////////////////////////////////////////////////////////////////
@@ -688,15 +688,29 @@ namespace eastl
 	struct variant_hash : eastl::Internal::disabled_hash {};
 	EA_RESTORE_VC_WARNING()
 
+	// Whether hashing an alternative is noexcept as variant_hash does it: constructing its hash, calling it and converting
+	// the result to size_t (MSVC STL's _Is_nothrow_hashable, plus the conversion).
+	template<class T>
+	struct variant_alternative_is_nothrow_hashable
+		: bool_constant<EA_NOEXCEPT_EXPR(internal::is_nothrow_convertible_test<size_t>(hash<T>{}(eastl::declval<const T&>())))> {};
+
+	// Whether hashing every alternative is noexcept.
+	template<class Variant>
+	struct variant_is_nothrow_hashable;
+
+	template<class... Types>
+	struct variant_is_nothrow_hashable<variant<Types...>>
+		: bool_constant<conjunction_v<variant_alternative_is_nothrow_hashable<remove_const_t<Types>>...>> {};
+
 	template<class Variant>
 	struct variant_hash<Variant, true>
 	{
-		size_t operator()(const Variant& obj) const
+		size_t operator()(const Variant& obj) const EA_NOEXCEPT_IF(variant_is_nothrow_hashable<Variant>::value)
 		{
 			if (obj.valueless_by_exception())
 				return 0;
 
-			auto genericVisitor = [](const auto& thisAlternative)
+			auto genericVisitor = [](const auto& thisAlternative) -> size_t
 			{
 				using alternative_t = remove_const_t<remove_reference_t<decltype(thisAlternative)>>;
 				return hash<alternative_t>{}(thisAlternative);

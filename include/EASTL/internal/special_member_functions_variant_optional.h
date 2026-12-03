@@ -25,7 +25,7 @@ namespace eastl
 		// https://eel.is/c++draft/variant#ctor-13
 		template <class Base, class... Ts>
 		using VariantOptionalMoveCtorLayer =
-		    conditional_t<conjunction_v<is_nothrow_move_constructible<Ts>...>,
+		    conditional_t<conjunction_v<is_move_constructible<Ts>...>,
 		                  conditional_t<conjunction_v<is_trivially_move_constructible<Ts>...>,
 		                                VariantOptionalCopyCtorLayer<Base, Ts...>,
 		                                NonTrivialMoveCtor<VariantOptionalCopyCtorLayer<Base, Ts...>>>,

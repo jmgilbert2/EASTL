@@ -24,13 +24,13 @@ namespace eastl
 	// do not need to exist in the eastl namespace, but should preferably be in the namespace 
 	// of the templated class T.
 	template <typename T>
-	void intrusive_ptr_add_ref(T* p)
+	void intrusive_ptr_add_ref(T* p) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(p->AddRef()))
 	{
 		p->AddRef();
 	}
 	 
 	template <typename T>
-	void intrusive_ptr_release(T* p)
+	void intrusive_ptr_release(T* p) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(p->Release()))
 	{
 		p->Release();
 	}
@@ -87,7 +87,7 @@ namespace eastl
 
 		/// intrusive_ptr
 		/// Default constructor. The member object is set to NULL.
-		intrusive_ptr()
+		intrusive_ptr() EA_NOEXCEPT
 			: mpObject(NULL)
 		{
 			// Empty
@@ -99,7 +99,7 @@ namespace eastl
 		///
 		/// Example usage:
 		///    intrusive_ptr<Widget> pWidget(new Widget);
-		intrusive_ptr(T* p, bool bAddRef = true)
+		intrusive_ptr(T* p, bool bAddRef = true) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(intrusive_ptr_add_ref(eastl::declval<T*>())))
 			: mpObject(p) 
 		{
 			if(mpObject && bAddRef)
@@ -108,7 +108,7 @@ namespace eastl
 
 		/// intrusive_ptr
 		/// Construction from self type.
-		intrusive_ptr(const intrusive_ptr& ip) 
+		intrusive_ptr(const intrusive_ptr& ip) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(intrusive_ptr_add_ref(eastl::declval<T*>()))) 
 			: mpObject(ip.mpObject) 
 		{
 			if(mpObject)
@@ -118,7 +118,7 @@ namespace eastl
 
 		/// intrusive_ptr
 		/// move constructor
-		intrusive_ptr(intrusive_ptr&& ip) 
+		intrusive_ptr(intrusive_ptr&& ip) EA_NOEXCEPT 
 			: mpObject(nullptr)
 		{
 			swap(ip);
@@ -133,7 +133,7 @@ namespace eastl
 		///    intrusive_ptr<Widget> pWidget1;
 		///    intrusive_ptr<Widget> pWidget2(pWidget1);
 		template <typename U>
-		intrusive_ptr(const intrusive_ptr<U>& ip) 
+		intrusive_ptr(const intrusive_ptr<U>& ip) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(intrusive_ptr_add_ref(eastl::declval<T*>()))) 
 			: mpObject(ip.mpObject) 
 		{
 			if(mpObject)
@@ -151,7 +151,7 @@ namespace eastl
 
 		/// operator=
 		/// Assignment to self type.
-		intrusive_ptr& operator=(const intrusive_ptr& ip)
+		intrusive_ptr& operator=(const intrusive_ptr& ip) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(intrusive_ptr_add_ref(eastl::declval<T*>())) && EA_NOEXCEPT_EXPR(intrusive_ptr_release(eastl::declval<T*>())))
 		{
 			return operator=(ip.mpObject);
 		}
@@ -159,7 +159,7 @@ namespace eastl
 
 		/// operator=
 		/// Move assignment operator 
-		intrusive_ptr& operator=(intrusive_ptr&& ip)
+		intrusive_ptr& operator=(intrusive_ptr&& ip) EA_NOEXCEPT
 		{
 			swap(ip);
 			return *this;
@@ -175,7 +175,7 @@ namespace eastl
 		/// action is taken. The incoming pointer is AddRefd before any 
 		/// member pointer is Released.
 		template <typename U>
-		intrusive_ptr& operator=(const intrusive_ptr<U>& ip)       
+		intrusive_ptr& operator=(const intrusive_ptr<U>& ip) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(intrusive_ptr_add_ref(eastl::declval<T*>())) && EA_NOEXCEPT_EXPR(intrusive_ptr_release(eastl::declval<T*>())))       
 		{
 			return operator=(ip.mpObject);
 		}
@@ -187,7 +187,7 @@ namespace eastl
 		/// If the incoming pointer is equal to the existing pointer, no    
 		/// action is taken. The incoming pointer is AddRefd before any 
 		/// member pointer is Released.
-		intrusive_ptr& operator=(T* pObject)
+		intrusive_ptr& operator=(T* pObject) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(intrusive_ptr_add_ref(eastl::declval<T*>())) && EA_NOEXCEPT_EXPR(intrusive_ptr_release(eastl::declval<T*>())))
 		{
 			if(pObject != mpObject)
 			{
@@ -203,7 +203,7 @@ namespace eastl
 
 		/// operator *
 		/// Returns a reference to the contained object.
-		T& operator *() const 
+		T& operator *() const EA_NOEXCEPT 
 		{
 			return *mpObject;
 		}
@@ -211,21 +211,21 @@ namespace eastl
 		/// operator *
 		/// Returns a pointer to the contained object, allowing the 
 		/// user to use this container as if it were contained pointer itself. 
-		T* operator ->() const
+		T* operator ->() const EA_NOEXCEPT
 		{
 			return mpObject;
 		}
 
 		/// get()
 		/// Returns a pointer to the contained object. 
-		T* get() const
+		T* get() const EA_NOEXCEPT
 		{
 			return mpObject;
 		}
 
 		/// reset
 		/// Releases the owned object and clears our reference to it.
-		void reset() 
+		void reset() EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(intrusive_ptr_release(eastl::declval<T*>()))) 
 		{
 			T* const pTemp = mpObject;
 			mpObject = NULL;
@@ -235,7 +235,7 @@ namespace eastl
 
 		/// swap
 		/// Exchanges the owned pointer beween two intrusive_ptr objects.
-		void swap(this_type& ip)
+		void swap(this_type& ip) EA_NOEXCEPT
 		{
 			T* const pTemp = mpObject;
 			mpObject = ip.mpObject;
@@ -250,7 +250,7 @@ namespace eastl
 		/// released, even if you return in the middle of a function or an
 		/// exception is thrown.
 		///
-		void attach(T* pObject)
+		void attach(T* pObject) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(intrusive_ptr_release(eastl::declval<T*>())))
 		{
 			T* const pTemp = mpObject;
 			mpObject = pObject;
@@ -272,7 +272,7 @@ namespace eastl
 		///    *pp = p.detach();
 		///    return true;
 		/// }
-		T* detach()
+		T* detach() EA_NOEXCEPT
 		{
 			T* const pTemp = mpObject;
 			mpObject = NULL;
@@ -290,7 +290,7 @@ namespace eastl
 		/// is that booleans automatically convert up to short, int, float, etc.
 		/// The result is that this: if(intrusivePtr == 1) would yield true (bad).
 		typedef T* (this_type::*bool_)() const;
-		operator bool_() const
+		operator bool_() const EA_NOEXCEPT
 		{
 			if(mpObject)
 				return &this_type::get;
@@ -303,7 +303,7 @@ namespace eastl
 		///    intrusive_ptr<Widget> ptr = new Widget;
 		///    if(!ptr)
 		///        assert(false);
-		bool operator!() const
+		bool operator!() const EA_NOEXCEPT
 		{
 			return (mpObject == NULL);
 		}
@@ -314,7 +314,7 @@ namespace eastl
 	/// get_pointer
 	/// returns intrusive_ptr::get() via the input intrusive_ptr. 
 	template <typename T>
-	inline T* get_pointer(const intrusive_ptr<T>& intrusivePtr)
+	inline T* get_pointer(const intrusive_ptr<T>& intrusivePtr) EA_NOEXCEPT
 	{
 		return intrusivePtr.get();
 	}
@@ -324,50 +324,50 @@ namespace eastl
 	/// This non-member version is useful for compatibility of intrusive_ptr
 	/// objects with the C++ Standard Library and other libraries.
 	template <typename T>
-	inline void swap(intrusive_ptr<T>& intrusivePtr1, intrusive_ptr<T>& intrusivePtr2)
+	inline void swap(intrusive_ptr<T>& intrusivePtr1, intrusive_ptr<T>& intrusivePtr2) EA_NOEXCEPT
 	{
 		intrusivePtr1.swap(intrusivePtr2);
 	}
 
 
 	template <typename T, typename U>
-	bool operator==(intrusive_ptr<T> const& iPtr1, intrusive_ptr<U> const& iPtr2)
+	bool operator==(intrusive_ptr<T> const& iPtr1, intrusive_ptr<U> const& iPtr2) EA_NOEXCEPT
 	{
 		return (iPtr1.get() == iPtr2.get());
 	}
 
 	template <typename T, typename U>
-	bool operator!=(intrusive_ptr<T> const& iPtr1, intrusive_ptr<U> const& iPtr2)
+	bool operator!=(intrusive_ptr<T> const& iPtr1, intrusive_ptr<U> const& iPtr2) EA_NOEXCEPT
 	{
 		return (iPtr1.get() != iPtr2.get());
 	}
 
 	template <typename T>
-	bool operator==(intrusive_ptr<T> const& iPtr1, T* p)
+	bool operator==(intrusive_ptr<T> const& iPtr1, T* p) EA_NOEXCEPT
 	{
 		return (iPtr1.get() == p);
 	}
 
 	template <typename T>
-	bool operator!=(intrusive_ptr<T> const& iPtr1, T* p)
+	bool operator!=(intrusive_ptr<T> const& iPtr1, T* p) EA_NOEXCEPT
 	{
 		return (iPtr1.get() != p);
 	}
 
 	template <typename T>
-	bool operator==(T* p, intrusive_ptr<T> const& iPtr2)
+	bool operator==(T* p, intrusive_ptr<T> const& iPtr2) EA_NOEXCEPT
 	{
 		return (p == iPtr2.get());
 	}
 
 	template <typename T>
-	bool operator!=(T* p, intrusive_ptr<T> const& iPtr2)
+	bool operator!=(T* p, intrusive_ptr<T> const& iPtr2) EA_NOEXCEPT
 	{
 		return (p != iPtr2.get());
 	}
 
 	template <typename T, typename U>
-	bool operator<(intrusive_ptr<T> const& iPtr1, intrusive_ptr<U> const& iPtr2)
+	bool operator<(intrusive_ptr<T> const& iPtr1, intrusive_ptr<U> const& iPtr2) EA_NOEXCEPT
 	{
 		return ((uintptr_t)iPtr1.get() < (uintptr_t)iPtr2.get());
 	}
@@ -376,7 +376,7 @@ namespace eastl
 	/// static_pointer_cast
 	/// Returns an intrusive_ptr<T> static-casted from a intrusive_ptr<U>.
 	template <class T, class U>
-	intrusive_ptr<T> static_pointer_cast(const intrusive_ptr<U>& intrusivePtr)
+	intrusive_ptr<T> static_pointer_cast(const intrusive_ptr<U>& intrusivePtr) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(intrusive_ptr_add_ref(eastl::declval<T*>())))
 	{
 		return static_cast<T*>(intrusivePtr.get());
 	}
@@ -387,7 +387,7 @@ namespace eastl
 	/// dynamic_pointer_cast
 	/// Returns an intrusive_ptr<T> dynamic-casted from a intrusive_ptr<U>.
 	template <class T, class U>
-	intrusive_ptr<T> dynamic_pointer_cast(const intrusive_ptr<U>& intrusivePtr)
+	intrusive_ptr<T> dynamic_pointer_cast(const intrusive_ptr<U>& intrusivePtr) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(intrusive_ptr_add_ref(eastl::declval<T*>())))
 	{
 		return dynamic_cast<T*>(intrusivePtr.get());
 	}

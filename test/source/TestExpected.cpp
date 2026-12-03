@@ -16,6 +16,259 @@
 
 using namespace eastl;
 
+/////////////////////////////////////////////////////////////////////////////
+// Exception specifications: unexpected and expected follow the standard (the conditional ones as MSVC's STL strengthens them).
+//
+namespace NoexceptExpectedTest
+{
+	// Everything is noexcept when Nothrow and may throw otherwise. Only declared: used in unevaluated operands.
+	template <bool Nothrow>
+	struct Elem
+	{
+		Elem() noexcept(Nothrow);
+		Elem(const Elem&) noexcept(Nothrow);
+		Elem(Elem&&) noexcept(Nothrow);
+		Elem& operator=(const Elem&) noexcept(Nothrow);
+		Elem& operator=(Elem&&) noexcept(Nothrow);
+		explicit Elem(int) noexcept(Nothrow);
+		Elem(std::initializer_list<int>, int) noexcept(Nothrow);
+		friend bool operator==(const Elem&, const Elem&) noexcept(Nothrow);
+	};
+
+	// Copying may throw, moving doesn't (so expected<void, CopyThrows> can be assigned).
+	struct CopyThrows
+	{
+		CopyThrows(const CopyThrows&) noexcept(false);
+		CopyThrows(CopyThrows&&) noexcept;
+		CopyThrows& operator=(const CopyThrows&) noexcept(false);
+		CopyThrows& operator=(CopyThrows&&) noexcept;
+	};
+
+	struct Src {};
+
+	// Constructible and assignable from Src; copying and moving it never throws.
+	template <bool Nothrow>
+	struct Dst
+	{
+		Dst(const Dst&) noexcept;
+		Dst(Dst&&) noexcept;
+		Dst& operator=(const Dst&) noexcept;
+		Dst& operator=(Dst&&) noexcept;
+		Dst(const Src&) noexcept(Nothrow);
+		Dst(Src&&) noexcept(Nothrow);
+		Dst& operator=(const Src&) noexcept(Nothrow);
+		Dst& operator=(Src&&) noexcept(Nothrow);
+	};
+
+	#define EASTL_TEST_NOEXCEPT(...)     static_assert(noexcept(__VA_ARGS__),  #__VA_ARGS__ " is noexcept")
+	#define EASTL_TEST_NOT_NOEXCEPT(...) static_assert(!noexcept(__VA_ARGS__), #__VA_ARGS__ " may throw")
+
+	using eastl::declval;
+	using eastl::expected;
+	using eastl::unexpected;
+	using N  = Elem<true>;
+	using T  = Elem<false>;
+	using UN = unexpected<N>;
+	using UT = unexpected<T>;
+	using NN = expected<N, N>;
+	using TT = expected<T, T>;
+	using NT = expected<N, T>; // the value can't throw, the error can
+	using TN = expected<T, N>; // the error can't throw, the value can
+	using VN = expected<void, N>;
+	using VT = expected<void, T>;
+	using VC = expected<void, CopyThrows>; // the assignments need a nothrow move constructible error
+	using ID = std::initializer_list<int>;
+
+	// unexpected
+	EASTL_TEST_NOEXCEPT    (UN(declval<N>()));
+	EASTL_TEST_NOT_NOEXCEPT(UT(declval<T>()));
+	EASTL_TEST_NOEXCEPT    (UN(declval<const N&>()));
+	EASTL_TEST_NOT_NOEXCEPT(UT(declval<const T&>()));
+	EASTL_TEST_NOEXCEPT    (UN(eastl::in_place, 1));
+	EASTL_TEST_NOT_NOEXCEPT(UT(eastl::in_place, 1));
+	EASTL_TEST_NOEXCEPT    (UN(eastl::in_place, declval<ID>(), 1));
+	EASTL_TEST_NOT_NOEXCEPT(UT(eastl::in_place, declval<ID>(), 1));
+	EASTL_TEST_NOEXCEPT    (declval<const UN&>() == declval<const UN&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<const UT&>() == declval<const UT&>());
+
+	// default, copy and move constructors, and the copy and move assignments
+	EASTL_TEST_NOEXCEPT    (NN());
+	EASTL_TEST_NOT_NOEXCEPT(TN());
+	EASTL_TEST_NOEXCEPT    (NN(declval<const NN&>()));
+	EASTL_TEST_NOT_NOEXCEPT(NT(declval<const NT&>()));
+	EASTL_TEST_NOT_NOEXCEPT(TN(declval<const TN&>()));
+	EASTL_TEST_NOT_NOEXCEPT(TT(declval<const TT&>()));
+	EASTL_TEST_NOEXCEPT    (NN(declval<NN>()));
+	EASTL_TEST_NOT_NOEXCEPT(NT(declval<NT>()));
+	EASTL_TEST_NOT_NOEXCEPT(TN(declval<TN>()));
+	EASTL_TEST_NOEXCEPT    (declval<NN&>() = declval<const NN&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<NT&>() = declval<const NT&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<TN&>() = declval<const TN&>());
+	EASTL_TEST_NOEXCEPT    (declval<NN&>() = declval<NN>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<NT&>() = declval<NT>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<TN&>() = declval<TN>());
+
+	// constructors from a value, an unexpected, and in_place or unexpect
+	EASTL_TEST_NOEXCEPT    (NN(declval<N>()));
+	EASTL_TEST_NOT_NOEXCEPT(TN(declval<T>()));
+	EASTL_TEST_NOEXCEPT    (NN(declval<const N&>()));
+	EASTL_TEST_NOT_NOEXCEPT(TN(declval<const T&>()));
+	EASTL_TEST_NOEXCEPT    (NN(declval<UN>()));
+	EASTL_TEST_NOT_NOEXCEPT(NT(declval<UT>()));
+	EASTL_TEST_NOEXCEPT    (NN(declval<const UN&>()));
+	EASTL_TEST_NOT_NOEXCEPT(NT(declval<const UT&>()));
+	EASTL_TEST_NOEXCEPT    (NN(eastl::in_place, 1));
+	EASTL_TEST_NOT_NOEXCEPT(TN(eastl::in_place, 1));
+	EASTL_TEST_NOEXCEPT    (NN(eastl::in_place, declval<ID>(), 1));
+	EASTL_TEST_NOT_NOEXCEPT(TN(eastl::in_place, declval<ID>(), 1));
+	EASTL_TEST_NOEXCEPT    (NN(eastl::unexpect, 1));
+	EASTL_TEST_NOT_NOEXCEPT(NT(eastl::unexpect, 1));
+	EASTL_TEST_NOEXCEPT    (NN(eastl::unexpect, declval<ID>(), 1));
+	EASTL_TEST_NOT_NOEXCEPT(NT(eastl::unexpect, declval<ID>(), 1));
+
+	// converting constructors
+	EASTL_TEST_NOEXCEPT    (expected<Dst<true>, Dst<true>>(declval<const expected<Src, Src>&>()));
+	EASTL_TEST_NOT_NOEXCEPT(expected<Dst<true>, Dst<false>>(declval<const expected<Src, Src>&>()));
+	EASTL_TEST_NOT_NOEXCEPT(expected<Dst<false>, Dst<true>>(declval<const expected<Src, Src>&>()));
+	EASTL_TEST_NOEXCEPT    (expected<Dst<true>, Dst<true>>(declval<expected<Src, Src>>()));
+	EASTL_TEST_NOT_NOEXCEPT(expected<Dst<true>, Dst<false>>(declval<expected<Src, Src>>()));
+	EASTL_TEST_NOT_NOEXCEPT(expected<Dst<false>, Dst<true>>(declval<expected<Src, Src>>()));
+	EASTL_TEST_NOEXCEPT    (expected<Dst<true>, Dst<true>>(declval<Src>()));
+	EASTL_TEST_NOT_NOEXCEPT(expected<Dst<false>, Dst<true>>(declval<Src>()));
+	EASTL_TEST_NOEXCEPT    (expected<Dst<true>, Dst<true>>(declval<unexpected<Src>>()));
+	EASTL_TEST_NOT_NOEXCEPT(expected<Dst<true>, Dst<false>>(declval<unexpected<Src>>()));
+
+	// assignment from a value and an unexpected
+	EASTL_TEST_NOEXCEPT    (declval<NN&>() = declval<N>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<TN&>() = declval<T>());
+	EASTL_TEST_NOEXCEPT    (declval<NN&>() = declval<const N&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<TN&>() = declval<const T&>());
+	EASTL_TEST_NOEXCEPT    (declval<NN&>() = declval<UN>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<NT&>() = declval<UT>());
+	EASTL_TEST_NOEXCEPT    (declval<NN&>() = declval<const UN&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<NT&>() = declval<const UT&>());
+	EASTL_TEST_NOEXCEPT    (declval<expected<Dst<true>, Dst<true>>&>() = declval<Src>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<expected<Dst<false>, Dst<true>>&>() = declval<Src>());
+	EASTL_TEST_NOEXCEPT    (declval<expected<Dst<true>, Dst<true>>&>() = declval<unexpected<Src>>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<expected<Dst<true>, Dst<false>>&>() = declval<unexpected<Src>>());
+
+	// error() is noexcept whatever the types
+	EASTL_TEST_NOEXCEPT(declval<TT&>().error());
+	EASTL_TEST_NOEXCEPT(declval<const TT&>().error());
+	EASTL_TEST_NOEXCEPT(declval<TT>().error());
+	EASTL_TEST_NOEXCEPT(declval<const TT>().error());
+
+	// value_or and error_or
+	EASTL_TEST_NOEXCEPT    (declval<const NN&>().value_or(declval<N>()));
+	EASTL_TEST_NOT_NOEXCEPT(declval<const TT&>().value_or(declval<T>()));
+	EASTL_TEST_NOEXCEPT    (declval<NN>().value_or(declval<N>()));
+	EASTL_TEST_NOT_NOEXCEPT(declval<TT>().value_or(declval<T>()));
+	EASTL_TEST_NOEXCEPT    (declval<const NN&>().error_or(declval<N>()));
+	EASTL_TEST_NOT_NOEXCEPT(declval<const TT&>().error_or(declval<T>()));
+	EASTL_TEST_NOEXCEPT    (declval<NN>().error_or(declval<N>()));
+	EASTL_TEST_NOT_NOEXCEPT(declval<TT>().error_or(declval<T>()));
+
+	// comparisons
+	EASTL_TEST_NOEXCEPT    (declval<const NN&>() == declval<const NN&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<const NT&>() == declval<const NT&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<const TN&>() == declval<const TN&>());
+	EASTL_TEST_NOEXCEPT    (declval<const NN&>() == declval<const N&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<const TN&>() == declval<const T&>());
+	EASTL_TEST_NOEXCEPT    (declval<const NN&>() == declval<const UN&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<const NT&>() == declval<const UT&>());
+
+	// The comparisons' conditions test the conversion to bool their bodies make: implicit where they return the result
+	// of the elements' ==, a static_cast in expected == value and expected == unexpected. The results of SN's and ST's
+	// == convert to bool implicitly through int, and explicitly through operator bool; only one of them can throw.
+	struct ImplicitNothrowBool
+	{
+		operator int() const noexcept;
+		explicit operator bool() const;
+	};
+
+	struct ExplicitNothrowBool
+	{
+		operator int() const;
+		explicit operator bool() const noexcept;
+	};
+
+	template <class Result>
+	struct SplitCompared
+	{
+		friend Result operator==(const SplitCompared&, const SplitCompared&) noexcept;
+	};
+
+	using SN = SplitCompared<ImplicitNothrowBool>;
+	using ST = SplitCompared<ExplicitNothrowBool>;
+	EASTL_TEST_NOEXCEPT    (declval<const unexpected<SN>&>() == declval<const unexpected<SN>&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<const unexpected<ST>&>() == declval<const unexpected<ST>&>());
+	EASTL_TEST_NOEXCEPT    (declval<const expected<SN, int>&>() == declval<const expected<SN, int>&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<const expected<ST, int>&>() == declval<const expected<ST, int>&>());
+	EASTL_TEST_NOEXCEPT    (declval<const expected<int, SN>&>() == declval<const expected<int, SN>&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<const expected<int, ST>&>() == declval<const expected<int, ST>&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<const expected<SN, int>&>() == declval<const SN&>());
+	EASTL_TEST_NOEXCEPT    (declval<const expected<ST, int>&>() == declval<const ST&>());
+
+	// expected<void, E>
+	EASTL_TEST_NOEXCEPT    (VN(declval<const VN&>()));
+	EASTL_TEST_NOT_NOEXCEPT(VT(declval<const VT&>()));
+	EASTL_TEST_NOEXCEPT    (VN(declval<VN>()));
+	EASTL_TEST_NOT_NOEXCEPT(VT(declval<VT>()));
+	EASTL_TEST_NOEXCEPT    (declval<VN&>() = declval<const VN&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<VC&>() = declval<const VC&>());
+	EASTL_TEST_NOEXCEPT    (declval<VN&>() = declval<VN>());
+	EASTL_TEST_NOEXCEPT    (declval<VC&>() = declval<VC>());
+	EASTL_TEST_NOEXCEPT    (expected<void, Dst<true>>(declval<const expected<void, Src>&>()));
+	EASTL_TEST_NOT_NOEXCEPT(expected<void, Dst<false>>(declval<const expected<void, Src>&>()));
+	EASTL_TEST_NOEXCEPT    (expected<void, Dst<true>>(declval<expected<void, Src>>()));
+	EASTL_TEST_NOT_NOEXCEPT(expected<void, Dst<false>>(declval<expected<void, Src>>()));
+	EASTL_TEST_NOEXCEPT    (VN(declval<UN>()));
+	EASTL_TEST_NOT_NOEXCEPT(VT(declval<UT>()));
+	EASTL_TEST_NOEXCEPT    (VN(declval<const UN&>()));
+	EASTL_TEST_NOT_NOEXCEPT(VT(declval<const UT&>()));
+	EASTL_TEST_NOEXCEPT    (VN(eastl::unexpect, 1));
+	EASTL_TEST_NOT_NOEXCEPT(VT(eastl::unexpect, 1));
+	EASTL_TEST_NOEXCEPT    (VN(eastl::unexpect, declval<ID>(), 1));
+	EASTL_TEST_NOT_NOEXCEPT(VT(eastl::unexpect, declval<ID>(), 1));
+	EASTL_TEST_NOEXCEPT    (declval<VN&>() = declval<UN>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<VT&>() = declval<UT>());
+	EASTL_TEST_NOEXCEPT    (declval<VN&>() = declval<const UN&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<VT&>() = declval<const UT&>());
+	EASTL_TEST_NOEXCEPT    (declval<VT&>().emplace());
+	EASTL_TEST_NOEXCEPT    (declval<const VT&>().error());
+	EASTL_TEST_NOEXCEPT    (declval<const VN&>().error_or(declval<N>()));
+	EASTL_TEST_NOT_NOEXCEPT(declval<const VT&>().error_or(declval<T>()));
+	EASTL_TEST_NOEXCEPT    (declval<VN>().error_or(declval<N>()));
+	EASTL_TEST_NOT_NOEXCEPT(declval<VT>().error_or(declval<T>()));
+	EASTL_TEST_NOEXCEPT    (declval<const VN&>() == declval<const VN&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<const VT&>() == declval<const VT&>());
+	EASTL_TEST_NOEXCEPT    (declval<const VN&>() == declval<const UN&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<const VT&>() == declval<const UT&>());
+
+	// error_or converts its argument implicitly (a copy-initialization), so it doesn't use the explicit, noexcept
+	// constructor from int.
+	struct ImplicitFromLong
+	{
+		explicit ImplicitFromLong(int) noexcept {}
+		ImplicitFromLong(long) {}
+	};
+	EASTL_TEST_NOT_NOEXCEPT(declval<const expected<int, ImplicitFromLong>&>().error_or(1));
+	EASTL_TEST_NOT_NOEXCEPT(declval<expected<int, ImplicitFromLong>>().error_or(1));
+	EASTL_TEST_NOT_NOEXCEPT(declval<const expected<void, ImplicitFromLong>&>().error_or(1));
+	EASTL_TEST_NOT_NOEXCEPT(declval<expected<void, ImplicitFromLong>>().error_or(1));
+
+#if defined EA_COMPILER_CPP20_ENABLED
+	// expected<void, E> starts its placeholder value with a member initializer, so these constructors remain usable in
+	// constant expressions.
+	static_assert(expected<void, int>().has_value());
+	static_assert(expected<void, int>(eastl::in_place).has_value());
+	static_assert(expected<void, int>(expected<void, long>()).has_value());
+#endif
+
+	#undef EASTL_TEST_NOEXCEPT
+	#undef EASTL_TEST_NOT_NOEXCEPT
+}
+
 namespace
 {
 	enum class TestError
@@ -316,6 +569,11 @@ int TestUnexpected()
 		eastl::unexpected<int> w(2);
 		EATEST_VERIFY(!(u == v));
 		EATEST_VERIFY(w == v);
+
+		// Between different error types, == compares the errors.
+		EATEST_VERIFY(eastl::unexpected<int>(1) == eastl::unexpected<long>(1L));
+		EATEST_VERIFY(!(eastl::unexpected<int>(1) == eastl::unexpected<long>(2L)));
+		static_assert(eastl::unexpected<int>(1) == eastl::unexpected<long>(1L));
 	}
 
 	return nErrorCount;
@@ -960,6 +1218,32 @@ int TestExpectedGeneric()
 		}
 	}
 
+	{
+		// expected takes the addresses of its value and error with addressof, so types whose operator& is deleted work.
+		struct NoAddressOf
+		{
+			explicit NoAddressOf(int value) noexcept : mValue(value) {}
+			NoAddressOf(const NoAddressOf&) = default;
+			NoAddressOf(NoAddressOf&&) = default;
+			NoAddressOf& operator=(const NoAddressOf&) = default;
+			NoAddressOf& operator=(NoAddressOf&&) = default;
+			~NoAddressOf() {}
+			void operator&() const = delete;
+			int mValue;
+		};
+
+		expected<NoAddressOf, NoAddressOf> e1(in_place, 1);
+		expected<NoAddressOf, NoAddressOf> e2(unexpect, 2);
+		e1.swap(e2);
+		EATEST_VERIFY(!e1.has_value() && e1.error().mValue == 2 && e2.has_value() && e2->mValue == 1);
+		e1 = NoAddressOf(3);
+		EATEST_VERIFY(e1.has_value() && e1->mValue == 3);
+		e1 = eastl::unexpected<NoAddressOf>(eastl::in_place, 4);
+		EATEST_VERIFY(!e1.has_value() && e1.error().mValue == 4);
+		e1.emplace(5);
+		EATEST_VERIFY(e1.has_value() && e1->mValue == 5);
+	}
+
 	return nErrorCount;
 }
 
@@ -1147,6 +1431,68 @@ int TestExpectedVoid()
 		e = unex;
 		EATEST_VERIFY(!e.has_value());
 		EATEST_VERIFY(e.error() == TestError::Error2);
+	}
+
+	{
+		// Assignment from unexpected<G>&& moves the error into the one held, without a temporary expected, also when the
+		// error type can't be copied.
+		struct Counts { int mCopies = 0; int mMoveConstructions = 0; int mMoveAssignments = 0; };
+		struct TrackedError
+		{
+			explicit TrackedError(Counts* pCounts) : mpCounts(pCounts) {}
+			TrackedError(const TrackedError& x) : mpCounts(x.mpCounts) { ++mpCounts->mCopies; }
+			TrackedError(TrackedError&& x) noexcept : mpCounts(x.mpCounts) { ++mpCounts->mMoveConstructions; }
+			TrackedError& operator=(const TrackedError& x) { mpCounts = x.mpCounts; ++mpCounts->mCopies; return *this; }
+			TrackedError& operator=(TrackedError&& x) noexcept { mpCounts = x.mpCounts; ++mpCounts->mMoveAssignments; return *this; }
+			Counts* mpCounts;
+		};
+		struct MoveOnlyTrackedError
+		{
+			explicit MoveOnlyTrackedError(Counts* pCounts) : mpCounts(pCounts) {}
+			MoveOnlyTrackedError(const MoveOnlyTrackedError&) = delete;
+			MoveOnlyTrackedError(MoveOnlyTrackedError&& x) noexcept : mpCounts(x.mpCounts) { ++mpCounts->mMoveConstructions; }
+			MoveOnlyTrackedError& operator=(const MoveOnlyTrackedError&) = delete;
+			MoveOnlyTrackedError& operator=(MoveOnlyTrackedError&& x) noexcept { mpCounts = x.mpCounts; ++mpCounts->mMoveAssignments; return *this; }
+			Counts* mpCounts;
+		};
+
+		Counts counts;
+		expected<void, TrackedError> e(unexpect, &counts);
+		eastl::unexpected<TrackedError> unex(eastl::in_place, &counts);
+		counts = Counts();
+		e = eastl::move(unex);
+		EATEST_VERIFY(counts.mCopies == 0 && counts.mMoveConstructions == 0 && counts.mMoveAssignments == 1);
+
+		expected<void, MoveOnlyTrackedError> e1(unexpect, &counts);
+		eastl::unexpected<MoveOnlyTrackedError> unex1(eastl::in_place, &counts);
+		counts = Counts();
+		e1 = eastl::move(unex1);
+		EATEST_VERIFY(counts.mMoveConstructions == 0 && counts.mMoveAssignments == 1);
+
+		expected<void, MoveOnlyTrackedError> e2;
+		eastl::unexpected<MoveOnlyTrackedError> unex2(eastl::in_place, &counts);
+		counts = Counts();
+		e2 = eastl::move(unex2);
+		EATEST_VERIFY(!e2.has_value() && counts.mMoveConstructions == 1 && counts.mMoveAssignments == 0);
+	}
+
+	{
+		// emplace() destroys the error and leaves a value; with a value, it does nothing.
+		struct CountedError
+		{
+			explicit CountedError(int* pDestroyed) : mpDestroyed(pDestroyed) {}
+			CountedError(const CountedError&) = default;
+			~CountedError() { ++*mpDestroyed; }
+			int* mpDestroyed;
+		};
+
+		int destroyed = 0;
+		expected<void, CountedError> e(unexpect, &destroyed);
+		EATEST_VERIFY(!e.has_value() && destroyed == 0);
+		e.emplace();
+		EATEST_VERIFY(e.has_value() && destroyed == 1);
+		e.emplace();
+		EATEST_VERIFY(e.has_value() && destroyed == 1);
 	}
 
 	{
@@ -1385,6 +1731,28 @@ int TestExpectedVoid()
 			EATEST_VERIFY(e1.error() == TestError::Error2);
 			counter = 0;
 		}
+	}
+
+	{
+		// expected<void, E> takes the address of its error with addressof, so error types whose operator& is deleted work.
+		struct NoAddressOf
+		{
+			explicit NoAddressOf(int value) noexcept : mValue(value) {}
+			NoAddressOf(const NoAddressOf&) = default;
+			NoAddressOf(NoAddressOf&&) = default;
+			NoAddressOf& operator=(const NoAddressOf&) = default;
+			NoAddressOf& operator=(NoAddressOf&&) = default;
+			~NoAddressOf() {}
+			void operator&() const = delete;
+			int mValue;
+		};
+
+		expected<void, NoAddressOf> e1;
+		expected<void, NoAddressOf> e2(unexpect, 1);
+		e1.swap(e2);
+		EATEST_VERIFY(!e1.has_value() && e1.error().mValue == 1 && e2.has_value());
+		e1.emplace();
+		EATEST_VERIFY(e1.has_value());
 	}
 
 	return nErrorCount;
