@@ -209,6 +209,22 @@ namespace
 }
 
 
+namespace
+{
+	// A hash function and a key equality that keep the modulus they work with.
+	struct FixedHashModHash
+	{
+		size_t mModulus;
+		size_t operator()(int x) const { return (size_t)x % mModulus; }
+	};
+	struct FixedHashModEqual
+	{
+		int mModulus;
+		bool operator()(int a, int b) const { return (a % mModulus) == (b % mModulus); }
+	};
+}
+
+
 EA_DISABLE_VC_WARNING(6262)
 int TestFixedHash()
 {
@@ -233,6 +249,18 @@ int TestFixedHash()
 		const int64_t copyCount = TestObject::sTOCopyCtorCount;
 		FixedHashSetTO e(eastl::move(d));
 		VERIFY((TestObject::sTOCopyCtorCount == copyCount) && d.empty() && (e.size() == 3) && e.validate());
+	}
+
+	{
+		// The move assignment takes the source's hash function and key equality, like the unordered containers': the
+		// source's keys went in with ours, so that 1 and 3 (different modulo 10) were the same key modulo 2.
+		typedef eastl::fixed_hash_set<int, 4, 5, true, FixedHashModHash, FixedHashModEqual> ModSet;
+		ModSet a(FixedHashModHash{10}, FixedHashModEqual{10});
+		ModSet b(FixedHashModHash{2}, FixedHashModEqual{2});
+		a.insert(1);
+		a.insert(3);
+		b = eastl::move(a);
+		VERIFY(a.empty() && (b.size() == 2) && (b.count(1) == 1) && (b.count(3) == 1) && (b.count(11) == 1) && b.validate());
 	}
 
 	{ // fixed_hash_map

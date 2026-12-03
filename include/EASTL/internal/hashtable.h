@@ -1425,6 +1425,7 @@ namespace eastl
 		// operator=(const this_type&), but each element is moved into its new node, and x is cleared. For the fixed
 		// containers, whose nodes can't move between objects.
 		void       DoMoveElements(this_type& x);
+		void       DoMoveAssign(this_type& x); // DoMoveElements, after taking x's hash and equality functions as a move assignment does.
 
 		template <typename KX>
 		node_type* DoFindNode(node_type* pNode, const KX& k, hash_code_t c) const;
@@ -1750,6 +1751,19 @@ namespace eastl
 				DoInsertValue(has_unique_keys_type(), eastl::move(const_cast<value_type&>(*i)));
 
 			x.clear();
+		}
+	}
+
+
+	template <typename K, typename V, typename A, typename EK, typename Eq,
+			  typename H1, typename H2, typename H, typename RP, bool bC, bool bM, bool bU>
+	void hashtable<K, V, A, EK, Eq, H1, H2, H, RP, bC, bM, bU>::DoMoveAssign(this_type& x)
+	{
+		if(this != &x)
+		{
+			// x's elements go in with x's functions, so keys that x holds as different stay different. x keeps ours.
+			hash_code_base<K, V, EK, Eq, H1, H2, H, bC>::base_swap(x);
+			DoMoveElements(x);
 		}
 	}
 

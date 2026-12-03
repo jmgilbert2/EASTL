@@ -421,7 +421,7 @@ namespace eastl
 	inline typename fixed_hash_map<Key, T, nodeCount, bucketCount, bEnableOverflow, Hash, Predicate, bCacheHashCode, OverflowAllocator>::this_type& 
 	fixed_hash_map<Key, T, nodeCount, bucketCount, bEnableOverflow, Hash, Predicate, bCacheHashCode, OverflowAllocator>::operator=(this_type&& x)
 	{
-		base_type::DoMoveElements(x);
+		base_type::DoMoveAssign(x);
 		return *this;
 	}
 
@@ -696,7 +696,7 @@ namespace eastl
 	inline typename fixed_hash_multimap<Key, T, nodeCount, bucketCount, bEnableOverflow, Hash, Predicate, bCacheHashCode, OverflowAllocator>::this_type& 
 	fixed_hash_multimap<Key, T, nodeCount, bucketCount, bEnableOverflow, Hash, Predicate, bCacheHashCode, OverflowAllocator>::operator=(this_type&& x)
 	{
-		base_type::DoMoveElements(x);
+		base_type::DoMoveAssign(x);
 		return *this;
 	}
 

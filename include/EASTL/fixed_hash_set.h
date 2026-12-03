@@ -412,7 +412,7 @@ namespace eastl
 	inline typename fixed_hash_set<Key, nodeCount, bucketCount, bEnableOverflow, Hash, Predicate, bCacheHashCode, OverflowAllocator>::this_type& 
 	fixed_hash_set<Key, nodeCount, bucketCount, bEnableOverflow, Hash, Predicate, bCacheHashCode, OverflowAllocator>::operator=(this_type&& x)
 	{
-		base_type::DoMoveElements(x);
+		base_type::DoMoveAssign(x);
 		return *this;
 	}
 
@@ -673,7 +673,7 @@ namespace eastl
 	inline typename fixed_hash_multiset<Key, nodeCount, bucketCount, bEnableOverflow, Hash, Predicate, bCacheHashCode, OverflowAllocator>::this_type& 
 	fixed_hash_multiset<Key, nodeCount, bucketCount, bEnableOverflow, Hash, Predicate, bCacheHashCode, OverflowAllocator>::operator=(this_type&& x)
 	{
-		base_type::DoMoveElements(x);
+		base_type::DoMoveAssign(x);
 		return *this;
 	}
 
