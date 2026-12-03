@@ -517,22 +517,22 @@ namespace SmartPtrTest
 
 
 
-///////////////////////////////////////////////////////////////////////////////
+/////////////////////////////////////////////////////////////////////////////
 // Exception specifications of the EASTL-only smart pointers: copying, comparing and resetting only link, count or
 // delete (deleters can't throw, as the C++ Standard requires of them); allocating a reference count can throw.
 // intrusive_ptr follows intrusive_ptr_add_ref and intrusive_ptr_release (by default, AddRef and Release).
-namespace SmartPtrNoexceptTest
+namespace NoexceptSmartPtrTest
 {
 	struct NothrowRefCounted
 	{
-		void AddRef() noexcept {}
-		void Release() noexcept {}
+		void AddRef() EA_NOEXCEPT {}
+		void Release() EA_NOEXCEPT {}
 	};
 
 	struct ThrowingRefCounted // AddRef may throw.
 	{
 		void AddRef() {}
-		void Release() noexcept {}
+		void Release() EA_NOEXCEPT {}
 	};
 
 	typedef eastl::intrusive_ptr<NothrowRefCounted> IPN;

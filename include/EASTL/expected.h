@@ -863,10 +863,10 @@ namespace eastl
 			return eastl::move(this->mError);
 		};
 
-		template <class U>
 		// value_or builds the alternative with a static_cast, a direct-initialization, so its exception specification uses
 		// is_nothrow_constructible (MSVC STL's is_nothrow_convertible is the implicit conversion's). error_or returns the
 		// alternative, an implicit conversion, so its specification uses is_nothrow_convertible, as MSVC STL's does.
+		template <class U>
 		constexpr T value_or(U&& alt) const&
 		    noexcept(is_nothrow_copy_constructible_v<T> && is_nothrow_constructible_v<T, U>)
 		{

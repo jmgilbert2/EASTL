@@ -140,7 +140,7 @@ namespace eastl
 		safe_ptr() EA_NOEXCEPT;                                         /// Default constructor.
 		explicit safe_ptr(T* pObject) EA_NOEXCEPT;                      /// Construct a safeptr from a naked pointer.
 		safe_ptr(const this_type& safePtr) EA_NOEXCEPT;                 /// Copy constructor.
-		//~safe_ptr() {}                                    /// No need to implement this; the compiler-generated destructor is OK.
+		//~safe_ptr() {}                                                /// No need to implement this; the compiler-generated destructor is OK.
 
 		this_type& operator=(const this_type& safePtr) EA_NOEXCEPT;     /// Assignment operator.
 		this_type& operator=(T* const pObject) EA_NOEXCEPT;             /// Assign this to a naked pointer.
@@ -154,7 +154,7 @@ namespace eastl
 		T& operator*() const EA_NOEXCEPT;                               /// Dereference operator.
 		bool operator!() const EA_NOEXCEPT;                             /// Boolean negation operator.
 
-		typedef T* (this_type::*bool_)() const;             /// Allows for a more portable version of testing an instance of this class as a bool.
+		typedef T* (this_type::*bool_)() const;                         /// Allows for a more portable version of testing an instance of this class as a bool.
 		operator bool_() const EA_NOEXCEPT                              // A bug in the CodeWarrior compiler forces us to implement this inline instead of below.
 		{
 			if(mpObject)

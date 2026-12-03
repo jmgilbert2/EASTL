@@ -124,7 +124,7 @@ namespace InvokeTest
 namespace NoexceptFunctionTest
 {
 	using eastl::declval;
-	typedef eastl::function<void()>     VoidFunction;
+	typedef eastl::function<void()>        VoidFunction;
 	typedef eastl::function<int(int, int)> IntFunction;
 
 	static_assert(noexcept(VoidFunction(declval<VoidFunction>())), "function(function&&) is noexcept");

@@ -25,8 +25,8 @@ EA_RESTORE_ALL_VC_WARNINGS()
 namespace NoexceptFixedFunctionTest
 {
 	using eastl::declval;
-	typedef eastl::fixed_function<32, void()>     SmallFunction;
-	typedef eastl::fixed_function<64, void()>     LargeFunction;
+	typedef eastl::fixed_function<32, void()>        SmallFunction;
+	typedef eastl::fixed_function<64, void()>        LargeFunction;
 	typedef eastl::fixed_function<32, int(int, int)> IntFunction;
 
 	static_assert(noexcept(SmallFunction(declval<SmallFunction>())), "fixed_function(fixed_function&&) is noexcept");

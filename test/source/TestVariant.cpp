@@ -79,7 +79,7 @@ namespace eastl
 namespace NoexceptVariantTest
 {
 	using eastl::declval;
-	typedef eastl::variant<HashedElem<true>>                   NothrowHashVariant;
+	typedef eastl::variant<HashedElem<true>>                    NothrowHashVariant;
 	typedef eastl::variant<HashedElem<true>, HashedElem<false>> ThrowingHashVariant;
 
 	static_assert(noexcept(eastl::hash<eastl::monostate>()(declval<eastl::monostate>())), "hash<monostate> is noexcept");
@@ -1521,13 +1521,13 @@ int TestVariantMoveOnly()
 		// Moving a variant moves its alternative, also when the alternative's move constructor may throw.
 		struct Counted
 		{
-			Counted(int* moves, int* copies) : mMoves(moves), mCopies(copies) {}
-			Counted(const Counted& x) : mMoves(x.mMoves), mCopies(x.mCopies) { ++*mCopies; }
-			Counted(Counted&& x) : mMoves(x.mMoves), mCopies(x.mCopies) { ++*mMoves; }
+			Counted(int* pMoves, int* pCopies) : mpMoves(pMoves), mpCopies(pCopies) {}
+			Counted(const Counted& x) : mpMoves(x.mpMoves), mpCopies(x.mpCopies) { ++*mpCopies; }
+			Counted(Counted&& x) : mpMoves(x.mpMoves), mpCopies(x.mpCopies) { ++*mpMoves; }
 			Counted& operator=(const Counted&) = default;
 			Counted& operator=(Counted&&) = default;
-			int* mMoves;
-			int* mCopies;
+			int* mpMoves;
+			int* mpCopies;
 		};
 
 		int moves = 0, copies = 0;

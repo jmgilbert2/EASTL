@@ -25,23 +25,23 @@ namespace NoexceptExpectedTest
 	template <bool Nothrow>
 	struct Elem
 	{
-		Elem() EA_NOEXCEPT_IF(Nothrow);
-		Elem(const Elem&) EA_NOEXCEPT_IF(Nothrow);
-		Elem(Elem&&) EA_NOEXCEPT_IF(Nothrow);
-		Elem& operator=(const Elem&) EA_NOEXCEPT_IF(Nothrow);
-		Elem& operator=(Elem&&) EA_NOEXCEPT_IF(Nothrow);
-		explicit Elem(int) EA_NOEXCEPT_IF(Nothrow);
-		Elem(std::initializer_list<int>, int) EA_NOEXCEPT_IF(Nothrow);
-		friend bool operator==(const Elem&, const Elem&) EA_NOEXCEPT_IF(Nothrow);
+		Elem() noexcept(Nothrow);
+		Elem(const Elem&) noexcept(Nothrow);
+		Elem(Elem&&) noexcept(Nothrow);
+		Elem& operator=(const Elem&) noexcept(Nothrow);
+		Elem& operator=(Elem&&) noexcept(Nothrow);
+		explicit Elem(int) noexcept(Nothrow);
+		Elem(std::initializer_list<int>, int) noexcept(Nothrow);
+		friend bool operator==(const Elem&, const Elem&) noexcept(Nothrow);
 	};
 
 	// Copying may throw, moving doesn't (so expected<void, CopyThrows> can be assigned).
 	struct CopyThrows
 	{
-		CopyThrows(const CopyThrows&) EA_NOEXCEPT_IF(false);
-		CopyThrows(CopyThrows&&) EA_NOEXCEPT;
-		CopyThrows& operator=(const CopyThrows&) EA_NOEXCEPT_IF(false);
-		CopyThrows& operator=(CopyThrows&&) EA_NOEXCEPT;
+		CopyThrows(const CopyThrows&) noexcept(false);
+		CopyThrows(CopyThrows&&) noexcept;
+		CopyThrows& operator=(const CopyThrows&) noexcept(false);
+		CopyThrows& operator=(CopyThrows&&) noexcept;
 	};
 
 	struct Src {};
@@ -50,14 +50,14 @@ namespace NoexceptExpectedTest
 	template <bool Nothrow>
 	struct Dst
 	{
-		Dst(const Dst&) EA_NOEXCEPT;
-		Dst(Dst&&) EA_NOEXCEPT;
-		Dst& operator=(const Dst&) EA_NOEXCEPT;
-		Dst& operator=(Dst&&) EA_NOEXCEPT;
-		Dst(const Src&) EA_NOEXCEPT_IF(Nothrow);
-		Dst(Src&&) EA_NOEXCEPT_IF(Nothrow);
-		Dst& operator=(const Src&) EA_NOEXCEPT_IF(Nothrow);
-		Dst& operator=(Src&&) EA_NOEXCEPT_IF(Nothrow);
+		Dst(const Dst&) noexcept;
+		Dst(Dst&&) noexcept;
+		Dst& operator=(const Dst&) noexcept;
+		Dst& operator=(Dst&&) noexcept;
+		Dst(const Src&) noexcept(Nothrow);
+		Dst(Src&&) noexcept(Nothrow);
+		Dst& operator=(const Src&) noexcept(Nothrow);
+		Dst& operator=(Src&&) noexcept(Nothrow);
 	};
 
 	#define EASTL_TEST_NOEXCEPT(...)     static_assert(noexcept(__VA_ARGS__),  #__VA_ARGS__ " is noexcept")
@@ -240,12 +240,16 @@ namespace NoexceptExpectedTest
 	EASTL_TEST_NOT_NOEXCEPT(declval<const VT&>().error_or(declval<T>()));
 	EASTL_TEST_NOEXCEPT    (declval<VN>().error_or(declval<N>()));
 	EASTL_TEST_NOT_NOEXCEPT(declval<VT>().error_or(declval<T>()));
+	EASTL_TEST_NOEXCEPT    (declval<const VN&>() == declval<const VN&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<const VT&>() == declval<const VT&>());
+	EASTL_TEST_NOEXCEPT    (declval<const VN&>() == declval<const UN&>());
+	EASTL_TEST_NOT_NOEXCEPT(declval<const VT&>() == declval<const UT&>());
 
 	// error_or converts its argument implicitly (a copy-initialization), so it doesn't use the explicit, noexcept
 	// constructor from int.
 	struct ImplicitFromLong
 	{
-		explicit ImplicitFromLong(int) EA_NOEXCEPT {}
+		explicit ImplicitFromLong(int) noexcept {}
 		ImplicitFromLong(long) {}
 	};
 	EASTL_TEST_NOT_NOEXCEPT(declval<const expected<int, ImplicitFromLong>&>().error_or(1));
@@ -260,10 +264,6 @@ namespace NoexceptExpectedTest
 	static_assert(expected<void, int>(eastl::in_place).has_value());
 	static_assert(expected<void, int>(expected<void, long>()).has_value());
 #endif
-	EASTL_TEST_NOEXCEPT    (declval<const VN&>() == declval<const VN&>());
-	EASTL_TEST_NOT_NOEXCEPT(declval<const VT&>() == declval<const VT&>());
-	EASTL_TEST_NOEXCEPT    (declval<const VN&>() == declval<const UN&>());
-	EASTL_TEST_NOT_NOEXCEPT(declval<const VT&>() == declval<const UT&>());
 
 	#undef EASTL_TEST_NOEXCEPT
 	#undef EASTL_TEST_NOT_NOEXCEPT
@@ -1431,24 +1431,24 @@ int TestExpectedVoid()
 	{
 		// Assignment from unexpected<G>&& moves the error into the one held, without a temporary expected, also when the
 		// error type can't be copied.
-		struct Counts { int copies = 0; int moveConstructions = 0; int moveAssignments = 0; };
+		struct Counts { int mCopies = 0; int mMoveConstructions = 0; int mMoveAssignments = 0; };
 		struct TrackedError
 		{
-			explicit TrackedError(Counts* counts) : mCounts(counts) {}
-			TrackedError(const TrackedError& x) : mCounts(x.mCounts) { ++mCounts->copies; }
-			TrackedError(TrackedError&& x) noexcept : mCounts(x.mCounts) { ++mCounts->moveConstructions; }
-			TrackedError& operator=(const TrackedError& x) { mCounts = x.mCounts; ++mCounts->copies; return *this; }
-			TrackedError& operator=(TrackedError&& x) noexcept { mCounts = x.mCounts; ++mCounts->moveAssignments; return *this; }
-			Counts* mCounts;
+			explicit TrackedError(Counts* pCounts) : mpCounts(pCounts) {}
+			TrackedError(const TrackedError& x) : mpCounts(x.mpCounts) { ++mpCounts->mCopies; }
+			TrackedError(TrackedError&& x) noexcept : mpCounts(x.mpCounts) { ++mpCounts->mMoveConstructions; }
+			TrackedError& operator=(const TrackedError& x) { mpCounts = x.mpCounts; ++mpCounts->mCopies; return *this; }
+			TrackedError& operator=(TrackedError&& x) noexcept { mpCounts = x.mpCounts; ++mpCounts->mMoveAssignments; return *this; }
+			Counts* mpCounts;
 		};
 		struct MoveOnlyTrackedError
 		{
-			explicit MoveOnlyTrackedError(Counts* counts) : mCounts(counts) {}
+			explicit MoveOnlyTrackedError(Counts* pCounts) : mpCounts(pCounts) {}
 			MoveOnlyTrackedError(const MoveOnlyTrackedError&) = delete;
-			MoveOnlyTrackedError(MoveOnlyTrackedError&& x) noexcept : mCounts(x.mCounts) { ++mCounts->moveConstructions; }
+			MoveOnlyTrackedError(MoveOnlyTrackedError&& x) noexcept : mpCounts(x.mpCounts) { ++mpCounts->mMoveConstructions; }
 			MoveOnlyTrackedError& operator=(const MoveOnlyTrackedError&) = delete;
-			MoveOnlyTrackedError& operator=(MoveOnlyTrackedError&& x) noexcept { mCounts = x.mCounts; ++mCounts->moveAssignments; return *this; }
-			Counts* mCounts;
+			MoveOnlyTrackedError& operator=(MoveOnlyTrackedError&& x) noexcept { mpCounts = x.mpCounts; ++mpCounts->mMoveAssignments; return *this; }
+			Counts* mpCounts;
 		};
 
 		Counts counts;
@@ -1456,29 +1456,29 @@ int TestExpectedVoid()
 		eastl::unexpected<TrackedError> unex(eastl::in_place, &counts);
 		counts = Counts();
 		e = eastl::move(unex);
-		EATEST_VERIFY(counts.copies == 0 && counts.moveConstructions == 0 && counts.moveAssignments == 1);
+		EATEST_VERIFY(counts.mCopies == 0 && counts.mMoveConstructions == 0 && counts.mMoveAssignments == 1);
 
 		expected<void, MoveOnlyTrackedError> e1(unexpect, &counts);
 		eastl::unexpected<MoveOnlyTrackedError> unex1(eastl::in_place, &counts);
 		counts = Counts();
 		e1 = eastl::move(unex1);
-		EATEST_VERIFY(counts.moveConstructions == 0 && counts.moveAssignments == 1);
+		EATEST_VERIFY(counts.mMoveConstructions == 0 && counts.mMoveAssignments == 1);
 
 		expected<void, MoveOnlyTrackedError> e2;
 		eastl::unexpected<MoveOnlyTrackedError> unex2(eastl::in_place, &counts);
 		counts = Counts();
 		e2 = eastl::move(unex2);
-		EATEST_VERIFY(!e2.has_value() && counts.moveConstructions == 1 && counts.moveAssignments == 0);
+		EATEST_VERIFY(!e2.has_value() && counts.mMoveConstructions == 1 && counts.mMoveAssignments == 0);
 	}
 
 	{
 		// emplace() destroys the error and leaves a value; with a value, it does nothing.
 		struct CountedError
 		{
-			explicit CountedError(int* destroyed) : mDestroyed(destroyed) {}
+			explicit CountedError(int* pDestroyed) : mpDestroyed(pDestroyed) {}
 			CountedError(const CountedError&) = default;
-			~CountedError() { ++*mDestroyed; }
-			int* mDestroyed;
+			~CountedError() { ++*mpDestroyed; }
+			int* mpDestroyed;
 		};
 
 		int destroyed = 0;

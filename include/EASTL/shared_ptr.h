@@ -316,9 +316,9 @@ namespace eastl
 	}
 
 	inline void do_enable_shared_from_this(const ref_count_sp*, ...) EA_NOEXCEPT {} // Empty specialization. This no-op version is
-	                                                                    // called by shared_ptr when shared_ptr's T type
-	                                                                    // is anything but an enabled_shared_from_this
-	                                                                    // class.
+	                                                                                // called by shared_ptr when shared_ptr's T type
+	                                                                                // is anything but an enabled_shared_from_this
+	                                                                                // class.
 
 
 	/// shared_ptr_traits

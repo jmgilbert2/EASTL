@@ -19,17 +19,17 @@ namespace NoexceptOptionalTest
 	template <bool Nothrow>
 	struct Elem
 	{
-		Elem() EA_NOEXCEPT_IF(Nothrow);
-		Elem(const Elem&) EA_NOEXCEPT_IF(Nothrow);
-		Elem(Elem&&) EA_NOEXCEPT_IF(Nothrow);
-		Elem& operator=(const Elem&) EA_NOEXCEPT_IF(Nothrow);
-		Elem& operator=(Elem&&) EA_NOEXCEPT_IF(Nothrow);
-		explicit Elem(int) EA_NOEXCEPT_IF(Nothrow);
-		Elem(std::initializer_list<int>, int) EA_NOEXCEPT_IF(Nothrow);
-		friend bool operator==(const Elem&, const Elem&) EA_NOEXCEPT_IF(Nothrow);
-		friend bool operator<(const Elem&, const Elem&) EA_NOEXCEPT_IF(Nothrow);
+		Elem() noexcept(Nothrow);
+		Elem(const Elem&) noexcept(Nothrow);
+		Elem(Elem&&) noexcept(Nothrow);
+		Elem& operator=(const Elem&) noexcept(Nothrow);
+		Elem& operator=(Elem&&) noexcept(Nothrow);
+		explicit Elem(int) noexcept(Nothrow);
+		Elem(std::initializer_list<int>, int) noexcept(Nothrow);
+		friend bool operator==(const Elem&, const Elem&) noexcept(Nothrow);
+		friend bool operator<(const Elem&, const Elem&) noexcept(Nothrow);
 	#if defined(EA_COMPILER_HAS_THREE_WAY_COMPARISON)
-		friend std::strong_ordering operator<=>(const Elem&, const Elem&) EA_NOEXCEPT_IF(Nothrow);
+		friend std::strong_ordering operator<=>(const Elem&, const Elem&) noexcept(Nothrow);
 	#endif
 	};
 
@@ -39,14 +39,14 @@ namespace NoexceptOptionalTest
 	template <bool Nothrow>
 	struct Dst
 	{
-		Dst(const Dst&) EA_NOEXCEPT;
-		Dst(Dst&&) EA_NOEXCEPT;
-		Dst& operator=(const Dst&) EA_NOEXCEPT;
-		Dst& operator=(Dst&&) EA_NOEXCEPT;
-		Dst(const Src&) EA_NOEXCEPT_IF(Nothrow);
-		Dst(Src&&) EA_NOEXCEPT_IF(Nothrow);
-		Dst& operator=(const Src&) EA_NOEXCEPT_IF(Nothrow);
-		Dst& operator=(Src&&) EA_NOEXCEPT_IF(Nothrow);
+		Dst(const Dst&) noexcept;
+		Dst(Dst&&) noexcept;
+		Dst& operator=(const Dst&) noexcept;
+		Dst& operator=(Dst&&) noexcept;
+		Dst(const Src&) noexcept(Nothrow);
+		Dst(Src&&) noexcept(Nothrow);
+		Dst& operator=(const Src&) noexcept(Nothrow);
+		Dst& operator=(Src&&) noexcept(Nothrow);
 	};
 
 	#define EASTL_TEST_NOEXCEPT(...)     static_assert(noexcept(__VA_ARGS__),  #__VA_ARGS__ " is noexcept")
@@ -161,14 +161,14 @@ namespace NoexceptOptionalTest
 	struct BoolProxy
 	{
 		bool mValue;
-		operator bool() const EA_NOEXCEPT { return mValue; }
+		operator bool() const noexcept { return mValue; }
 		bool operator!() const = delete;
 	};
 
 	struct ProxyEqual
 	{
 		int mValue;
-		friend BoolProxy operator==(const ProxyEqual& a, const ProxyEqual& b) EA_NOEXCEPT { return BoolProxy{a.mValue == b.mValue}; }
+		friend BoolProxy operator==(const ProxyEqual& a, const ProxyEqual& b) noexcept { return BoolProxy{a.mValue == b.mValue}; }
 	};
 
 	EASTL_TEST_NOEXCEPT    (declval<const eastl::optional<ProxyEqual>&>() != declval<const ProxyEqual&>());
