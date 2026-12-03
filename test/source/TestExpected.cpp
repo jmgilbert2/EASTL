@@ -569,6 +569,11 @@ int TestUnexpected()
 		eastl::unexpected<int> w(2);
 		EATEST_VERIFY(!(u == v));
 		EATEST_VERIFY(w == v);
+
+		// Between different error types, == compares the errors.
+		EATEST_VERIFY(eastl::unexpected<int>(1) == eastl::unexpected<long>(1L));
+		EATEST_VERIFY(!(eastl::unexpected<int>(1) == eastl::unexpected<long>(2L)));
+		static_assert(eastl::unexpected<int>(1) == eastl::unexpected<long>(1L));
 	}
 
 	return nErrorCount;

@@ -122,7 +122,7 @@ namespace eastl
 		friend constexpr bool operator==(const unexpected& x, const unexpected<E2>& y)
 		    noexcept(noexcept(internal::is_nothrow_convertible_test<bool>(x.error() == y.error())))
 		{
-			return x.mError == y.mError;
+			return x.error() == y.error();
 		}
 
 	private:
