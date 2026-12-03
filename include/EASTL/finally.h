@@ -51,9 +51,9 @@ namespace eastl
 		bool m_engaged = false;
 
 	public:
-		finally(Functor f) : m_functor(eastl::move(f)), m_engaged(true) {}
+		finally(Functor f) EA_NOEXCEPT_IF(eastl::is_nothrow_move_constructible<Functor>::value) : m_functor(eastl::move(f)), m_engaged(true) {}
 
-		finally(finally&& other) : m_functor(eastl::move(other.m_functor)), m_engaged(other.m_engaged)
+		finally(finally&& other) EA_NOEXCEPT_IF(eastl::is_nothrow_move_constructible<Functor>::value) : m_functor(eastl::move(other.m_functor)), m_engaged(other.m_engaged)
 		{
 			other.dismiss();
 		}
@@ -64,9 +64,9 @@ namespace eastl
 		finally& operator=(const finally&) = delete;
 		finally& operator=(finally&&) = delete;
 
-		inline void dismiss() { m_engaged = false; }
+		inline void dismiss() EA_NOEXCEPT { m_engaged = false; }
 
-		inline void execute()
+		inline void execute() EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<Functor&>()()))
 		{
 			if (m_engaged)
 				m_functor();
@@ -84,7 +84,7 @@ namespace eastl
 	// 'finally' object.
 	//
 	template <typename F>
-	auto make_finally(F&& f)
+	auto make_finally(F&& f) EA_NOEXCEPT_IF(eastl::is_nothrow_move_constructible<F>::value)
 	{
 		return finally<F>(eastl::forward<F>(f));
 	}

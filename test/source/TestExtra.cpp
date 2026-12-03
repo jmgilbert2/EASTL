@@ -984,6 +984,26 @@ static int TestCompressedPair()
 		EATEST_VERIFY(h.first().mValue == 10 && h.second().mValue == 11 && i.first().mValue == 8 && i.second().mValue == 9);
 	}
 
+	{
+		// swap moves the members through a temporary it direct-initializes, as eastl::swap does, so an explicit move
+		// constructor is used rather than the copy constructor.
+		struct ExplicitMove
+		{
+			explicit ExplicitMove(int* pCopies) : mpCopies(pCopies) {}
+			explicit ExplicitMove(ExplicitMove&& x) noexcept : mpCopies(x.mpCopies) {}
+			ExplicitMove(const ExplicitMove& x) : mpCopies(x.mpCopies) { ++*mpCopies; }
+			ExplicitMove& operator=(ExplicitMove&&) noexcept = default;
+			ExplicitMove& operator=(const ExplicitMove&) = default;
+			int* mpCopies;
+		};
+
+		int copies = 0;
+		compressed_pair<ExplicitMove, int> a(ExplicitMove(&copies), 1), b(ExplicitMove(&copies), 2);
+		copies = 0;
+		a.swap(b);
+		EATEST_VERIFY(copies == 0 && a.second() == 2 && b.second() == 1);
+	}
+
 	return nErrorCount;
 }
 
@@ -1434,6 +1454,45 @@ static int TestAdaptors()
 ///////////////////////////////////////////////////////////////////////////////
 // TestExtra
 //
+///////////////////////////////////////////////////////////////////////////////
+// Exception specifications (EASTL extensions): compressed_pair, like pair, follows its members.
+namespace
+{
+	struct CompressedPairThrowingCopy
+	{
+		CompressedPairThrowingCopy() noexcept {}
+		CompressedPairThrowingCopy(const CompressedPairThrowingCopy&) noexcept(false) {}
+		CompressedPairThrowingCopy(CompressedPairThrowingCopy&&) noexcept {}
+		CompressedPairThrowingCopy& operator=(const CompressedPairThrowingCopy&) noexcept(false) { return *this; }
+		CompressedPairThrowingCopy& operator=(CompressedPairThrowingCopy&&) noexcept { return *this; }
+	};
+	typedef eastl::compressed_pair<int, float> CompressedPairNoexcept;
+	typedef eastl::compressed_pair<int, CompressedPairThrowingCopy> CompressedPairThrowing;
+	static_assert(noexcept(CompressedPairNoexcept()), "compressed_pair() must be noexcept");
+	static_assert(noexcept(CompressedPairNoexcept(1, 2.f)), "compressed_pair(first_param_type, second_param_type) must be noexcept");
+	static_assert(noexcept(eastl::declval<CompressedPairNoexcept&>().first()), "compressed_pair::first must be noexcept");
+	static_assert(noexcept(eastl::declval<const CompressedPairNoexcept&>().second()), "compressed_pair::second must be noexcept");
+	static_assert(noexcept(eastl::declval<CompressedPairNoexcept&>().swap(eastl::declval<CompressedPairNoexcept&>())), "compressed_pair::swap must be noexcept");
+	static_assert(noexcept(eastl::swap(eastl::declval<CompressedPairNoexcept&>(), eastl::declval<CompressedPairNoexcept&>())), "swap(compressed_pair&, compressed_pair&) must be noexcept");
+	static_assert(noexcept(eastl::declval<CompressedPairThrowing&>().swap(eastl::declval<CompressedPairThrowing&>())), "compressed_pair::swap with nothrow moves must be noexcept");
+	static_assert(!noexcept(CompressedPairThrowing(1, eastl::declval<const CompressedPairThrowingCopy&>())), "the copy of the second member can throw");
+
+	// Swapping a reference member swaps the referenced objects through a temporary of their type, so the swap follows
+	// that type's move constructor and move assignment, which the reference type's traits don't show (its move
+	// construction is a binding, its move assignment a copy assignment).
+	struct MoveConstructMayThrow
+	{
+		MoveConstructMayThrow(const MoveConstructMayThrow&) noexcept;
+		MoveConstructMayThrow(MoveConstructMayThrow&&) noexcept(false);
+		MoveConstructMayThrow& operator=(const MoveConstructMayThrow&) noexcept;
+		MoveConstructMayThrow& operator=(MoveConstructMayThrow&&) noexcept;
+	};
+	typedef eastl::compressed_pair<MoveConstructMayThrow&, int> CompressedPairReference;
+	static_assert(!noexcept(eastl::declval<CompressedPairReference&>().swap(eastl::declval<CompressedPairReference&>())), "compressed_pair<T&, U>::swap may throw if T's move constructor may");
+	static_assert(noexcept(eastl::declval<eastl::compressed_pair<int&, int>&>().swap(eastl::declval<eastl::compressed_pair<int&, int>&>())), "compressed_pair<int&, int>::swap is noexcept");
+}
+
+
 int TestExtra()
 {
 	int nErrorCount = 0;

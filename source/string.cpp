@@ -280,7 +280,7 @@ namespace eastl
 	// DecodePart
 	///////////////////////////////////////////////////////////////////////////
 
-	EASTL_API bool DecodePart(const char*& pSrc, const char* pSrcEnd, char*& pDest, char* pDestEnd)
+	EASTL_API bool DecodePart(const char*& pSrc, const char* pSrcEnd, char*& pDest, char* pDestEnd) EA_NOEXCEPT
 	{
 		size_t sourceSize = (size_t)(pSrcEnd - pSrc);
 		size_t destSize   = (size_t)(pDestEnd - pDest);
@@ -296,7 +296,7 @@ namespace eastl
 		return true;
 	}
 
-	EASTL_API bool DecodePart(const char*& pSrc, const char* pSrcEnd, char16_t*& pDest, char16_t* pDestEnd)
+	EASTL_API bool DecodePart(const char*& pSrc, const char* pSrcEnd, char16_t*& pDest, char16_t* pDestEnd) EA_NOEXCEPT
 	{
 		bool success = true;
 
@@ -306,7 +306,7 @@ namespace eastl
 		return success;
 	}
 
-	EASTL_API bool DecodePart(const char*& pSrc, const char* pSrcEnd, char32_t*& pDest, char32_t* pDestEnd)
+	EASTL_API bool DecodePart(const char*& pSrc, const char* pSrcEnd, char32_t*& pDest, char32_t* pDestEnd) EA_NOEXCEPT
 	{
 		bool success = true;
 
@@ -317,7 +317,7 @@ namespace eastl
 	}
 
 
-	EASTL_API bool DecodePart(const char16_t*& pSrc, const char16_t* pSrcEnd, char*& pDest, char* pDestEnd)
+	EASTL_API bool DecodePart(const char16_t*& pSrc, const char16_t* pSrcEnd, char*& pDest, char* pDestEnd) EA_NOEXCEPT
 	{
 		bool success = true;
 
@@ -330,7 +330,7 @@ namespace eastl
 		return success;
 	}
 
-	EASTL_API bool DecodePart(const char16_t*& pSrc, const char16_t* pSrcEnd, char16_t*& pDest, char16_t* pDestEnd)
+	EASTL_API bool DecodePart(const char16_t*& pSrc, const char16_t* pSrcEnd, char16_t*& pDest, char16_t* pDestEnd) EA_NOEXCEPT
 	{
 		size_t sourceSize = (size_t)(pSrcEnd - pSrc);
 		size_t destSize   = (size_t)(pDestEnd - pDest);
@@ -346,7 +346,7 @@ namespace eastl
 		return true;
 	}
 
-	EASTL_API bool DecodePart(const char16_t*& pSrc, const char16_t* pSrcEnd, char32_t*& pDest, char32_t* pDestEnd)
+	EASTL_API bool DecodePart(const char16_t*& pSrc, const char16_t* pSrcEnd, char32_t*& pDest, char32_t* pDestEnd) EA_NOEXCEPT
 	{
 		size_t sourceSize = (size_t)(pSrcEnd - pSrc);
 		size_t destSize   = (size_t)(pDestEnd - pDest);
@@ -361,7 +361,7 @@ namespace eastl
 	}
 
 
-	EASTL_API bool DecodePart(const char32_t*& pSrc, const char32_t* pSrcEnd, char*& pDest, char* pDestEnd)
+	EASTL_API bool DecodePart(const char32_t*& pSrc, const char32_t* pSrcEnd, char*& pDest, char* pDestEnd) EA_NOEXCEPT
 	{
 		bool success = true;
 
@@ -374,7 +374,7 @@ namespace eastl
 		return success;
 	}
 
-	EASTL_API bool DecodePart(const char32_t*& pSrc, const char32_t* pSrcEnd, char16_t*& pDest, char16_t* pDestEnd)
+	EASTL_API bool DecodePart(const char32_t*& pSrc, const char32_t* pSrcEnd, char16_t*& pDest, char16_t* pDestEnd) EA_NOEXCEPT
 	{
 		size_t sourceSize = (size_t)(pSrcEnd - pSrc);
 		size_t destSize   = (size_t)(pDestEnd - pDest);
@@ -388,7 +388,7 @@ namespace eastl
 		return true;
 	}
 
-	EASTL_API bool DecodePart(const char32_t*& pSrc, const char32_t* pSrcEnd, char32_t*& pDest, char32_t* pDestEnd)
+	EASTL_API bool DecodePart(const char32_t*& pSrc, const char32_t* pSrcEnd, char32_t*& pDest, char32_t* pDestEnd) EA_NOEXCEPT
 	{
 		size_t sourceSize = (size_t)(pSrcEnd - pSrc);
 		size_t destSize   = (size_t)(pDestEnd - pDest);
@@ -404,7 +404,7 @@ namespace eastl
 		return true;
 	}
 
-	EASTL_API bool DecodePart(const int*& pSrc, const int* pSrcEnd, char*&  pDest, char* pDestEnd)
+	EASTL_API bool DecodePart(const int*& pSrc, const int* pSrcEnd, char*&  pDest, char* pDestEnd) EA_NOEXCEPT
 	{
 		bool success = true;
 
@@ -417,7 +417,7 @@ namespace eastl
 		return success;
 	}
 
-	EASTL_API bool DecodePart(const int*& pSrc, const int* pSrcEnd, char16_t*& pDest, char16_t* pDestEnd)
+	EASTL_API bool DecodePart(const int*& pSrc, const int* pSrcEnd, char16_t*& pDest, char16_t* pDestEnd) EA_NOEXCEPT
 	{
 		size_t sourceSize = (size_t)(pSrcEnd - pSrc);
 		size_t destSize   = (size_t)(pDestEnd - pDest);
@@ -431,7 +431,7 @@ namespace eastl
 		return true;
 	}
 
-	EASTL_API bool DecodePart(const int*& pSrc, const int* pSrcEnd, char32_t*& pDest, char32_t* pDestEnd)
+	EASTL_API bool DecodePart(const int*& pSrc, const int* pSrcEnd, char32_t*& pDest, char32_t* pDestEnd) EA_NOEXCEPT
 	{
 		size_t sourceSize = (size_t)(pSrcEnd - pSrc);
 		size_t destSize   = (size_t)(pDestEnd - pDest);

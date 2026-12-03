@@ -32,7 +32,7 @@ namespace eastl
 #if defined(EA_COMPILER_CPP17_ENABLED)
 		// Helper to detect if wchar_t is the native type for the current platform or if -fshort-wchar was used.
 		// When that flag is used all string builtins and C Standard Library functions are not usable.
-		constexpr bool UseNativeWideChar()
+		constexpr bool UseNativeWideChar() EA_NOEXCEPT
 		{
 #if defined(EA_COMPILER_MSVC)
 			return true; // Irrelevant flag for windows.
@@ -50,49 +50,49 @@ namespace eastl
 	///
 	/// These implement UTF8/UCS2/UCS4 encoding/decoding.
 	///
-	EASTL_API bool DecodePart(const char*& pSrc, const char* pSrcEnd, char*&     pDest, char*     pDestEnd);
-	EASTL_API bool DecodePart(const char*& pSrc, const char* pSrcEnd, char16_t*& pDest, char16_t* pDestEnd);
-	EASTL_API bool DecodePart(const char*& pSrc, const char* pSrcEnd, char32_t*& pDest, char32_t* pDestEnd);
+	EASTL_API bool DecodePart(const char*& pSrc, const char* pSrcEnd, char*&     pDest, char*     pDestEnd) EA_NOEXCEPT;
+	EASTL_API bool DecodePart(const char*& pSrc, const char* pSrcEnd, char16_t*& pDest, char16_t* pDestEnd) EA_NOEXCEPT;
+	EASTL_API bool DecodePart(const char*& pSrc, const char* pSrcEnd, char32_t*& pDest, char32_t* pDestEnd) EA_NOEXCEPT;
 
-	EASTL_API bool DecodePart(const char16_t*& pSrc, const char16_t* pSrcEnd, char*&     pDest, char*     pDestEnd);
-	EASTL_API bool DecodePart(const char16_t*& pSrc, const char16_t* pSrcEnd, char16_t*& pDest, char16_t* pDestEnd);
-	EASTL_API bool DecodePart(const char16_t*& pSrc, const char16_t* pSrcEnd, char32_t*& pDest, char32_t* pDestEnd);
+	EASTL_API bool DecodePart(const char16_t*& pSrc, const char16_t* pSrcEnd, char*&     pDest, char*     pDestEnd) EA_NOEXCEPT;
+	EASTL_API bool DecodePart(const char16_t*& pSrc, const char16_t* pSrcEnd, char16_t*& pDest, char16_t* pDestEnd) EA_NOEXCEPT;
+	EASTL_API bool DecodePart(const char16_t*& pSrc, const char16_t* pSrcEnd, char32_t*& pDest, char32_t* pDestEnd) EA_NOEXCEPT;
 
-	EASTL_API bool DecodePart(const char32_t*& pSrc, const char32_t* pSrcEnd, char*&     pDest, char*     pDestEnd);
-	EASTL_API bool DecodePart(const char32_t*& pSrc, const char32_t* pSrcEnd, char16_t*& pDest, char16_t* pDestEnd);
-	EASTL_API bool DecodePart(const char32_t*& pSrc, const char32_t* pSrcEnd, char32_t*& pDest, char32_t* pDestEnd);
+	EASTL_API bool DecodePart(const char32_t*& pSrc, const char32_t* pSrcEnd, char*&     pDest, char*     pDestEnd) EA_NOEXCEPT;
+	EASTL_API bool DecodePart(const char32_t*& pSrc, const char32_t* pSrcEnd, char16_t*& pDest, char16_t* pDestEnd) EA_NOEXCEPT;
+	EASTL_API bool DecodePart(const char32_t*& pSrc, const char32_t* pSrcEnd, char32_t*& pDest, char32_t* pDestEnd) EA_NOEXCEPT;
 
-	EASTL_API bool DecodePart(const int*& pSrc, const int* pSrcEnd, char*&     pDest, char*     pDestEnd);
-	EASTL_API bool DecodePart(const int*& pSrc, const int* pSrcEnd, char16_t*& pDest, char16_t* pDestEnd);
-	EASTL_API bool DecodePart(const int*& pSrc, const int* pSrcEnd, char32_t*& pDest, char32_t* pDestEnd);
+	EASTL_API bool DecodePart(const int*& pSrc, const int* pSrcEnd, char*&     pDest, char*     pDestEnd) EA_NOEXCEPT;
+	EASTL_API bool DecodePart(const int*& pSrc, const int* pSrcEnd, char16_t*& pDest, char16_t* pDestEnd) EA_NOEXCEPT;
+	EASTL_API bool DecodePart(const int*& pSrc, const int* pSrcEnd, char32_t*& pDest, char32_t* pDestEnd) EA_NOEXCEPT;
 
 	#if EA_CHAR8_UNIQUE
-		bool DecodePart(const char8_t*& pSrc, const char8_t* pSrcEnd, char8_t*&  pDest, char8_t*  pDestEnd);
+		bool DecodePart(const char8_t*& pSrc, const char8_t* pSrcEnd, char8_t*&  pDest, char8_t*  pDestEnd) EA_NOEXCEPT;
 
-		bool DecodePart(const char8_t*& pSrc, const char8_t* pSrcEnd, char*&     pDest, char*     pDestEnd);
-		bool DecodePart(const char8_t*& pSrc, const char8_t* pSrcEnd, char16_t*& pDest, char16_t* pDestEnd);
-		bool DecodePart(const char8_t*& pSrc, const char8_t* pSrcEnd, char32_t*& pDest, char32_t* pDestEnd);
+		bool DecodePart(const char8_t*& pSrc, const char8_t* pSrcEnd, char*&     pDest, char*     pDestEnd) EA_NOEXCEPT;
+		bool DecodePart(const char8_t*& pSrc, const char8_t* pSrcEnd, char16_t*& pDest, char16_t* pDestEnd) EA_NOEXCEPT;
+		bool DecodePart(const char8_t*& pSrc, const char8_t* pSrcEnd, char32_t*& pDest, char32_t* pDestEnd) EA_NOEXCEPT;
 
-		bool DecodePart(const char*&     pSrc, const char*     pSrcEnd, char8_t*& pDest, char8_t* pDestEnd);
-		bool DecodePart(const char16_t*& pSrc, const char16_t* pSrcEnd, char8_t*& pDest, char8_t* pDestEnd);
-		bool DecodePart(const char32_t*& pSrc, const char32_t* pSrcEnd, char8_t*& pDest, char8_t* pDestEnd);
+		bool DecodePart(const char*&     pSrc, const char*     pSrcEnd, char8_t*& pDest, char8_t* pDestEnd) EA_NOEXCEPT;
+		bool DecodePart(const char16_t*& pSrc, const char16_t* pSrcEnd, char8_t*& pDest, char8_t* pDestEnd) EA_NOEXCEPT;
+		bool DecodePart(const char32_t*& pSrc, const char32_t* pSrcEnd, char8_t*& pDest, char8_t* pDestEnd) EA_NOEXCEPT;
 	#endif
 
 	#if EA_WCHAR_UNIQUE
-		bool DecodePart(const wchar_t*& pSrc, const wchar_t* pSrcEnd, wchar_t*&  pDest, wchar_t*  pDestEnd);
+		bool DecodePart(const wchar_t*& pSrc, const wchar_t* pSrcEnd, wchar_t*&  pDest, wchar_t*  pDestEnd) EA_NOEXCEPT;
 
-		bool DecodePart(const wchar_t*& pSrc, const wchar_t* pSrcEnd, char*&     pDest, char*     pDestEnd);
-		bool DecodePart(const wchar_t*& pSrc, const wchar_t* pSrcEnd, char16_t*& pDest, char16_t* pDestEnd);
-		bool DecodePart(const wchar_t*& pSrc, const wchar_t* pSrcEnd, char32_t*& pDest, char32_t* pDestEnd);
+		bool DecodePart(const wchar_t*& pSrc, const wchar_t* pSrcEnd, char*&     pDest, char*     pDestEnd) EA_NOEXCEPT;
+		bool DecodePart(const wchar_t*& pSrc, const wchar_t* pSrcEnd, char16_t*& pDest, char16_t* pDestEnd) EA_NOEXCEPT;
+		bool DecodePart(const wchar_t*& pSrc, const wchar_t* pSrcEnd, char32_t*& pDest, char32_t* pDestEnd) EA_NOEXCEPT;
 
-		bool DecodePart(const char*&     pSrc, const char*     pSrcEnd, wchar_t*& pDest, wchar_t* pDestEnd);
-		bool DecodePart(const char16_t*& pSrc, const char16_t* pSrcEnd, wchar_t*& pDest, wchar_t* pDestEnd);
-		bool DecodePart(const char32_t*& pSrc, const char32_t* pSrcEnd, wchar_t*& pDest, wchar_t* pDestEnd);
+		bool DecodePart(const char*&     pSrc, const char*     pSrcEnd, wchar_t*& pDest, wchar_t* pDestEnd) EA_NOEXCEPT;
+		bool DecodePart(const char16_t*& pSrc, const char16_t* pSrcEnd, wchar_t*& pDest, wchar_t* pDestEnd) EA_NOEXCEPT;
+		bool DecodePart(const char32_t*& pSrc, const char32_t* pSrcEnd, wchar_t*& pDest, wchar_t* pDestEnd) EA_NOEXCEPT;
 	#endif
 
 	#if EA_CHAR8_UNIQUE && EA_WCHAR_UNIQUE
-		bool DecodePart(const char8_t*& pSrc, const char8_t* pSrcEnd, wchar_t*& pDest, wchar_t* pDestEnd);
-		bool DecodePart(const wchar_t*& pSrc, const wchar_t* pSrcEnd, char8_t*& pDest, char8_t* pDestEnd);
+		bool DecodePart(const char8_t*& pSrc, const char8_t* pSrcEnd, wchar_t*& pDest, wchar_t* pDestEnd) EA_NOEXCEPT;
+		bool DecodePart(const wchar_t*& pSrc, const wchar_t* pSrcEnd, char8_t*& pDest, char8_t* pDestEnd) EA_NOEXCEPT;
 	#endif
 
 	namespace details
@@ -100,7 +100,7 @@ namespace eastl
 		// Calls the DecodePart overload for SrcT2 and DestT2 on the same memory. The pointers are converted by value
 		// and written back, because accessing them through references to another pointer type breaks strict aliasing.
 		template <typename SrcT2, typename DestT2, typename SrcT, typename DestT>
-		inline bool DecodePartAs(const SrcT*& pSrc, const SrcT* pSrcEnd, DestT*& pDest, DestT* pDestEnd)
+		inline bool DecodePartAs(const SrcT*& pSrc, const SrcT* pSrcEnd, DestT*& pDest, DestT* pDestEnd) EA_NOEXCEPT
 		{
 			const SrcT2* pSrc2  = reinterpret_cast<const SrcT2*>(pSrc);
 			DestT2*      pDest2 = reinterpret_cast<DestT2*>(pDest);
@@ -113,12 +113,12 @@ namespace eastl
 
 
 	#if EA_WCHAR_UNIQUE
-		inline bool DecodePart(const wchar_t*& pSrc, const wchar_t* pSrcEnd, wchar_t*& pDest, wchar_t* pDestEnd)
+		inline bool DecodePart(const wchar_t*& pSrc, const wchar_t* pSrcEnd, wchar_t*& pDest, wchar_t* pDestEnd) EA_NOEXCEPT
 		{
 			return details::DecodePartAs<char, char>(pSrc, pSrcEnd, pDest, pDestEnd);
 		}
 
-		inline bool DecodePart(const wchar_t*& pSrc, const wchar_t* pSrcEnd, char*& pDest, char* pDestEnd)
+		inline bool DecodePart(const wchar_t*& pSrc, const wchar_t* pSrcEnd, char*& pDest, char* pDestEnd) EA_NOEXCEPT
 		{
 		#if (EA_WCHAR_SIZE == 2)
 			return details::DecodePartAs<char16_t, char>(pSrc, pSrcEnd, pDest, pDestEnd);
@@ -127,7 +127,7 @@ namespace eastl
 		#endif
 		}
 
-		inline bool DecodePart(const wchar_t*& pSrc, const wchar_t* pSrcEnd, char16_t*& pDest, char16_t* pDestEnd)
+		inline bool DecodePart(const wchar_t*& pSrc, const wchar_t* pSrcEnd, char16_t*& pDest, char16_t* pDestEnd) EA_NOEXCEPT
 		{
 		#if (EA_WCHAR_SIZE == 2)
 			return details::DecodePartAs<char16_t, char16_t>(pSrc, pSrcEnd, pDest, pDestEnd);
@@ -136,7 +136,7 @@ namespace eastl
 		#endif
 		}
 
-		inline bool DecodePart(const wchar_t*& pSrc, const wchar_t* pSrcEnd, char32_t*& pDest, char32_t* pDestEnd)
+		inline bool DecodePart(const wchar_t*& pSrc, const wchar_t* pSrcEnd, char32_t*& pDest, char32_t* pDestEnd) EA_NOEXCEPT
 		{
 		#if (EA_WCHAR_SIZE == 2)
 			return details::DecodePartAs<char16_t, char32_t>(pSrc, pSrcEnd, pDest, pDestEnd);
@@ -145,7 +145,7 @@ namespace eastl
 		#endif
 		}
 
-		inline bool DecodePart(const char*& pSrc, const char* pSrcEnd, wchar_t*& pDest, wchar_t* pDestEnd)
+		inline bool DecodePart(const char*& pSrc, const char* pSrcEnd, wchar_t*& pDest, wchar_t* pDestEnd) EA_NOEXCEPT
 		{
 		#if (EA_WCHAR_SIZE == 2)
 			return details::DecodePartAs<char, char16_t>(pSrc, pSrcEnd, pDest, pDestEnd);
@@ -154,7 +154,7 @@ namespace eastl
 		#endif
 		}
 
-		inline bool DecodePart(const char16_t*& pSrc, const char16_t* pSrcEnd, wchar_t*& pDest, wchar_t* pDestEnd)
+		inline bool DecodePart(const char16_t*& pSrc, const char16_t* pSrcEnd, wchar_t*& pDest, wchar_t* pDestEnd) EA_NOEXCEPT
 		{
 		#if (EA_WCHAR_SIZE == 2)
 			return details::DecodePartAs<char16_t, char16_t>(pSrc, pSrcEnd, pDest, pDestEnd);
@@ -163,7 +163,7 @@ namespace eastl
 		#endif
 		}
 
-		inline bool DecodePart(const char32_t*& pSrc, const char32_t* pSrcEnd, wchar_t*& pDest, wchar_t* pDestEnd)
+		inline bool DecodePart(const char32_t*& pSrc, const char32_t* pSrcEnd, wchar_t*& pDest, wchar_t* pDestEnd) EA_NOEXCEPT
 		{
 		#if (EA_WCHAR_SIZE == 2)
 			return details::DecodePartAs<char32_t, char16_t>(pSrc, pSrcEnd, pDest, pDestEnd);
@@ -174,44 +174,44 @@ namespace eastl
 	#endif
 
 	#if EA_CHAR8_UNIQUE
-	    inline bool DecodePart(const char8_t*& pSrc, const char8_t* pSrcEnd, char8_t*& pDest, char8_t* pDestEnd)
+	    inline bool DecodePart(const char8_t*& pSrc, const char8_t* pSrcEnd, char8_t*& pDest, char8_t* pDestEnd) EA_NOEXCEPT
 	    {
 		    return details::DecodePartAs<char, char>(pSrc, pSrcEnd, pDest, pDestEnd);
 	    }
 
-	    inline bool DecodePart(const char8_t*& pSrc, const char8_t* pSrcEnd, char*& pDest, char* pDestEnd)
+	    inline bool DecodePart(const char8_t*& pSrc, const char8_t* pSrcEnd, char*& pDest, char* pDestEnd) EA_NOEXCEPT
 	    {
 		    return details::DecodePartAs<char, char>(pSrc, pSrcEnd, pDest, pDestEnd);
 	    }
 
-	    inline bool DecodePart(const char8_t*& pSrc, const char8_t* pSrcEnd, char16_t*& pDest, char16_t* pDestEnd)
+	    inline bool DecodePart(const char8_t*& pSrc, const char8_t* pSrcEnd, char16_t*& pDest, char16_t* pDestEnd) EA_NOEXCEPT
 	    {
 		    return details::DecodePartAs<char, char16_t>(pSrc, pSrcEnd, pDest, pDestEnd);
 	    }
 
-	    inline bool DecodePart(const char8_t*& pSrc, const char8_t* pSrcEnd, char32_t*& pDest, char32_t* pDestEnd)
+	    inline bool DecodePart(const char8_t*& pSrc, const char8_t* pSrcEnd, char32_t*& pDest, char32_t* pDestEnd) EA_NOEXCEPT
 	    {
 		    return details::DecodePartAs<char, char32_t>(pSrc, pSrcEnd, pDest, pDestEnd);
 	    }
 
-		inline bool DecodePart(const char*& pSrc, const char* pSrcEnd, char8_t*& pDest, char8_t* pDestEnd)
+		inline bool DecodePart(const char*& pSrc, const char* pSrcEnd, char8_t*& pDest, char8_t* pDestEnd) EA_NOEXCEPT
 		{
 			return details::DecodePartAs<char, char>(pSrc, pSrcEnd, pDest, pDestEnd);
 		}
 
-		inline bool DecodePart(const char16_t*& pSrc, const char16_t* pSrcEnd, char8_t*& pDest, char8_t* pDestEnd)
+		inline bool DecodePart(const char16_t*& pSrc, const char16_t* pSrcEnd, char8_t*& pDest, char8_t* pDestEnd) EA_NOEXCEPT
 		{
 			return details::DecodePartAs<char16_t, char>(pSrc, pSrcEnd, pDest, pDestEnd);
 		}
 
-		inline bool DecodePart(const char32_t*& pSrc, const char32_t* pSrcEnd, char8_t*& pDest, char8_t* pDestEnd)
+		inline bool DecodePart(const char32_t*& pSrc, const char32_t* pSrcEnd, char8_t*& pDest, char8_t* pDestEnd) EA_NOEXCEPT
 		{
 			return details::DecodePartAs<char32_t, char>(pSrc, pSrcEnd, pDest, pDestEnd);
 		}
     #endif
 
 	#if EA_CHAR8_UNIQUE && EA_WCHAR_UNIQUE
-		inline bool DecodePart(const char8_t*&  pSrc, const char8_t*  pSrcEnd, wchar_t*&  pDest, wchar_t*  pDestEnd)
+		inline bool DecodePart(const char8_t*&  pSrc, const char8_t*  pSrcEnd, wchar_t*&  pDest, wchar_t*  pDestEnd) EA_NOEXCEPT
 		{
 		#if (EA_WCHAR_SIZE == 2)
 		    return details::DecodePartAs<char8_t, char16_t>(pSrc, pSrcEnd, pDest, pDestEnd);
@@ -220,7 +220,7 @@ namespace eastl
 		#endif
 		}
 
-		inline bool DecodePart(const wchar_t*&  pSrc, const wchar_t*  pSrcEnd, char8_t*&  pDest, char8_t*  pDestEnd)
+		inline bool DecodePart(const wchar_t*&  pSrc, const wchar_t*  pSrcEnd, char8_t*&  pDest, char8_t*  pDestEnd) EA_NOEXCEPT
 		{
 		#if (EA_WCHAR_SIZE == 2)
 			return details::DecodePartAs<char16_t, char>(pSrc, pSrcEnd, pDest, pDestEnd);
@@ -233,24 +233,24 @@ namespace eastl
 	///////////////////////////////////////////////////////////////////////////////
 	// 'char traits' functionality
 	//
-	inline char CharToLower(char c)
+	inline char CharToLower(char c) EA_NOEXCEPT
 		{ return (char)tolower((uint8_t)c); }
 
 	template<typename T>
-	inline T CharToLower(T c)
+	inline T CharToLower(T c) EA_NOEXCEPT
 		{ if((unsigned)c <= 0xff) return (T)tolower((uint8_t)c); return c; }
 
 
-	inline char CharToUpper(char c)
+	inline char CharToUpper(char c) EA_NOEXCEPT
 		{ return (char)toupper((uint8_t)c); }
 
 	template<typename T>
-	inline T CharToUpper(T c)
+	inline T CharToUpper(T c) EA_NOEXCEPT
 		{ if((unsigned)c <= 0xff) return (T)toupper((uint8_t)c); return c; }
 
 
 	template <typename T>
-	int Compare(const T* p1, const T* p2, size_t n)
+	int Compare(const T* p1, const T* p2, size_t n) EA_NOEXCEPT
 	{
 		for(; n > 0; ++p1, ++p2, --n)
 		{
@@ -270,12 +270,12 @@ namespace eastl
 	#else
 		EA_DISABLE_GCC_WARNING(-Wstringop-overflow)
 	#endif
-	constexpr int Compare(const char* p1, const char* p2, size_t n) { return __builtin_memcmp(p1, p2, n); }
+	constexpr int Compare(const char* p1, const char* p2, size_t n) EA_NOEXCEPT { return __builtin_memcmp(p1, p2, n); }
 	EA_RESTORE_GCC_WARNING()
 
 #if !defined(EA_COMPILER_GNUC)
 	// GCC doesn't offer __builtin_wmemcmp.
-	constexpr int Compare(const wchar_t* p1, const wchar_t* p2, size_t n)
+	constexpr int Compare(const wchar_t* p1, const wchar_t* p2, size_t n) EA_NOEXCEPT
 	{
 		if constexpr (details::UseNativeWideChar())
 			return __builtin_wmemcmp(p1, p2, n);
@@ -284,7 +284,7 @@ namespace eastl
 	}
 #endif // !defined(EA_COMPILER_GNUC)
 #else
-	inline int Compare(const char* p1, const char* p2, size_t n)
+	inline int Compare(const char* p1, const char* p2, size_t n) EA_NOEXCEPT
 	{
 		if (n > 0)
 			return memcmp(p1, p2, n);
@@ -294,7 +294,7 @@ namespace eastl
 #endif
 
 	template <typename T>
-	inline int CompareI(const T* p1, const T* p2, size_t n)
+	inline int CompareI(const T* p1, const T* p2, size_t n) EA_NOEXCEPT
 	{
 		for(; n > 0; ++p1, ++p2, --n)
 		{
@@ -310,7 +310,7 @@ namespace eastl
 
 
 	template<typename T>
-	inline EA_CPP14_CONSTEXPR const T* Find(const T* p, T c, size_t n)
+	inline EA_CPP14_CONSTEXPR const T* Find(const T* p, T c, size_t n) EA_NOEXCEPT
 	{
 		for(; n > 0; --n, ++p)
 		{
@@ -324,19 +324,19 @@ namespace eastl
 #if defined(EA_COMPILER_CPP17_ENABLED) && defined(EA_COMPILER_CLANG)
 	// Only clang have __builtin_char_memchr.
 	// __builtin_memchr doesn't work in a constexpr context since we need to cast the returned void* to a char*.
-	inline constexpr const char* Find(const char* p, char c, size_t n)
+	inline constexpr const char* Find(const char* p, char c, size_t n) EA_NOEXCEPT
 	{
 		return __builtin_char_memchr(p, c, n);
 	}
 #else
-	inline const char* Find(const char* p, char c, size_t n)
+	inline const char* Find(const char* p, char c, size_t n) EA_NOEXCEPT
 	{
 		return (const char*)memchr(p, c, n);
 	}
 #endif
 
 	template <typename T>
-	inline EA_CPP14_CONSTEXPR size_t CharStrlen(const T* p)
+	inline EA_CPP14_CONSTEXPR size_t CharStrlen(const T* p) EA_NOEXCEPT
 	{
 		const auto* pCurrent = p;
 		while (*pCurrent)
@@ -347,9 +347,9 @@ namespace eastl
 #if defined(EA_COMPILER_CPP17_ENABLED) && !defined(EA_COMPILER_GNUC)
 	// So far, GCC seems to struggle with builtin_strlen: https://gcc.gnu.org/bugzilla/show_bug.cgi?id=70816
 	// MSVC and Clang support both builtins as soon as C++17 was available.
-	constexpr size_t CharStrlen(const char* p) { return __builtin_strlen(p); }
+	constexpr size_t CharStrlen(const char* p) EA_NOEXCEPT { return __builtin_strlen(p); }
 
-	constexpr size_t CharStrlen(const wchar_t* p)
+	constexpr size_t CharStrlen(const wchar_t* p) EA_NOEXCEPT
 	{
 		if constexpr (details::UseNativeWideChar())
 			return __builtin_wcslen(p);
@@ -365,7 +365,7 @@ namespace eastl
 		EA_DISABLE_GCC_WARNING(-Wstringop-overread)
 	#endif
 	template <typename T>
-	inline T* CharStringUninitializedCopy(const T* pSource, const T* pSourceEnd, T* pDestination)
+	inline T* CharStringUninitializedCopy(const T* pSource, const T* pSourceEnd, T* pDestination) EA_NOEXCEPT
 	{
 		memmove(pDestination, pSource, (size_t)(pSourceEnd - pSource) * sizeof(T));
 		return pDestination + (pSourceEnd - pSource);
@@ -379,7 +379,7 @@ namespace eastl
 	// Specialized char version of STL find() from back function.
 	// Not the same as RFind because search range is specified as forward iterators.
 	template <typename T>
-	const T* CharTypeStringFindEnd(const T* pBegin, const T* pEnd, T c)
+	const T* CharTypeStringFindEnd(const T* pBegin, const T* pEnd, T c) EA_NOEXCEPT
 	{
 		const T* pTemp = pEnd;
 		while(--pTemp >= pBegin)
@@ -397,7 +397,7 @@ namespace eastl
 	// Purpose: find p2 within p1. Return p1End if not found or if either string is zero length.
 	template <typename T>
 	const T* CharTypeStringSearch(const T* p1Begin, const T* p1End,
-								  const T* p2Begin, const T* p2End)
+								  const T* p2Begin, const T* p2End) EA_NOEXCEPT
 	{
 		// Test for zero length strings, in which case we have a match or a failure,
 		// but the return value is the same either way.
@@ -444,7 +444,7 @@ namespace eastl
 	// Purpose: find last instance of p2 within p1. Return p1End if not found or if either string is zero length.
 	template <typename T>
 	const T* CharTypeStringRSearch(const T* p1Begin, const T* p1End, 
-								   const T* p2Begin, const T* p2End)
+								   const T* p2Begin, const T* p2End) EA_NOEXCEPT
 	{
 		// Test for zero length strings, in which case we have a match or a failure, 
 		// but the return value is the same either way.
@@ -486,7 +486,7 @@ namespace eastl
 	// Specialized value_type version of STL find_first_of() function.
 	// This function is much like the C runtime strtok function, except the strings aren't null-terminated.
 	template <typename T>
-	inline const T* CharTypeStringFindFirstOf(const T* p1Begin, const T* p1End, const T* p2Begin, const T* p2End)
+	inline const T* CharTypeStringFindFirstOf(const T* p1Begin, const T* p1End, const T* p2Begin, const T* p2End) EA_NOEXCEPT
 	{
 		for (; p1Begin != p1End; ++p1Begin)
 		{
@@ -503,7 +503,7 @@ namespace eastl
 	// CharTypeStringRFindFirstNotOf
 	// Specialized value_type version of STL find_first_not_of() function in reverse.
 	template <typename T>
-	inline const T* CharTypeStringRFindFirstNotOf(const T* p1RBegin, const T* p1REnd, const T* p2Begin, const T* p2End)
+	inline const T* CharTypeStringRFindFirstNotOf(const T* p1RBegin, const T* p1REnd, const T* p2Begin, const T* p2End) EA_NOEXCEPT
 	{
 		for (; p1RBegin != p1REnd; --p1RBegin)
 		{
@@ -523,7 +523,7 @@ namespace eastl
 	// CharTypeStringFindFirstNotOf
 	// Specialized value_type version of STL find_first_not_of() function.
 	template <typename T>
-	inline const T* CharTypeStringFindFirstNotOf(const T* p1Begin, const T* p1End, const T* p2Begin, const T* p2End)
+	inline const T* CharTypeStringFindFirstNotOf(const T* p1Begin, const T* p1End, const T* p2Begin, const T* p2End) EA_NOEXCEPT
 	{
 		for (; p1Begin != p1End; ++p1Begin)
 		{
@@ -544,7 +544,7 @@ namespace eastl
 	// Specialized value_type version of STL find_first_of() function in reverse.
 	// This function is much like the C runtime strtok function, except the strings aren't null-terminated.
 	template <typename T>
-	inline const T* CharTypeStringRFindFirstOf(const T* p1RBegin, const T* p1REnd, const T* p2Begin, const T* p2End)
+	inline const T* CharTypeStringRFindFirstOf(const T* p1RBegin, const T* p1REnd, const T* p2Begin, const T* p2End) EA_NOEXCEPT
 	{
 		for (; p1RBegin != p1REnd; --p1RBegin)
 		{
@@ -561,7 +561,7 @@ namespace eastl
 	// CharTypeStringRFind
 	// Specialized value_type version of STL find() function in reverse.
 	template <typename T>
-	inline const T* CharTypeStringRFind(const T* pRBegin, const T* pREnd, const T c)
+	inline const T* CharTypeStringRFind(const T* pRBegin, const T* pREnd, const T c) EA_NOEXCEPT
 	{
 		while (pRBegin > pREnd)
 		{
@@ -573,7 +573,7 @@ namespace eastl
 	}
 
 
-	inline char* CharStringUninitializedFillN(char* pDestination, size_t n, const char c)
+	inline char* CharStringUninitializedFillN(char* pDestination, size_t n, const char c) EA_NOEXCEPT
 	{
 		if(n) // Some compilers (e.g. GCC 4.3+) generate a warning (which can't be disabled) if you call memset with a size of 0.
 			memset(pDestination, (uint8_t)c, (size_t)n);
@@ -581,7 +581,7 @@ namespace eastl
 	}
 
 	template<typename T>
-	inline T* CharStringUninitializedFillN(T* pDestination, size_t n, const T c)
+	inline T* CharStringUninitializedFillN(T* pDestination, size_t n, const T c) EA_NOEXCEPT
 	{
 		T * pDest           = pDestination;
 		const T* const pEnd = pDestination + n;
@@ -591,7 +591,7 @@ namespace eastl
 	}
 
 
-	inline char* CharTypeAssignN(char* pDestination, size_t n, char c)
+	inline char* CharTypeAssignN(char* pDestination, size_t n, char c) EA_NOEXCEPT
 	{
 		if(n) // Some compilers (e.g. GCC 4.3+) generate a warning (which can't be disabled) if you call memset with a size of 0.
 			return (char*)memset(pDestination, c, (size_t)n);
@@ -599,7 +599,7 @@ namespace eastl
 	}
 
 	template<typename T>
-	inline T* CharTypeAssignN(T* pDestination, size_t n, T c)
+	inline T* CharTypeAssignN(T* pDestination, size_t n, T c) EA_NOEXCEPT
 	{
 		T* pDest            = pDestination;
 		const T* const pEnd = pDestination + n;

@@ -106,10 +106,12 @@ namespace eastl
 
 
 
+	// The pairs' swaps take their exception specifications from the cp_swap calls they make: for a reference member, T
+	// is the referenced type, whose move constructor and move assignment the swap uses.
 	template <typename T>
-	inline void cp_swap(T& t1, T& t2)
+	inline void cp_swap(T& t1, T& t2) EA_NOEXCEPT_IF(eastl::is_nothrow_move_constructible<T>::value && eastl::is_nothrow_move_assignable<T>::value)
 	{
-		T tTemp = eastl::move(t1);
+		T tTemp(eastl::move(t1));
 		t1 = eastl::move(t2);
 		t2 = eastl::move(tTemp);
 	}
@@ -129,28 +131,28 @@ namespace eastl
 		typedef typename call_traits<first_type>::const_reference  first_const_reference;
 		typedef typename call_traits<second_type>::const_reference second_const_reference;
 
-		compressed_pair_imp() {} 
+		compressed_pair_imp() EA_NOEXCEPT_IF(eastl::is_nothrow_default_constructible<first_type>::value && eastl::is_nothrow_default_constructible<second_type>::value) {} 
 
-		compressed_pair_imp(first_param_type x, second_param_type y)
+		compressed_pair_imp(first_param_type x, second_param_type y) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<first_type>::value && eastl::is_nothrow_copy_constructible<second_type>::value)
 			: mFirst(x), mSecond(y) {}
 
 		template <typename U1, typename U2, typename = eastl::enable_if_t<eastl::is_constructible<T1, U1&&>::value && eastl::is_constructible<T2, U2&&>::value>>
-		compressed_pair_imp(U1&& x, U2&& y)
+		compressed_pair_imp(U1&& x, U2&& y) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<first_type, U1&&>::value && eastl::is_nothrow_constructible<second_type, U2&&>::value))
 			: mFirst(eastl::forward<U1>(x)), mSecond(eastl::forward<U2>(y)) {}
 
-		compressed_pair_imp(first_param_type x)
+		compressed_pair_imp(first_param_type x) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<first_type>::value && eastl::is_nothrow_default_constructible<second_type>::value && eastl::is_nothrow_copy_constructible<second_type>::value)
 			: mFirst(x) {}
 
-		compressed_pair_imp(second_param_type y)
+		compressed_pair_imp(second_param_type y) EA_NOEXCEPT_IF(eastl::is_nothrow_default_constructible<first_type>::value && eastl::is_nothrow_copy_constructible<second_type>::value)
 			: mSecond(y) {}
 
-		first_reference       first()       { return mFirst; }
-		first_const_reference first() const { return mFirst; }
+		first_reference       first() EA_NOEXCEPT       { return mFirst; }
+		first_const_reference first() const EA_NOEXCEPT { return mFirst; }
 
-		second_reference       second()       { return mSecond; }
-		second_const_reference second() const { return mSecond; }
+		second_reference       second() EA_NOEXCEPT       { return mSecond; }
+		second_const_reference second() const EA_NOEXCEPT { return mSecond; }
 
-		void swap(compressed_pair<T1, T2>& y)
+		void swap(compressed_pair<T1, T2>& y) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(cp_swap(eastl::declval<first_type&>(), eastl::declval<first_type&>())) && EA_NOEXCEPT_EXPR(cp_swap(eastl::declval<second_type&>(), eastl::declval<second_type&>())))
 		{
 			cp_swap(mFirst, y.first());
 			cp_swap(mSecond, y.second());
@@ -176,28 +178,28 @@ namespace eastl
 		typedef typename call_traits<first_type>::const_reference  first_const_reference;
 		typedef typename call_traits<second_type>::const_reference second_const_reference;
 
-		compressed_pair_imp() {}
+		compressed_pair_imp() EA_NOEXCEPT_IF(eastl::is_nothrow_default_constructible<first_type>::value && eastl::is_nothrow_default_constructible<second_type>::value) {}
 
-		compressed_pair_imp(first_param_type x, second_param_type y)
+		compressed_pair_imp(first_param_type x, second_param_type y) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<first_type>::value && eastl::is_nothrow_copy_constructible<second_type>::value)
 			: first_type(x), mSecond(y) {}
 
 		template <typename U1, typename U2, typename = eastl::enable_if_t<eastl::is_constructible<T1, U1&&>::value && eastl::is_constructible<T2, U2&&>::value>>
-		compressed_pair_imp(U1&& x, U2&& y)
+		compressed_pair_imp(U1&& x, U2&& y) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<first_type, U1&&>::value && eastl::is_nothrow_constructible<second_type, U2&&>::value))
 			: first_type(eastl::forward<U1>(x)), mSecond(eastl::forward<U2>(y)) {}
 
-		compressed_pair_imp(first_param_type x)
+		compressed_pair_imp(first_param_type x) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<first_type>::value && eastl::is_nothrow_default_constructible<second_type>::value && eastl::is_nothrow_copy_constructible<second_type>::value)
 			: first_type(x) {}
 
-		compressed_pair_imp(second_param_type y)
+		compressed_pair_imp(second_param_type y) EA_NOEXCEPT_IF(eastl::is_nothrow_default_constructible<first_type>::value && eastl::is_nothrow_copy_constructible<second_type>::value)
 			: mSecond(y) {}
 
-		first_reference       first()       { return *this; }
-		first_const_reference first() const { return *this; }
+		first_reference       first() EA_NOEXCEPT       { return *this; }
+		first_const_reference first() const EA_NOEXCEPT { return *this; }
 
-		second_reference       second()       { return mSecond; }
-		second_const_reference second() const { return mSecond; }
+		second_reference       second() EA_NOEXCEPT       { return mSecond; }
+		second_const_reference second() const EA_NOEXCEPT { return mSecond; }
 
-		void swap(compressed_pair<T1,T2>& y)
+		void swap(compressed_pair<T1,T2>& y) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(cp_swap(eastl::declval<second_type&>(), eastl::declval<second_type&>())))
 		{
 			// No need to swap empty base class
 			cp_swap(mSecond, y.second());
@@ -223,28 +225,28 @@ namespace eastl
 		typedef typename call_traits<first_type>::const_reference  first_const_reference;
 		typedef typename call_traits<second_type>::const_reference second_const_reference;
 
-		compressed_pair_imp() {}
+		compressed_pair_imp() EA_NOEXCEPT_IF(eastl::is_nothrow_default_constructible<first_type>::value && eastl::is_nothrow_default_constructible<second_type>::value) {}
 
-		compressed_pair_imp(first_param_type x, second_param_type y)
+		compressed_pair_imp(first_param_type x, second_param_type y) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<first_type>::value && eastl::is_nothrow_copy_constructible<second_type>::value)
 			: second_type(y), mFirst(x) {}
 
 		template <typename U1, typename U2, typename = eastl::enable_if_t<eastl::is_constructible<T1, U1&&>::value && eastl::is_constructible<T2, U2&&>::value>>
-		compressed_pair_imp(U1&& x, U2&& y)
+		compressed_pair_imp(U1&& x, U2&& y) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<first_type, U1&&>::value && eastl::is_nothrow_constructible<second_type, U2&&>::value))
 			: second_type(eastl::forward<U2>(y)), mFirst(eastl::forward<U1>(x)) {}
 
-		compressed_pair_imp(first_param_type x)
+		compressed_pair_imp(first_param_type x) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<first_type>::value && eastl::is_nothrow_default_constructible<second_type>::value && eastl::is_nothrow_copy_constructible<second_type>::value)
 			: mFirst(x) {}
 
-		compressed_pair_imp(second_param_type y)
+		compressed_pair_imp(second_param_type y) EA_NOEXCEPT_IF(eastl::is_nothrow_default_constructible<first_type>::value && eastl::is_nothrow_copy_constructible<second_type>::value)
 			: second_type(y) {}
 
-		first_reference       first()       { return mFirst; }
-		first_const_reference first() const { return mFirst; }
+		first_reference       first() EA_NOEXCEPT       { return mFirst; }
+		first_const_reference first() const EA_NOEXCEPT { return mFirst; }
 
-		second_reference       second()       { return *this; }
-		second_const_reference second() const { return *this; }
+		second_reference       second() EA_NOEXCEPT       { return *this; }
+		second_const_reference second() const EA_NOEXCEPT { return *this; }
 
-		void swap(compressed_pair<T1,T2>& y)
+		void swap(compressed_pair<T1,T2>& y) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(cp_swap(eastl::declval<first_type&>(), eastl::declval<first_type&>())))
 		{
 			// No need to swap empty base class
 			cp_swap(mFirst, y.first());
@@ -270,29 +272,29 @@ namespace eastl
 		typedef typename call_traits<first_type>::const_reference  first_const_reference;
 		typedef typename call_traits<second_type>::const_reference second_const_reference;
 
-		compressed_pair_imp() {}
+		compressed_pair_imp() EA_NOEXCEPT_IF(eastl::is_nothrow_default_constructible<first_type>::value && eastl::is_nothrow_default_constructible<second_type>::value) {}
 
-		compressed_pair_imp(first_param_type x, second_param_type y)
+		compressed_pair_imp(first_param_type x, second_param_type y) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<first_type>::value && eastl::is_nothrow_copy_constructible<second_type>::value)
 			: first_type(x), second_type(y) {}
 
 		template <typename U1, typename U2, typename = eastl::enable_if_t<eastl::is_constructible<T1, U1&&>::value && eastl::is_constructible<T2, U2&&>::value>>
-		compressed_pair_imp(U1&& x, U2&& y)
+		compressed_pair_imp(U1&& x, U2&& y) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<first_type, U1&&>::value && eastl::is_nothrow_constructible<second_type, U2&&>::value))
 			: first_type(eastl::forward<U1>(x)), second_type(eastl::forward<U2>(y)) {}
 
-		compressed_pair_imp(first_param_type x)
+		compressed_pair_imp(first_param_type x) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<first_type>::value && eastl::is_nothrow_default_constructible<second_type>::value && eastl::is_nothrow_copy_constructible<second_type>::value)
 			: first_type(x) {}
 
-		compressed_pair_imp(second_param_type y)
+		compressed_pair_imp(second_param_type y) EA_NOEXCEPT_IF(eastl::is_nothrow_default_constructible<first_type>::value && eastl::is_nothrow_copy_constructible<second_type>::value)
 			: second_type(y) {}
 
-		first_reference       first()       { return *this; }
-		first_const_reference first() const { return *this; }
+		first_reference       first() EA_NOEXCEPT       { return *this; }
+		first_const_reference first() const EA_NOEXCEPT { return *this; }
 
-		second_reference       second()       { return *this; }
-		second_const_reference second() const { return *this; }
+		second_reference       second() EA_NOEXCEPT       { return *this; }
+		second_const_reference second() const EA_NOEXCEPT { return *this; }
 
 		// No need to swap empty bases
-		void swap(compressed_pair<T1, T2>&) 
+		void swap(compressed_pair<T1, T2>&) EA_NOEXCEPT 
 			{ }
 	};
 
@@ -313,25 +315,25 @@ namespace eastl
 		typedef typename call_traits<first_type>::const_reference  first_const_reference;
 		typedef typename call_traits<second_type>::const_reference second_const_reference;
 
-		compressed_pair_imp() {}
+		compressed_pair_imp() EA_NOEXCEPT_IF(eastl::is_nothrow_default_constructible<first_type>::value && eastl::is_nothrow_default_constructible<second_type>::value) {}
 
-		compressed_pair_imp(first_param_type x, second_param_type)
+		compressed_pair_imp(first_param_type x, second_param_type) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<first_type>::value && eastl::is_nothrow_copy_constructible<second_type>::value)
 			: first_type(x) {}
 
 		template <typename U1, typename U2, typename = eastl::enable_if_t<eastl::is_constructible<T1, U1&&>::value && eastl::is_constructible<T2, U2&&>::value>>
-		compressed_pair_imp(U1&& x, U2&&)
+		compressed_pair_imp(U1&& x, U2&&) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<first_type, U1&&>::value && eastl::is_nothrow_constructible<second_type, U2&&>::value))
 			: first_type(eastl::forward<U1>(x)) {}
 
-		compressed_pair_imp(first_param_type x)
+		compressed_pair_imp(first_param_type x) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<first_type>::value && eastl::is_nothrow_default_constructible<second_type>::value && eastl::is_nothrow_copy_constructible<second_type>::value)
 			: first_type(x) {}
 
-		first_reference       first()       { return *this; }
-		first_const_reference first() const { return *this; }
+		first_reference       first() EA_NOEXCEPT       { return *this; }
+		first_const_reference first() const EA_NOEXCEPT { return *this; }
 
-		second_reference       second()       { return *this; }
-		second_const_reference second() const { return *this; }
+		second_reference       second() EA_NOEXCEPT       { return *this; }
+		second_const_reference second() const EA_NOEXCEPT { return *this; }
 
-		void swap(compressed_pair<T1, T2>&) { }
+		void swap(compressed_pair<T1, T2>&) EA_NOEXCEPT { }
 	};
 
 
@@ -349,25 +351,25 @@ namespace eastl
 		typedef typename call_traits<first_type>::const_reference  first_const_reference;
 		typedef typename call_traits<second_type>::const_reference second_const_reference;
 
-		compressed_pair_imp() {}
+		compressed_pair_imp() EA_NOEXCEPT_IF(eastl::is_nothrow_default_constructible<first_type>::value && eastl::is_nothrow_default_constructible<second_type>::value) {}
 
-		compressed_pair_imp(first_param_type x, second_param_type y)
+		compressed_pair_imp(first_param_type x, second_param_type y) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<first_type>::value && eastl::is_nothrow_copy_constructible<second_type>::value)
 			: mFirst(x), mSecond(y) {}
 
 		template <typename U1, typename U2, typename = eastl::enable_if_t<eastl::is_constructible<T1, U1&&>::value && eastl::is_constructible<T2, U2&&>::value>>
-		compressed_pair_imp(U1&& x, U2&& y)
+		compressed_pair_imp(U1&& x, U2&& y) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<first_type, U1&&>::value && eastl::is_nothrow_constructible<second_type, U2&&>::value))
 			: mFirst(eastl::forward<U1>(x)), mSecond(eastl::forward<U2>(y)) {}
 
-		compressed_pair_imp(first_param_type x)
+		compressed_pair_imp(first_param_type x) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<first_type>::value && eastl::is_nothrow_default_constructible<second_type>::value && eastl::is_nothrow_copy_constructible<second_type>::value)
 			: mFirst(x), mSecond(x) {}
 
-		first_reference       first()       { return mFirst; }
-		first_const_reference first() const { return mFirst; }
+		first_reference       first() EA_NOEXCEPT       { return mFirst; }
+		first_const_reference first() const EA_NOEXCEPT { return mFirst; }
 
-		second_reference       second()       { return mSecond; }
-		second_const_reference second() const { return mSecond; }
+		second_reference       second() EA_NOEXCEPT       { return mSecond; }
+		second_const_reference second() const EA_NOEXCEPT { return mSecond; }
 
-		void swap(compressed_pair<T1, T2>& y)
+		void swap(compressed_pair<T1, T2>& y) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(cp_swap(eastl::declval<first_type&>(), eastl::declval<first_type&>())) && EA_NOEXCEPT_EXPR(cp_swap(eastl::declval<second_type&>(), eastl::declval<second_type&>())))
 		{
 			cp_swap(mFirst, y.first());
 			cp_swap(mSecond, y.second());
@@ -408,24 +410,24 @@ namespace eastl
 		typedef typename call_traits<first_type>::const_reference  first_const_reference;
 		typedef typename call_traits<second_type>::const_reference second_const_reference;
 
-		compressed_pair() : base() {}
-		compressed_pair(first_param_type x, second_param_type y) : base(x, y) {}
+		compressed_pair() EA_NOEXCEPT_IF(eastl::is_nothrow_default_constructible<first_type>::value && eastl::is_nothrow_default_constructible<second_type>::value) : base() {}
+		compressed_pair(first_param_type x, second_param_type y) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<first_type>::value && eastl::is_nothrow_copy_constructible<second_type>::value) : base(x, y) {}
 
 		// Forwards the elements, so they are moved from rvalues instead of copied (a move-only element, such as a
 		// unique_ptr deleter, can be stored).
 		template <typename U1, typename U2, typename = eastl::enable_if_t<eastl::is_constructible<T1, U1&&>::value && eastl::is_constructible<T2, U2&&>::value>>
-		compressed_pair(U1&& x, U2&& y) : base(eastl::forward<U1>(x), eastl::forward<U2>(y)) {}
+		compressed_pair(U1&& x, U2&& y) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<first_type, U1&&>::value && eastl::is_nothrow_constructible<second_type, U2&&>::value)) : base(eastl::forward<U1>(x), eastl::forward<U2>(y)) {}
 
-		explicit compressed_pair(first_param_type x) : base(x) {}
-		explicit compressed_pair(second_param_type y) : base(y) {}
+		explicit compressed_pair(first_param_type x) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<first_type>::value && eastl::is_nothrow_default_constructible<second_type>::value && eastl::is_nothrow_copy_constructible<second_type>::value) : base(x) {}
+		explicit compressed_pair(second_param_type y) EA_NOEXCEPT_IF(eastl::is_nothrow_default_constructible<first_type>::value && eastl::is_nothrow_copy_constructible<second_type>::value) : base(y) {}
 
-		first_reference       first()       { return base::first(); }
-		first_const_reference first() const { return base::first(); }
+		first_reference       first() EA_NOEXCEPT       { return base::first(); }
+		first_const_reference first() const EA_NOEXCEPT { return base::first(); }
 
-		second_reference       second()       { return base::second(); }
-		second_const_reference second() const { return base::second(); }
+		second_reference       second() EA_NOEXCEPT       { return base::second(); }
+		second_const_reference second() const EA_NOEXCEPT { return base::second(); }
 
-		void swap(compressed_pair& y) { base::swap(y); }
+		void swap(compressed_pair& y) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<base&>().swap(y))) { base::swap(y); }
 	};
 
 
@@ -458,26 +460,26 @@ namespace eastl
 		typedef typename call_traits<first_type>::const_reference  first_const_reference;
 		typedef typename call_traits<second_type>::const_reference second_const_reference;
 
-		compressed_pair() : base() {}
-		compressed_pair(first_param_type x, second_param_type y) : base(x, y) {}
+		compressed_pair() EA_NOEXCEPT_IF(eastl::is_nothrow_default_constructible<first_type>::value && eastl::is_nothrow_default_constructible<second_type>::value) : base() {}
+		compressed_pair(first_param_type x, second_param_type y) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<first_type>::value && eastl::is_nothrow_copy_constructible<second_type>::value) : base(x, y) {}
 
 		template <typename U1, typename U2, typename = eastl::enable_if_t<eastl::is_constructible<T, U1&&>::value && eastl::is_constructible<T, U2&&>::value>>
-		compressed_pair(U1&& x, U2&& y) : base(eastl::forward<U1>(x), eastl::forward<U2>(y)) {}
+		compressed_pair(U1&& x, U2&& y) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<first_type, U1&&>::value && eastl::is_nothrow_constructible<second_type, U2&&>::value)) : base(eastl::forward<U1>(x), eastl::forward<U2>(y)) {}
 
-		explicit compressed_pair(first_param_type x) : base(x) {}
+		explicit compressed_pair(first_param_type x) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<first_type>::value && eastl::is_nothrow_default_constructible<second_type>::value && eastl::is_nothrow_copy_constructible<second_type>::value) : base(x) {}
 
-		first_reference       first()       { return base::first(); }
-		first_const_reference first() const { return base::first(); }
+		first_reference       first() EA_NOEXCEPT       { return base::first(); }
+		first_const_reference first() const EA_NOEXCEPT { return base::first(); }
 
-		second_reference       second()       { return base::second(); }
-		second_const_reference second() const { return base::second(); }
+		second_reference       second() EA_NOEXCEPT       { return base::second(); }
+		second_const_reference second() const EA_NOEXCEPT { return base::second(); }
 
-		void swap(compressed_pair<T, T>& y) { base::swap(y); }
+		void swap(compressed_pair<T, T>& y) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<base&>().swap(y))) { base::swap(y); }
 	};
 
 
 	template <typename T1, typename T2>
-	inline void swap(compressed_pair<T1, T2>& x, compressed_pair<T1, T2>& y)
+	inline void swap(compressed_pair<T1, T2>& x, compressed_pair<T1, T2>& y) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(x.swap(y)))
 	{
 		x.swap(y);
 	}

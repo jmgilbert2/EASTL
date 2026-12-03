@@ -28,6 +28,44 @@
 #include <EAStdC/EAMemory.h>
 #include "EASTLTest.h"  // Put this after the above so that it doesn't block any warnings from the includes above.
 
+// min and max are noexcept as in the standard: when the comparison is. lexicographical_compare of byte pointers is noexcept
+// too: it compares the memory, without any user-provided operation.
+namespace NoexceptAlgorithmTest
+{
+	struct Nothrow { Nothrow() noexcept; Nothrow(const Nothrow&) noexcept; };
+	struct Throwing { Throwing(); Throwing(const Throwing&); };
+	bool operator<(const Nothrow&, const Nothrow&) noexcept;
+	bool operator<(const Throwing&, const Throwing&);
+	struct NothrowCompare { bool operator()(const Nothrow&, const Nothrow&) const noexcept; bool operator()(const Throwing&, const Throwing&) const noexcept; };
+	struct ThrowingCompare { bool operator()(const Nothrow&, const Nothrow&) const; bool operator()(const Throwing&, const Throwing&) const; };
+
+	static_assert(noexcept(eastl::min(1, 2)) && noexcept(eastl::max(1, 2)) && noexcept(eastl::min_alt(1, 2)) && noexcept(eastl::max_alt(1, 2)), "min and max of scalars are noexcept");
+	static_assert(noexcept(eastl::min(1.f, 2.f)) && noexcept(eastl::max(1.0, 2.0)) && noexcept(eastl::min_alt(1.0L, 2.0L)) && noexcept(eastl::max_alt(1.f, 2.f)), "min and max of floating point values are noexcept");
+	static_assert(noexcept(eastl::min(eastl::declval<const Nothrow&>(), eastl::declval<const Nothrow&>())) && noexcept(eastl::max(eastl::declval<const Nothrow&>(), eastl::declval<const Nothrow&>())), "min and max are noexcept when operator< is");
+	static_assert(noexcept(eastl::min_alt(eastl::declval<const Nothrow&>(), eastl::declval<const Nothrow&>())) && noexcept(eastl::max_alt(eastl::declval<const Nothrow&>(), eastl::declval<const Nothrow&>())), "min_alt and max_alt are noexcept when operator< is");
+	static_assert(!noexcept(eastl::min(eastl::declval<const Throwing&>(), eastl::declval<const Throwing&>())) && !noexcept(eastl::max(eastl::declval<const Throwing&>(), eastl::declval<const Throwing&>())), "min and max may throw when operator< may");
+	static_assert(!noexcept(eastl::min_alt(eastl::declval<const Throwing&>(), eastl::declval<const Throwing&>())) && !noexcept(eastl::max_alt(eastl::declval<const Throwing&>(), eastl::declval<const Throwing&>())), "min_alt and max_alt may throw when operator< may");
+	static_assert(noexcept(eastl::min(eastl::declval<const Throwing&>(), eastl::declval<const Throwing&>(), NothrowCompare())) && noexcept(eastl::max(eastl::declval<const Throwing&>(), eastl::declval<const Throwing&>(), NothrowCompare())), "min and max with a noexcept comparison are noexcept");
+	static_assert(noexcept(eastl::min_alt(eastl::declval<const Nothrow&>(), eastl::declval<const Nothrow&>(), NothrowCompare())) && noexcept(eastl::max_alt(eastl::declval<const Nothrow&>(), eastl::declval<const Nothrow&>(), NothrowCompare())), "min_alt and max_alt with a noexcept comparison are noexcept");
+	static_assert(!noexcept(eastl::min(eastl::declval<const Nothrow&>(), eastl::declval<const Nothrow&>(), ThrowingCompare())) && !noexcept(eastl::max(eastl::declval<const Nothrow&>(), eastl::declval<const Nothrow&>(), ThrowingCompare())), "min and max with a comparison that may throw may throw");
+
+	// Enumerations take the scalar overloads, and their operator< can be user-defined.
+	enum class Level { Low, High };
+	bool operator<(Level, Level);
+	enum class BuiltinLevel { Low, High };
+	static_assert(!noexcept(eastl::min(Level::Low, Level::High)) && !noexcept(eastl::max(Level::Low, Level::High)), "min and max of an enumeration may throw when its operator< may");
+	static_assert(!noexcept(eastl::min_alt(Level::Low, Level::High)) && !noexcept(eastl::max_alt(Level::Low, Level::High)), "min_alt and max_alt of an enumeration may throw when its operator< may");
+	static_assert(noexcept(eastl::min(BuiltinLevel::Low, BuiltinLevel::High)) && noexcept(eastl::max_alt(BuiltinLevel::Low, BuiltinLevel::High)), "min and max of an enumeration with the built-in operator< are noexcept");
+
+	static_assert(noexcept(eastl::lexicographical_compare(eastl::declval<const char*>(), eastl::declval<const char*>(), eastl::declval<const char*>(), eastl::declval<const char*>())), "lexicographical_compare(const char*) is noexcept");
+	static_assert(noexcept(eastl::lexicographical_compare(eastl::declval<char*>(), eastl::declval<char*>(), eastl::declval<char*>(), eastl::declval<char*>())), "lexicographical_compare(char*) is noexcept");
+	static_assert(noexcept(eastl::lexicographical_compare(eastl::declval<const unsigned char*>(), eastl::declval<const unsigned char*>(), eastl::declval<const unsigned char*>(), eastl::declval<const unsigned char*>())), "lexicographical_compare(const unsigned char*) is noexcept");
+	static_assert(noexcept(eastl::lexicographical_compare(eastl::declval<unsigned char*>(), eastl::declval<unsigned char*>(), eastl::declval<unsigned char*>(), eastl::declval<unsigned char*>())), "lexicographical_compare(unsigned char*) is noexcept");
+	static_assert(noexcept(eastl::lexicographical_compare(eastl::declval<const signed char*>(), eastl::declval<const signed char*>(), eastl::declval<const signed char*>(), eastl::declval<const signed char*>())), "lexicographical_compare(const signed char*) is noexcept");
+	static_assert(noexcept(eastl::lexicographical_compare(eastl::declval<signed char*>(), eastl::declval<signed char*>(), eastl::declval<signed char*>(), eastl::declval<signed char*>())), "lexicographical_compare(signed char*) is noexcept");
+	static_assert(!noexcept(eastl::lexicographical_compare(eastl::declval<const int*>(), eastl::declval<const int*>(), eastl::declval<const int*>(), eastl::declval<const int*>())), "the generic lexicographical_compare may throw");
+}
+
 namespace eastl
 {
 	#if 0

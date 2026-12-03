@@ -14,6 +14,128 @@
 #include <EASTL/type_traits.h>
 #include <EAStdC/EAString.h>
 
+// The exception specifications of the function objects, hash, reference_wrapper, mem_fn and not_fn follow the standard
+// (the conditional ones as MSVC's STL strengthens them). Beyond std, every function object is noexcept when its operation
+// is, including the conversion of the result to the type that the typed ones return.
+namespace NoexceptFunctionalTest
+{
+	template <bool Nothrow>
+	struct Operand
+	{
+		friend Operand operator+(const Operand&, const Operand&) EA_NOEXCEPT_IF(Nothrow);
+		friend Operand operator-(const Operand&, const Operand&) EA_NOEXCEPT_IF(Nothrow);
+		friend Operand operator*(const Operand&, const Operand&) EA_NOEXCEPT_IF(Nothrow);
+		friend Operand operator/(const Operand&, const Operand&) EA_NOEXCEPT_IF(Nothrow);
+		friend Operand operator%(const Operand&, const Operand&) EA_NOEXCEPT_IF(Nothrow);
+		friend Operand operator-(const Operand&) EA_NOEXCEPT_IF(Nothrow);
+		friend Operand operator&(const Operand&, const Operand&) EA_NOEXCEPT_IF(Nothrow);
+		friend Operand operator|(const Operand&, const Operand&) EA_NOEXCEPT_IF(Nothrow);
+		friend Operand operator^(const Operand&, const Operand&) EA_NOEXCEPT_IF(Nothrow);
+		friend Operand operator~(const Operand&) EA_NOEXCEPT_IF(Nothrow);
+		friend bool operator&&(const Operand&, const Operand&) EA_NOEXCEPT_IF(Nothrow);
+		friend bool operator||(const Operand&, const Operand&) EA_NOEXCEPT_IF(Nothrow);
+		friend bool operator!(const Operand&) EA_NOEXCEPT_IF(Nothrow);
+		friend bool operator==(const Operand&, const Operand&) EA_NOEXCEPT_IF(Nothrow);
+		friend bool operator!=(const Operand&, const Operand&) EA_NOEXCEPT_IF(Nothrow);
+		friend bool operator<(const Operand&, const Operand&) EA_NOEXCEPT_IF(Nothrow);
+		friend bool operator>(const Operand&, const Operand&) EA_NOEXCEPT_IF(Nothrow);
+		friend bool operator<=(const Operand&, const Operand&) EA_NOEXCEPT_IF(Nothrow);
+		friend bool operator>=(const Operand&, const Operand&) EA_NOEXCEPT_IF(Nothrow);
+	};
+	typedef Operand<true>  NothrowOperand;
+	typedef Operand<false> ThrowingOperand;
+
+	// Compares without throwing, but the conversion of the result to bool may throw.
+	struct ThrowingBool { operator bool() const; };
+	struct ThrowingBoolOperand
+	{
+		friend ThrowingBool operator==(const ThrowingBoolOperand&, const ThrowingBoolOperand&) EA_NOEXCEPT;
+		friend ThrowingBool operator<(const ThrowingBoolOperand&, const ThrowingBoolOperand&) EA_NOEXCEPT;
+	};
+
+	struct NothrowCallable { bool operator()(int) const EA_NOEXCEPT; bool operator()(int) EA_NOEXCEPT; int mMember; bool func(int) EA_NOEXCEPT; bool cfunc(int) const EA_NOEXCEPT; };
+	struct ThrowingCallable { bool operator()(int) const; bool operator()(int); int mMember; bool func(int); bool cfunc(int) const; };
+	enum UnscopedEnum { UnscopedEnumValue };
+	enum class ScopedEnum { Value };
+
+	#define EASTL_TEST_NOEXCEPT_COMPARE(Fn, T, Expected) \
+		static_assert(noexcept(eastl::declval<const eastl::Fn<T>&>()(eastl::declval<const T&>(), eastl::declval<const T&>())) == Expected, #Fn "<" #T ">::operator() exception specification"); \
+		static_assert(noexcept(eastl::declval<const eastl::Fn<>&>()(eastl::declval<const T&>(), eastl::declval<const T&>())) == Expected, #Fn "<void>::operator() exception specification");
+	#define EASTL_TEST_NOEXCEPT_COMPARE_ALL(T, Expected) \
+		EASTL_TEST_NOEXCEPT_COMPARE(equal_to, T, Expected) EASTL_TEST_NOEXCEPT_COMPARE(not_equal_to, T, Expected) EASTL_TEST_NOEXCEPT_COMPARE(less, T, Expected) \
+		EASTL_TEST_NOEXCEPT_COMPARE(greater, T, Expected) EASTL_TEST_NOEXCEPT_COMPARE(less_equal, T, Expected) EASTL_TEST_NOEXCEPT_COMPARE(greater_equal, T, Expected)
+	EASTL_TEST_NOEXCEPT_COMPARE_ALL(int, true)
+	EASTL_TEST_NOEXCEPT_COMPARE_ALL(NothrowOperand, true)
+	EASTL_TEST_NOEXCEPT_COMPARE_ALL(ThrowingOperand, false)
+	#undef EASTL_TEST_NOEXCEPT_COMPARE_ALL
+	#undef EASTL_TEST_NOEXCEPT_COMPARE
+
+	// The typed comparisons return bool: their condition includes the conversion of the result; the transparent ones return it as is.
+	static_assert(!noexcept(eastl::declval<const eastl::equal_to<ThrowingBoolOperand>&>()(eastl::declval<const ThrowingBoolOperand&>(), eastl::declval<const ThrowingBoolOperand&>())), "equal_to<T> includes the conversion to bool");
+	static_assert(!noexcept(eastl::declval<const eastl::less<ThrowingBoolOperand>&>()(eastl::declval<const ThrowingBoolOperand&>(), eastl::declval<const ThrowingBoolOperand&>())), "less<T> includes the conversion to bool");
+	static_assert(noexcept(eastl::declval<const eastl::less<>&>()(eastl::declval<const ThrowingBoolOperand&>(), eastl::declval<const ThrowingBoolOperand&>())), "less<void> returns the result as is");
+
+	// The arithmetic, logical and bitwise function objects, typed and transparent.
+	#define EASTL_TEST_NOEXCEPT_BINARY(Fn, T, Expected) \
+		static_assert(noexcept(eastl::declval<const eastl::Fn<T>&>()(eastl::declval<const T&>(), eastl::declval<const T&>())) == Expected, #Fn "<" #T ">::operator() exception specification"); \
+		static_assert(noexcept(eastl::declval<const eastl::Fn<>&>()(eastl::declval<const T&>(), eastl::declval<const T&>())) == Expected, #Fn "<void>::operator() exception specification");
+	#define EASTL_TEST_NOEXCEPT_UNARY(Fn, T, Expected) \
+		static_assert(noexcept(eastl::declval<const eastl::Fn<T>&>()(eastl::declval<const T&>())) == Expected, #Fn "<" #T ">::operator() exception specification"); \
+		static_assert(noexcept(eastl::declval<const eastl::Fn<>&>()(eastl::declval<const T&>())) == Expected, #Fn "<void>::operator() exception specification");
+	#define EASTL_TEST_NOEXCEPT_ARITHMETIC(T, Expected) \
+		EASTL_TEST_NOEXCEPT_BINARY(plus, T, Expected) EASTL_TEST_NOEXCEPT_BINARY(minus, T, Expected) EASTL_TEST_NOEXCEPT_BINARY(multiplies, T, Expected) \
+		EASTL_TEST_NOEXCEPT_BINARY(divides, T, Expected) EASTL_TEST_NOEXCEPT_BINARY(modulus, T, Expected) EASTL_TEST_NOEXCEPT_UNARY(negate, T, Expected) \
+		EASTL_TEST_NOEXCEPT_BINARY(logical_and, T, Expected) EASTL_TEST_NOEXCEPT_BINARY(logical_or, T, Expected) EASTL_TEST_NOEXCEPT_UNARY(logical_not, T, Expected) \
+		EASTL_TEST_NOEXCEPT_BINARY(bit_and, T, Expected) EASTL_TEST_NOEXCEPT_BINARY(bit_or, T, Expected) EASTL_TEST_NOEXCEPT_BINARY(bit_xor, T, Expected) \
+		EASTL_TEST_NOEXCEPT_UNARY(bit_not, T, Expected)
+	EASTL_TEST_NOEXCEPT_ARITHMETIC(int, true)
+	EASTL_TEST_NOEXCEPT_ARITHMETIC(NothrowOperand, true)
+	EASTL_TEST_NOEXCEPT_ARITHMETIC(ThrowingOperand, false)
+	#undef EASTL_TEST_NOEXCEPT_ARITHMETIC
+	#undef EASTL_TEST_NOEXCEPT_UNARY
+	#undef EASTL_TEST_NOEXCEPT_BINARY
+
+	#define EASTL_TEST_NOEXCEPT_HASH(T) \
+		static_assert(noexcept(eastl::declval<const eastl::hash<T>&>()(eastl::declval<T>())), "hash<" #T ">::operator() is noexcept");
+	EASTL_TEST_NOEXCEPT_HASH(bool) EASTL_TEST_NOEXCEPT_HASH(char) EASTL_TEST_NOEXCEPT_HASH(signed char) EASTL_TEST_NOEXCEPT_HASH(unsigned char)
+	EASTL_TEST_NOEXCEPT_HASH(char16_t) EASTL_TEST_NOEXCEPT_HASH(char32_t) EASTL_TEST_NOEXCEPT_HASH(wchar_t)
+	EASTL_TEST_NOEXCEPT_HASH(short) EASTL_TEST_NOEXCEPT_HASH(unsigned short) EASTL_TEST_NOEXCEPT_HASH(int) EASTL_TEST_NOEXCEPT_HASH(unsigned int)
+	EASTL_TEST_NOEXCEPT_HASH(long) EASTL_TEST_NOEXCEPT_HASH(unsigned long) EASTL_TEST_NOEXCEPT_HASH(long long) EASTL_TEST_NOEXCEPT_HASH(unsigned long long)
+	EASTL_TEST_NOEXCEPT_HASH(float) EASTL_TEST_NOEXCEPT_HASH(double) EASTL_TEST_NOEXCEPT_HASH(long double)
+	EASTL_TEST_NOEXCEPT_HASH(int*) EASTL_TEST_NOEXCEPT_HASH(const char*) EASTL_TEST_NOEXCEPT_HASH(std::nullptr_t)
+	EASTL_TEST_NOEXCEPT_HASH(UnscopedEnum) EASTL_TEST_NOEXCEPT_HASH(ScopedEnum)
+	#if defined(EA_CHAR8_UNIQUE) && EA_CHAR8_UNIQUE
+		EASTL_TEST_NOEXCEPT_HASH(char8_t)
+	#endif
+	static_assert(noexcept(eastl::declval<const eastl::hash<char*>&>()(eastl::declval<const char*>())), "hash<char*>::operator() is noexcept");
+	static_assert(noexcept(eastl::declval<const eastl::hash<const char16_t*>&>()(eastl::declval<const char16_t*>())), "hash<const char16_t*>::operator() is noexcept");
+	static_assert(noexcept(eastl::declval<const eastl::hash<const char32_t*>&>()(eastl::declval<const char32_t*>())), "hash<const char32_t*>::operator() is noexcept");
+	static_assert(noexcept(eastl::declval<const eastl::hash<const wchar_t*>&>()(eastl::declval<const wchar_t*>())), "hash<const wchar_t*>::operator() is noexcept");
+	static_assert(noexcept(eastl::declval<const eastl::string_hash<eastl::string>&>()(eastl::declval<const eastl::string&>())), "string_hash::operator() is noexcept");
+	#undef EASTL_TEST_NOEXCEPT_HASH
+
+	// reference_wrapper::operator(), mem_fn and not_fn.
+	static_assert(noexcept(eastl::declval<eastl::reference_wrapper<NothrowCallable>&>()(1)), "reference_wrapper<NothrowCallable>::operator() is noexcept");
+	static_assert(!noexcept(eastl::declval<eastl::reference_wrapper<ThrowingCallable>&>()(1)), "reference_wrapper<ThrowingCallable>::operator() may throw");
+
+	static_assert(noexcept(eastl::mem_fn(&NothrowCallable::mMember)), "mem_fn(data member) is noexcept");
+	static_assert(noexcept(eastl::mem_fn(&NothrowCallable::func)), "mem_fn(member function) is noexcept");
+	static_assert(noexcept(eastl::mem_fn(&NothrowCallable::cfunc)), "mem_fn(const member function) is noexcept");
+	static_assert(noexcept(eastl::mem_fn(&ThrowingCallable::func)), "mem_fn of a member function that may throw is noexcept");
+	static_assert(noexcept(eastl::declval<decltype(eastl::mem_fn(&NothrowCallable::func))&>()(eastl::declval<NothrowCallable&>(), 1)), "mem_fn_impl::operator() of a noexcept member function is noexcept");
+	static_assert(!noexcept(eastl::declval<decltype(eastl::mem_fn(&ThrowingCallable::func))&>()(eastl::declval<ThrowingCallable&>(), 1)), "mem_fn_impl::operator() of a member function that may throw may throw");
+
+	static_assert(noexcept(eastl::not_fn(eastl::declval<NothrowCallable&>())), "not_fn is noexcept when the callable is nothrow copy constructible");
+	static_assert(noexcept(eastl::declval<decltype(eastl::not_fn(eastl::declval<NothrowCallable&>()))&>()(1)), "not_fn_ret::operator() & of a noexcept callable is noexcept");
+	static_assert(noexcept(eastl::declval<const decltype(eastl::not_fn(eastl::declval<NothrowCallable&>()))&>()(1)), "not_fn_ret::operator() const& of a noexcept callable is noexcept");
+	static_assert(noexcept(eastl::declval<decltype(eastl::not_fn(eastl::declval<NothrowCallable&>()))>()(1)), "not_fn_ret::operator() && of a noexcept callable is noexcept");
+	static_assert(noexcept(eastl::declval<const decltype(eastl::not_fn(eastl::declval<NothrowCallable&>()))>()(1)), "not_fn_ret::operator() const&& of a noexcept callable is noexcept");
+	static_assert(!noexcept(eastl::declval<decltype(eastl::not_fn(eastl::declval<ThrowingCallable&>()))&>()(1)), "not_fn_ret::operator() of a callable that may throw may throw");
+
+	// The floating point hash helper only reinterprets the value.
+	static_assert(noexcept(eastl::internal::floating_point_hash(1.0f)) && noexcept(eastl::internal::floating_point_hash(1.0)) && noexcept(eastl::internal::floating_point_hash(1.0L)), "floating_point_hash is noexcept");
+}
+
 EA_DISABLE_ALL_VC_WARNINGS()
 #include <functional>
 EA_RESTORE_ALL_VC_WARNINGS()
