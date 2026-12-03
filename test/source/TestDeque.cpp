@@ -738,6 +738,40 @@ namespace
 			EATEST_VERIFY(DequeMoveCounted::sCopies == 0);
 		}
 
+		#if EASTL_EXCEPTIONS_ENABLED
+		{   // A throwing element construction leaves no element behind: the constructor destroys the elements it moved
+			// (its destructor doesn't run), and emplace_back and emplace_front moved the end and begin before constructing.
+			TestObject::Reset();
+			{
+				eastl::deque<TestObject, InstanceAllocator> x(InstanceAllocator(1));
+				x.emplace_back(1);
+				x.emplace_back(2, true); // Throws when moved or copied.
+				x.emplace_back(3);
+				bool bThrew = false;
+				try
+				{
+					eastl::deque<TestObject, InstanceAllocator> y(eastl::move(x), InstanceAllocator(2));
+				}
+				catch(...)
+				{
+					bThrew = true;
+				}
+				EATEST_VERIFY(bThrew && (TestObject::sTOCount == 3));
+
+				const TestObject throwing(4, true);
+				bThrew = false;
+				try { x.push_back(throwing); } catch(...) { bThrew = true; }
+				EATEST_VERIFY(bThrew && (x.size() == 3) && (TestObject::sTOCount == 4) && x.validate());
+				x.emplace_front(0); // Makes room in the first subarray.
+				bThrew = false;
+				try { x.push_front(throwing); } catch(...) { bThrew = true; }
+				EATEST_VERIFY(bThrew && (x.size() == 4) && (TestObject::sTOCount == 5) && x.validate());
+			}
+			EATEST_VERIFY(TestObject::IsClear());
+			TestObject::Reset();
+		}
+		#endif
+
 		EATEST_VERIFY_MSG(InstanceAllocator::reset_all(), "deque storage should be deallocated by the allocator that allocated it.");
 
 		return nErrorCount;

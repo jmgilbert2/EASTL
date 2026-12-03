@@ -1293,8 +1293,20 @@ namespace eastl
 		}
 		else // else move x's elements one by one into subarrays from the given allocator and leave x empty.
 		{
-			for(iterator it(x.begin()), itEnd(x.end()); it != itEnd; ++it)
-				push_back(eastl::move(*it));
+			#if EASTL_EXCEPTIONS_ENABLED
+				try
+				{
+			#endif
+					for(iterator it(x.begin()), itEnd(x.end()); it != itEnd; ++it)
+						push_back(eastl::move(*it));
+			#if EASTL_EXCEPTIONS_ENABLED
+				}
+				catch(...)
+				{
+					clear(); // Our destructor won't run: destroy the elements moved so far (the base destructor frees the memory).
+					throw;
+				}
+			#endif
 			x.clear();
 		}
 	}
@@ -1904,7 +1916,10 @@ namespace eastl
 	typename deque<T, Allocator, kDequeSubarraySize>::reference deque<T, Allocator, kDequeSubarraySize>::emplace_front(Args&&... args)
 	{
 		if(mItBegin.mpCurrent != mItBegin.mpBegin)                                         // If we have room in the first subarray... we hope that usually this 'new' pathway gets executed, as it is slightly faster.
-			detail::allocator_construct(mAllocator, --mItBegin.mpCurrent, eastl::forward<Args>(args)...);
+		{
+			detail::allocator_construct(mAllocator, mItBegin.mpCurrent - 1, eastl::forward<Args>(args)...);
+			--mItBegin.mpCurrent; // Only once the element exists, in case its constructor throws.
+		}
 		else
 		{
 			// To consider: Detect if value isn't coming from within this container and handle that efficiently.
@@ -1943,7 +1958,8 @@ namespace eastl
 		if ((mItEnd.mpCurrent + 1) != mItEnd.mpEnd)                                       // If we have room in the last subarray... we hope that usually this 'new' pathway gets executed, as it is slightly faster.
 		{
 			reference back = *mItEnd.mpCurrent;
-			detail::allocator_construct(mAllocator, mItEnd.mpCurrent++, eastl::forward<Args>(args)...);
+			detail::allocator_construct(mAllocator, mItEnd.mpCurrent, eastl::forward<Args>(args)...);
+			++mItEnd.mpCurrent; // Only once the element exists, in case its constructor throws.
 			return back;
 		}
 		else
