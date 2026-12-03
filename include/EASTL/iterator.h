@@ -784,13 +784,13 @@ EASTL_INTERNAL_RESTORE_DEPRECATED()
 	inline internal::iterator_comparison_t<decltype(eastl::declval<const Iterator&>() == eastl::declval<const Sentinel&>())>
 	operator!=(const move_iterator<Iterator>& a, const move_sentinel<Sentinel>& b)
 		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(internal::is_nothrow_convertible_test<bool>(eastl::declval<const Iterator&>() == eastl::declval<const Sentinel&>())))
-		{ return !static_cast<bool>(a.base() == internal::iterator_adaptor_access::last(b)); }
+		{ return !(a == b); }
 
 	template <typename Iterator, typename Sentinel>
 	inline internal::iterator_comparison_t<decltype(eastl::declval<const Iterator&>() == eastl::declval<const Sentinel&>())>
 	operator!=(const move_sentinel<Sentinel>& b, const move_iterator<Iterator>& a)
 		EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(internal::is_nothrow_convertible_test<bool>(eastl::declval<const Iterator&>() == eastl::declval<const Sentinel&>())))
-		{ return !static_cast<bool>(a.base() == internal::iterator_adaptor_access::last(b)); }
+		{ return !(b == a); }
 	#endif
 
 	template <typename Iterator, typename Sentinel>

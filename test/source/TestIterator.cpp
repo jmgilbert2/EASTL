@@ -288,8 +288,8 @@ namespace NoexceptIteratorTest
 	};
 	static_assert(!noexcept(eastl::declval<const eastl::reverse_iterator<ProxySubscriptIter>&>()[1]), "reverse_iterator::operator[] may throw if converting the subscript to reference may");
 
-	// The C++17 move_iterator != move_sentinel negates the comparison converted to bool, not the comparison itself:
-	// BoolProxy's operator! is deleted (TestIterator_moveIterator). The sentinel compares equal to a null pointer.
+	// The C++17 move_iterator != move_sentinel negates the result of ==, a bool, not the comparison itself: BoolProxy's
+	// operator! is deleted (TestIterator_moveIterator). The sentinel compares equal to a null pointer.
 	struct BoolProxy
 	{
 		bool mValue;
@@ -298,6 +298,16 @@ namespace NoexceptIteratorTest
 	};
 	struct ProxySentinel {};
 	inline BoolProxy operator==(int* const& i, const ProxySentinel&) EA_NOEXCEPT { return BoolProxy{i == nullptr}; }
+
+	// == converts the comparison to bool implicitly, which SplitBool does through int, giving true; its explicit
+	// conversion gives false. The C++17 != negates ==, as C++20's rewritten != does (TestIterator_moveIterator).
+	struct SplitBool
+	{
+		operator int() const noexcept { return 1; }
+		explicit operator bool() const { return false; }
+	};
+	struct SplitSentinel {};
+	inline SplitBool operator==(int* const&, const SplitSentinel&) noexcept { return SplitBool{}; }
 }
 
 EA_DISABLE_ALL_VC_WARNINGS()
@@ -412,12 +422,21 @@ int TestIterator_moveIterator()
 	int nErrorCount = 0;
 
 	{
-		// move_iterator != move_sentinel negates the comparison converted to bool (BoolProxy's operator! is deleted).
+		// move_iterator != move_sentinel negates ==, a bool (BoolProxy's operator! is deleted).
 		int a[1] = {};
 		const eastl::move_iterator<int*> i(a);
 		const eastl::move_sentinel<NoexceptIteratorTest::ProxySentinel> s;
 		EATEST_VERIFY((i != s) && (s != i));
 		EATEST_VERIFY(!(eastl::move_iterator<int*>(nullptr) != s));
+	}
+
+	{
+		// move_iterator != move_sentinel is the negation of ==, also when the comparison's implicit and explicit
+		// conversions to bool disagree.
+		int a[1] = {};
+		const eastl::move_iterator<int*> i(a);
+		const eastl::move_sentinel<NoexceptIteratorTest::SplitSentinel> s;
+		EATEST_VERIFY((i == s) && !(i != s) && (s == i) && !(s != i));
 	}
 
 	{
