@@ -109,6 +109,23 @@ int TestFixedSList()
 	}
 
 	{
+		// slist's swap and move assignment keep each fixed_slist's nodes: they exchange or move the elements (they
+		// exchanged the allocators, and so the nodes).
+		typedef fixed_slist<int, 8, false> BaseOpsFixedSList;
+		BaseOpsFixedSList a, b;
+		a.push_front(2); a.push_front(1);
+		b.push_front(5); b.push_front(4); b.push_front(3);
+		BaseOpsFixedSList::base_type& baseA = a;
+		baseA.swap(b);
+		VERIFY(VerifySequence(a, {3, 4, 5}, "slist::swap") && VerifySequence(b, {1, 2}, "slist::swap") && ElementsInObject(a) && ElementsInObject(b) && a.validate() && b.validate());
+		baseA.swap(b);
+		VERIFY(VerifySequence(a, {1, 2}, "slist::swap") && VerifySequence(b, {3, 4, 5}, "slist::swap") && ElementsInObject(a) && ElementsInObject(b) && a.validate() && b.validate());
+		baseA = eastl::move(static_cast<BaseOpsFixedSList::base_type&>(b));
+		VERIFY(VerifySequence(a, {3, 4, 5}, "slist::operator=(slist&&)") && b.empty() && ElementsInObject(a) && a.validate() && b.validate());
+		static_assert(!noexcept(baseA.swap(b)), "exchanging the elements may throw");
+	}
+
+	{
 		// The moves move each element (so move-only elements work) and leave the source empty.
 		typedef eastl::fixed_slist<eastl::unique_ptr<int>, 4, false> MoveOnlyFixedSList;
 		MoveOnlyFixedSList a;

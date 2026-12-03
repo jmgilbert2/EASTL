@@ -1568,6 +1568,35 @@ namespace eastl
 
 
 	///////////////////////////////////////////////////////////////////////////
+	// allocator_propagates
+	///////////////////////////////////////////////////////////////////////////
+
+	namespace internal
+	{
+		// The fixed allocators' memory is part of their container, so the base containers exchange or move the
+		// elements instead of the allocators (see allocator_propagates in allocator.h).
+		template <size_t nodeSize, size_t nodeCount, size_t nodeAlignment, size_t nodeAlignmentOffset, bool bEnableOverflow, typename OverflowAllocator>
+		struct allocator_propagates<fixed_node_allocator<nodeSize, nodeCount, nodeAlignment, nodeAlignmentOffset, bEnableOverflow, OverflowAllocator> >
+		{
+			static const bool value = false;
+		};
+
+		template <size_t bucketCount, size_t nodeSize, size_t nodeCount, size_t nodeAlignment, size_t nodeAlignmentOffset, bool bEnableOverflow, typename OverflowAllocator>
+		struct allocator_propagates<fixed_hashtable_allocator<bucketCount, nodeSize, nodeCount, nodeAlignment, nodeAlignmentOffset, bEnableOverflow, OverflowAllocator> >
+		{
+			static const bool value = false;
+		};
+
+		template <size_t nodeSize, size_t nodeCount, size_t nodeAlignment, size_t nodeAlignmentOffset, bool bEnableOverflow, typename OverflowAllocator>
+		struct allocator_propagates<fixed_vector_allocator<nodeSize, nodeCount, nodeAlignment, nodeAlignmentOffset, bEnableOverflow, OverflowAllocator> >
+		{
+			static const bool value = false;
+		};
+	}
+
+
+
+	///////////////////////////////////////////////////////////////////////////
 	// fixed_swap
 	///////////////////////////////////////////////////////////////////////////
 

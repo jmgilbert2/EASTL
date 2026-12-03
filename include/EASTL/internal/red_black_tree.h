@@ -493,9 +493,9 @@ namespace eastl
 
 		this_type& operator=(const this_type& x);
 		this_type& operator=(std::initializer_list<value_type> ilist);
-		this_type& operator=(this_type&& x) EA_NOEXCEPT_IF((eastl::is_nothrow_swappable_v<Compare> && !EASTL_RBTREE_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR)); // EASTL behaves as if propagate_on_container_move_assignment were true (see swap).
+		this_type& operator=(this_type&& x) EA_NOEXCEPT_IF((eastl::is_nothrow_swappable_v<Compare> && !EASTL_RBTREE_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR && internal::allocator_propagates<Allocator>::value)); // EASTL behaves as if propagate_on_container_move_assignment were true (see swap).
 
-		void swap(this_type& x) EA_NOEXCEPT_IF((eastl::is_nothrow_swappable_v<Compare> && !EASTL_RBTREE_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR)); // EASTL behaves as if propagate_on_container_swap were true: the allocator is swapped along with the storage.
+		void swap(this_type& x) EA_NOEXCEPT_IF((eastl::is_nothrow_swappable_v<Compare> && !EASTL_RBTREE_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR && internal::allocator_propagates<Allocator>::value)); // EASTL behaves as if propagate_on_container_swap were true: the allocator is swapped along with the storage (a fixed map's or set's elements are exchanged instead).
 
 	public: 
 		// iterators
@@ -647,6 +647,8 @@ namespace eastl
 		template <bool bMoveValues = false>
 		rbtree_node_base* DoCopySubtree(const node_type* pNodeSource, rbtree_node_base* pNodeDest);
 		void       DoNukeSubtree(rbtree_node_base* pNode);
+		bool       DoSwapElements(this_type& x, true_type) EA_NOEXCEPT;
+		bool       DoSwapElements(this_type& x, false_type);
 
 		// operator=(const this_type&), but each element is moved into a new node of the same tree shape (so nothing is
 		// compared), and x is cleared. For the fixed containers, whose nodes can't move between objects.
@@ -1100,7 +1102,7 @@ namespace eastl
 
 	template <typename K, typename V, typename C, typename A, typename E, bool bM, bool bU>
 	inline typename rbtree<K, V, C, A, E, bM, bU>::this_type&
-	rbtree<K, V, C, A, E, bM, bU>::operator=(this_type&& x) EA_NOEXCEPT_IF((eastl::is_nothrow_swappable_v<C> && !EASTL_RBTREE_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR))
+	rbtree<K, V, C, A, E, bM, bU>::operator=(this_type&& x) EA_NOEXCEPT_IF((eastl::is_nothrow_swappable_v<C> && !EASTL_RBTREE_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR && internal::allocator_propagates<A>::value))
 	{
 		if(this != &x)
 		{
@@ -1126,8 +1128,11 @@ namespace eastl
 
 
 	template <typename K, typename V, typename C, typename A, typename E, bool bM, bool bU>
-	void rbtree<K, V, C, A, E, bM, bU>::swap(this_type& x) EA_NOEXCEPT_IF((eastl::is_nothrow_swappable_v<C> && !EASTL_RBTREE_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR))
+	void rbtree<K, V, C, A, E, bM, bU>::swap(this_type& x) EA_NOEXCEPT_IF((eastl::is_nothrow_swappable_v<C> && !EASTL_RBTREE_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR && internal::allocator_propagates<A>::value))
 	{
+		if(DoSwapElements(x, integral_constant<bool, internal::allocator_propagates<A>::value>()))
+			return;
+
 	#if EASTL_RBTREE_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR
 		if(mAllocator == x.mAllocator) // If allocators are equivalent...
 	#endif
@@ -1192,6 +1197,62 @@ namespace eastl
 			x     = temp;
 		}
 	#endif
+	}
+
+
+	template <typename K, typename V, typename C, typename A, typename E, bool bM, bool bU>
+	inline bool rbtree<K, V, C, A, E, bM, bU>::DoSwapElements(this_type&, true_type) EA_NOEXCEPT
+	{
+		return false; // The allocators propagate: swap exchanges them along with the nodes.
+	}
+
+
+	template <typename K, typename V, typename C, typename A, typename E, bool bM, bool bU>
+	bool rbtree<K, V, C, A, E, bM, bU>::DoSwapElements(this_type& x, false_type)
+	{
+		if(mAllocator == x.mAllocator)
+			return false;
+
+		// A fixed map's or set's memory is part of it, so the elements are exchanged instead: ours wait in a temporary
+		// buffer while we take x's elements and its comparator, then go to x.
+		const size_type n = mnSize;
+		EASTLAllocatorType bufferAllocator(*EASTLAllocatorDefault(), EASTL_TEMP_DEFAULT_NAME);
+		value_type* const pBuffer = n ? static_cast<value_type*>(bufferAllocator.allocate(n * sizeof(value_type), EASTL_ALIGN_OF(value_type), 0)) : nullptr;
+		value_type* pBufferEnd = pBuffer;
+
+		#if EASTL_EXCEPTIONS_ENABLED
+			try
+			{
+		#endif
+				// The values aren't const (only the iterators may make them so), and the containers are cleared right after.
+				for(iterator it(begin()), itEnd(end()); it != itEnd; ++it, ++pBufferEnd)
+					::new((void*)pBufferEnd) value_type(eastl::move(const_cast<value_type&>(*it)));
+				clear();
+
+				using eastl::swap; // The comparator is swapped via argument-dependent lookup, as in the standard containers.
+				swap(get_compare(), x.get_compare());
+
+				for(iterator it(x.begin()), itEnd(x.end()); it != itEnd; ++it)
+					insert(end(), eastl::move(const_cast<value_type&>(*it)));
+				x.clear();
+
+				for(value_type* p = pBuffer; p != pBufferEnd; ++p)
+					x.insert(x.end(), eastl::move(*p));
+		#if EASTL_EXCEPTIONS_ENABLED
+			}
+			catch(...)
+			{
+				eastl::destruct(pBuffer, pBufferEnd);
+				if(pBuffer)
+					bufferAllocator.deallocate(pBuffer, n * sizeof(value_type));
+				throw;
+			}
+		#endif
+
+		eastl::destruct(pBuffer, pBufferEnd);
+		if(pBuffer)
+			bufferAllocator.deallocate(pBuffer, n * sizeof(value_type));
+		return true;
 	}
 
 

@@ -318,6 +318,21 @@ int TestFixedHash()
 			VERIFY(h.empty() && (h.hash_function().mFactor == 1) && h.validate());
 		#endif
 
+		// hash_map's swap and move assignment keep each fixed_hash_map's nodes: they exchange or move the elements (they
+		// exchanged the allocators, and so the nodes and buckets).
+		typedef eastl::fixed_hash_map<int, int, 8, 9, false> BaseOpsFixedHashMap;
+		BaseOpsFixedHashMap e, f;
+		e[1] = 10; e[2] = 20;
+		f[3] = 30; f[4] = 40; f[5] = 50;
+		BaseOpsFixedHashMap::base_type& baseE = e;
+		baseE.swap(f);
+		VERIFY((e.size() == 3) && (e[5] == 50) && (f.size() == 2) && (f[1] == 10) && ElementsInObject(e) && ElementsInObject(f) && e.validate() && f.validate());
+		baseE.swap(f);
+		VERIFY((e.size() == 2) && (e[2] == 20) && (f.size() == 3) && (f[3] == 30) && ElementsInObject(e) && ElementsInObject(f) && e.validate() && f.validate());
+		baseE = eastl::move(static_cast<BaseOpsFixedHashMap::base_type&>(f));
+		VERIFY((e.size() == 3) && (e[4] == 40) && f.empty() && ElementsInObject(e) && e.validate() && f.validate());
+		static_assert(!noexcept(baseE.swap(f)), "exchanging the elements may throw");
+
 		// Moving a multiset keeps equal keys together: each element goes with its equal keys, found with the key in its
 		// new node (the moved-from key, here 1, put the 2s after the first 1).
 		typedef eastl::fixed_hash_multiset<FixedHashChangedByMove, 4, 3, true, FixedHashConstantHash> ChangedByMoveMultiset;

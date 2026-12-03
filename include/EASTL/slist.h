@@ -256,9 +256,9 @@ namespace eastl
 
 		this_type& operator=(const this_type& x);
 		this_type& operator=(std::initializer_list<value_type>);
-		this_type& operator=(this_type&& x) EA_NOEXCEPT; // EASTL behaves as if propagate_on_container_move_assignment were true (see swap).
+		this_type& operator=(this_type&& x) EA_NOEXCEPT_IF(internal::allocator_propagates<Allocator>::value); // EASTL behaves as if propagate_on_container_move_assignment were true (see swap).
 
-		void swap(this_type& x) EA_NOEXCEPT; // EASTL behaves as if propagate_on_container_swap were true: the allocator is swapped along with the nodes.
+		void swap(this_type& x) EA_NOEXCEPT_IF(internal::allocator_propagates<Allocator>::value); // EASTL behaves as if propagate_on_container_swap were true: the allocator is swapped along with the nodes (a fixed slist's elements are exchanged instead).
 
 		void assign(size_type n, const value_type& value);
 		void assign(std::initializer_list<value_type> ilist);
@@ -413,6 +413,8 @@ namespace eastl
 		node_type* DoInsertValueAfter(SListNodeBase* pNode, Args&&... args);
 
 		void DoSwap(this_type& x);
+		bool DoSwapElements(this_type& x, true_type) EA_NOEXCEPT;
+		bool DoSwapElements(this_type& x, false_type);
 
 	}; // class slist
 
@@ -999,7 +1001,7 @@ namespace eastl
 
 
 	template <typename T, typename Allocator>
-	typename slist<T, Allocator>::this_type& slist<T, Allocator>::operator=(this_type&& x) EA_NOEXCEPT
+	typename slist<T, Allocator>::this_type& slist<T, Allocator>::operator=(this_type&& x) EA_NOEXCEPT_IF(internal::allocator_propagates<Allocator>::value)
 	{
 		if(this != &x)
 		{
@@ -1048,9 +1050,43 @@ namespace eastl
 	// but has the effective behavior of propagate_on_container_swap = true for all allocators: the allocators are
 	// exchanged along with the nodes, so every node is still freed by the allocator that allocated it.
 	template <typename T, typename Allocator>
-	inline void slist<T, Allocator>::swap(this_type& x) EA_NOEXCEPT
+	inline void slist<T, Allocator>::swap(this_type& x) EA_NOEXCEPT_IF(internal::allocator_propagates<Allocator>::value)
 	{
-		DoSwap(x);
+		if(!DoSwapElements(x, integral_constant<bool, internal::allocator_propagates<Allocator>::value>()))
+			DoSwap(x);
+	}
+
+
+	template <typename T, typename Allocator>
+	inline bool slist<T, Allocator>::DoSwapElements(this_type&, true_type) EA_NOEXCEPT
+	{
+		return false; // The allocators propagate: swap exchanges them along with the nodes.
+	}
+
+
+	template <typename T, typename Allocator>
+	bool slist<T, Allocator>::DoSwapElements(this_type& x, false_type)
+	{
+		if(internalAllocator() == x.internalAllocator())
+			return false;
+
+		// A fixed slist's memory is part of it, so the elements are exchanged instead: the ones in both lists by
+		// swapping, the longer list's others by moving them to the other one.
+		iterator iPrev(before_begin()), i(begin()), jPrev(x.before_begin()), j(x.begin());
+		for(; (i != end()) && (j != x.end()); iPrev = i++, jPrev = j++)
+			eastl::iter_swap(i, j);
+
+		if(i != end())
+		{
+			x.insert_after(jPrev, eastl::make_move_iterator(i), eastl::make_move_iterator(end()));
+			erase_after(iPrev, end());
+		}
+		else if(j != x.end())
+		{
+			insert_after(iPrev, eastl::make_move_iterator(j), eastl::make_move_iterator(x.end()));
+			x.erase_after(jPrev, x.end());
+		}
+		return true;
 	}
 
 

@@ -131,6 +131,23 @@ int TestFixedVector()
 	}
 
 	{
+		// vector's swap and move assignment keep each fixed_vector's buffer: they exchange or move the elements (they
+		// exchanged the allocators, and so the buffers).
+		typedef fixed_vector<int, 8, false> BaseOpsFixedVector;
+		BaseOpsFixedVector a, b;
+		a.push_back(1); a.push_back(2);
+		b.push_back(3); b.push_back(4); b.push_back(5);
+		BaseOpsFixedVector::base_type& baseA = a;
+		baseA.swap(b);
+		EATEST_VERIFY(VerifySequence(a, {3, 4, 5}, "vector::swap") && VerifySequence(b, {1, 2}, "vector::swap") && ElementsInObject(a) && ElementsInObject(b) && a.validate() && b.validate());
+		baseA.swap(b);
+		EATEST_VERIFY(VerifySequence(a, {1, 2}, "vector::swap") && VerifySequence(b, {3, 4, 5}, "vector::swap") && ElementsInObject(a) && ElementsInObject(b) && a.validate() && b.validate());
+		baseA = eastl::move(static_cast<BaseOpsFixedVector::base_type&>(b));
+		EATEST_VERIFY(VerifySequence(a, {3, 4, 5}, "vector::operator=(vector&&)") && b.empty() && ElementsInObject(a) && a.validate() && b.validate());
+		static_assert(!noexcept(baseA.swap(b)), "exchanging the elements may throw");
+	}
+
+	{
 		// shrink_to_fit keeps the fixed buffer (vector's reallocated through the fixed allocator, which fails without
 		// overflow). With overflow, it moves overflowed elements back into the buffer when they fit.
 		fixed_vector<int, 8, false> a;

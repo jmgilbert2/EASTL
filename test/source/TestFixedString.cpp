@@ -298,6 +298,20 @@ int TestFixedString()
 		const char* const pBufferE = e.data();
 		d.assign(eastl::move(e));
 		EATEST_VERIFY(e.empty() && (d == "source") && (d.data() == pBufferD) && (e.data() == pBufferE) && d.validate() && e.validate());
+
+		// So do basic_string's, which most string functions return (they exchanged the allocators, and so the buffers):
+		// they exchange or copy the characters.
+		eastl::fixed_string<char, 16> f("dest"), g("source");
+		const char* const pBufferF = f.data();
+		const char* const pBufferG = g.data();
+		f.assign("replacement").assign(eastl::move(g));
+		EATEST_VERIFY((f == "source") && (f.data() == pBufferF) && (g.data() == pBufferG) && f.validate() && g.validate());
+		g = "a longer one";
+		f.append("!").swap(g);
+		EATEST_VERIFY((f == "a longer one") && (g == "source!") && (f.data() == pBufferF) && (g.data() == pBufferG) && f.validate() && g.validate());
+		f.append("?").swap(g);
+		EATEST_VERIFY((f == "source!") && (g == "a longer one?") && (f.data() == pBufferF) && (g.data() == pBufferG) && f.validate() && g.validate());
+		static_assert(!noexcept(eastl::declval<eastl::fixed_string<char, 16>::base_type&>().swap(eastl::declval<eastl::fixed_string<char, 16>::base_type&>())), "exchanging the characters may allocate");
 	}
 
 	{

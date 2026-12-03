@@ -155,6 +155,24 @@ namespace eastl
 	void* allocate_memory(Allocator& a, size_t n, size_t alignment, size_t alignmentOffset);
 
 
+	namespace internal
+	{
+		/// allocator_propagates
+		///
+		/// EASTL behaves as if propagate_on_container_swap and propagate_on_container_move_assignment were true:
+		/// swap and move assignment exchange or take the allocator along with the memory. The fixed containers'
+		/// allocators are the exception (fixed_pool.h specializes this as false), as their memory is part of their
+		/// container: with them, the base containers' swaps and move assignments exchange or move the elements when
+		/// the allocators differ, so that each container keeps its own memory.
+		///
+		template <typename Allocator>
+		struct allocator_propagates
+		{
+			static const bool value = true;
+		};
+	}
+
+
 } // namespace eastl
 
 

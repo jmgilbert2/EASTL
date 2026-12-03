@@ -965,9 +965,9 @@ namespace eastl
 
 		this_type& operator=(const this_type& x);
 		this_type& operator=(std::initializer_list<value_type> ilist);
-		this_type& operator=(this_type&& x) EA_NOEXCEPT_IF((eastl::is_nothrow_swappable_v<H1> && eastl::is_nothrow_swappable_v<Equal>)); // EASTL behaves as if propagate_on_container_move_assignment were true (see swap).
+		this_type& operator=(this_type&& x) EA_NOEXCEPT_IF((eastl::is_nothrow_swappable_v<H1> && eastl::is_nothrow_swappable_v<Equal> && internal::allocator_propagates<Allocator>::value)); // EASTL behaves as if propagate_on_container_move_assignment were true (see swap).
 
-		void swap(this_type& x) EA_NOEXCEPT_IF((eastl::is_nothrow_swappable_v<H1> && eastl::is_nothrow_swappable_v<Equal>)); // EASTL behaves as if propagate_on_container_swap were true: the allocator is swapped along with the storage.
+		void swap(this_type& x) EA_NOEXCEPT_IF((eastl::is_nothrow_swappable_v<H1> && eastl::is_nothrow_swappable_v<Equal> && internal::allocator_propagates<Allocator>::value)); // EASTL behaves as if propagate_on_container_swap were true: the allocator is swapped along with the storage (a fixed hash container's elements are exchanged instead).
 
 		iterator begin() EA_NOEXCEPT
 		{
@@ -1426,6 +1426,8 @@ namespace eastl
 		// containers, whose nodes can't move between objects.
 		void       DoMoveElements(this_type& x);
 		void       DoMoveAssign(this_type& x); // DoMoveElements, after taking x's hash and equality functions as a move assignment does.
+		bool       DoSwapElements(this_type& x, true_type) EA_NOEXCEPT;
+		bool       DoSwapElements(this_type& x, false_type);
 
 		template <typename KX>
 		node_type* DoFindNode(node_type* pNode, const KX& k, hash_code_t c) const;
@@ -1718,7 +1720,7 @@ namespace eastl
 	template <typename K, typename V, typename A, typename EK, typename Eq,
 			  typename H1, typename H2, typename H, typename RP, bool bC, bool bM, bool bU>
 	inline typename hashtable<K, V, A, EK, Eq, H1, H2, H, RP, bC, bM, bU>::this_type&
-	hashtable<K, V, A, EK, Eq, H1, H2, H, RP, bC, bM, bU>::operator=(this_type&& x) EA_NOEXCEPT_IF((eastl::is_nothrow_swappable_v<H1> && eastl::is_nothrow_swappable_v<Eq>))
+	hashtable<K, V, A, EK, Eq, H1, H2, H, RP, bC, bM, bU>::operator=(this_type&& x) EA_NOEXCEPT_IF((eastl::is_nothrow_swappable_v<H1> && eastl::is_nothrow_swappable_v<Eq> && internal::allocator_propagates<A>::value))
 	{
 		if(this != &x)
 		{
@@ -1934,8 +1936,11 @@ namespace eastl
 
 	template <typename K, typename V, typename A, typename EK, typename Eq,
 			  typename H1, typename H2, typename H, typename RP, bool bC, bool bM, bool bU>
-	void hashtable<K, V, A, EK, Eq, H1, H2, H, RP, bC, bM, bU>::swap(this_type& x) EA_NOEXCEPT_IF((eastl::is_nothrow_swappable_v<H1> && eastl::is_nothrow_swappable_v<Eq>))
+	void hashtable<K, V, A, EK, Eq, H1, H2, H, RP, bC, bM, bU>::swap(this_type& x) EA_NOEXCEPT_IF((eastl::is_nothrow_swappable_v<H1> && eastl::is_nothrow_swappable_v<Eq> && internal::allocator_propagates<A>::value))
 	{
+		if(DoSwapElements(x, integral_constant<bool, internal::allocator_propagates<A>::value>()))
+			return;
+
 		hash_code_base<K, V, EK, Eq, H1, H2, H, bC>::base_swap(x); // hash_code_base has multiple implementations, so we let them handle the swap.
 		eastl::swap(mRehashPolicy, x.mRehashPolicy);
 		EASTL_MACRO_SWAP(node_type**, mpBucketArray, x.mpBucketArray);
@@ -1946,6 +1951,63 @@ namespace eastl
 		{
 			eastl::swap(mAllocator, x.mAllocator);
 		}
+	}
+
+
+	template <typename K, typename V, typename A, typename EK, typename Eq,
+			  typename H1, typename H2, typename H, typename RP, bool bC, bool bM, bool bU>
+	inline bool hashtable<K, V, A, EK, Eq, H1, H2, H, RP, bC, bM, bU>::DoSwapElements(this_type&, true_type) EA_NOEXCEPT
+	{
+		return false; // The allocators propagate: swap exchanges them along with the buckets and nodes.
+	}
+
+
+	template <typename K, typename V, typename A, typename EK, typename Eq,
+			  typename H1, typename H2, typename H, typename RP, bool bC, bool bM, bool bU>
+	bool hashtable<K, V, A, EK, Eq, H1, H2, H, RP, bC, bM, bU>::DoSwapElements(this_type& x, false_type)
+	{
+		if(mAllocator == x.mAllocator)
+			return false;
+
+		// A fixed hash container's memory is part of it, so the elements are exchanged instead: ours wait in a temporary
+		// buffer while we take x's elements and its hash and equality functions, then go to x.
+		const size_type n = mnElementCount;
+		EASTLAllocatorType bufferAllocator(*EASTLAllocatorDefault(), EASTL_TEMP_DEFAULT_NAME);
+		value_type* const pBuffer = n ? static_cast<value_type*>(bufferAllocator.allocate(n * sizeof(value_type), EASTL_ALIGN_OF(value_type), 0)) : nullptr;
+		value_type* pBufferEnd = pBuffer;
+
+		#if EASTL_EXCEPTIONS_ENABLED
+			try
+			{
+		#endif
+				// The values aren't const (only the iterators may make them so), and the containers are cleared right after.
+				for(iterator it(begin()), itEnd(end()); it != itEnd; ++it, ++pBufferEnd)
+					::new((void*)pBufferEnd) value_type(eastl::move(const_cast<value_type&>(*it)));
+				clear();
+
+				hash_code_base<K, V, EK, Eq, H1, H2, H, bC>::base_swap(x); // Each table keeps its rehash policy, which goes with its buckets.
+
+				for(iterator it(x.begin()), itEnd(x.end()); it != itEnd; ++it)
+					insert(eastl::move(const_cast<value_type&>(*it)));
+				x.clear();
+
+				for(value_type* p = pBuffer; p != pBufferEnd; ++p)
+					x.insert(eastl::move(*p));
+		#if EASTL_EXCEPTIONS_ENABLED
+			}
+			catch(...)
+			{
+				eastl::destruct(pBuffer, pBufferEnd);
+				if(pBuffer)
+					bufferAllocator.deallocate(pBuffer, n * sizeof(value_type));
+				throw;
+			}
+		#endif
+
+		eastl::destruct(pBuffer, pBufferEnd);
+		if(pBuffer)
+			bufferAllocator.deallocate(pBuffer, n * sizeof(value_type));
+		return true;
 	}
 
 

@@ -88,6 +88,23 @@ int TestFixedMap()
 		static_assert(noexcept(eastl::declval<MoveOnlyFixedMap&>().swap(eastl::declval<MoveOnlyFixedMap&>())), "fixed_map::swap without overflow must be noexcept");
 	}
 
+	{
+		// map's swap and move assignment keep each fixed_map's nodes: they exchange or move the elements (they exchanged
+		// the allocators, and so the nodes).
+		typedef eastl::fixed_map<int, int, 8, false> BaseOpsFixedMap;
+		BaseOpsFixedMap a, b;
+		a[1] = 10; a[2] = 20;
+		b[3] = 30; b[4] = 40; b[5] = 50;
+		BaseOpsFixedMap::base_type& baseA = a;
+		baseA.swap(b);
+		VERIFY((a.size() == 3) && (a[5] == 50) && (b.size() == 2) && (b[1] == 10) && ElementsInObject(a) && ElementsInObject(b) && a.validate() && b.validate());
+		baseA.swap(b);
+		VERIFY((a.size() == 2) && (a[2] == 20) && (b.size() == 3) && (b[3] == 30) && ElementsInObject(a) && ElementsInObject(b) && a.validate() && b.validate());
+		baseA = eastl::move(static_cast<BaseOpsFixedMap::base_type&>(b));
+		VERIFY((a.size() == 3) && (a[4] == 40) && b.empty() && ElementsInObject(a) && a.validate() && b.validate());
+		static_assert(!noexcept(baseA.swap(b)), "exchanging the elements may throw");
+	}
+
 	#ifndef EA_COMPILER_NO_STANDARD_CPP_LIBRARY
 		{   // Test construction
 			nErrorCount += TestMapConstruction<VM1, VM3, false>();

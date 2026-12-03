@@ -265,9 +265,9 @@ namespace eastl
 
 		this_type& operator=(const this_type& x);
 		this_type& operator=(std::initializer_list<value_type> ilist);
-		this_type& operator=(this_type&& x) EA_NOEXCEPT_IF(!EASTL_VECTOR_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR); // EASTL behaves as if propagate_on_container_move_assignment were true (see swap).
+		this_type& operator=(this_type&& x) EA_NOEXCEPT_IF(!EASTL_VECTOR_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR && internal::allocator_propagates<Allocator>::value); // EASTL behaves as if propagate_on_container_move_assignment were true (see swap).
 
-		void swap(this_type& x) EA_NOEXCEPT_IF(!EASTL_VECTOR_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR); // EASTL behaves as if propagate_on_container_swap were true: the allocator is swapped along with the storage.
+		void swap(this_type& x) EA_NOEXCEPT_IF(!EASTL_VECTOR_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR && internal::allocator_propagates<Allocator>::value); // EASTL behaves as if propagate_on_container_swap were true: the allocator is swapped along with the storage (a fixed vector's elements are exchanged instead).
 
 		void assign(size_type n, const value_type& value);
 
@@ -430,6 +430,8 @@ namespace eastl
 		void DoGrow(size_type newCapacity);
 
 		void DoSwap(this_type& x);
+		bool DoSwapElements(this_type& x, true_type) EA_NOEXCEPT;
+		bool DoSwapElements(this_type& x, false_type);
 
 	}; // class vector
 
@@ -711,7 +713,7 @@ namespace eastl
 
 	template <typename T, typename Allocator>
 	typename vector<T, Allocator>::this_type&
-	vector<T, Allocator>::operator=(this_type&& x) EA_NOEXCEPT_IF(!EASTL_VECTOR_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR)
+	vector<T, Allocator>::operator=(this_type&& x) EA_NOEXCEPT_IF(!EASTL_VECTOR_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR && internal::allocator_propagates<Allocator>::value)
 	{
 		if(this != &x)
 		{
@@ -1428,8 +1430,11 @@ namespace eastl
 	// is false by default). EASTL doesn't have allocator_traits and so this doesn't directly apply,
 	// but EASTL has the effective behavior of propagate_on_container_swap = true for all allocators. 
 	template <typename T, typename Allocator>
-	inline void vector<T, Allocator>::swap(this_type& x) EA_NOEXCEPT_IF(!EASTL_VECTOR_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR)
+	inline void vector<T, Allocator>::swap(this_type& x) EA_NOEXCEPT_IF(!EASTL_VECTOR_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR && internal::allocator_propagates<Allocator>::value)
 	{
+		if(DoSwapElements(x, integral_constant<bool, internal::allocator_propagates<Allocator>::value>()))
+			return;
+
 	#if defined(EASTL_VECTOR_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR) && EASTL_VECTOR_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR
 		if(internalAllocator() == x.internalAllocator()) // If allocators are equivalent...
 			DoSwap(x);
@@ -1460,6 +1465,38 @@ namespace eastl
 
 		DoSwap(x);
 	#endif
+	}
+
+
+	template <typename T, typename Allocator>
+	inline bool vector<T, Allocator>::DoSwapElements(this_type&, true_type) EA_NOEXCEPT
+	{
+		return false; // The allocators propagate: swap exchanges them along with the storage.
+	}
+
+
+	template <typename T, typename Allocator>
+	bool vector<T, Allocator>::DoSwapElements(this_type& x, false_type)
+	{
+		if(internalAllocator() == x.internalAllocator())
+			return false;
+
+		// A fixed vector's memory is part of it, so the elements are exchanged instead: the ones in both vectors by
+		// swapping, the longer vector's others by moving them to the other one.
+		const size_type n = eastl::min_alt(size(), x.size());
+		eastl::swap_ranges(mpBegin, mpBegin + n, x.mpBegin);
+
+		if(size() > n)
+		{
+			x.insert(x.end(), eastl::make_move_iterator(mpBegin + n), eastl::make_move_iterator(mpEnd));
+			erase(mpBegin + n, mpEnd);
+		}
+		else if(x.size() > n)
+		{
+			insert(end(), eastl::make_move_iterator(x.mpBegin + n), eastl::make_move_iterator(x.mpEnd));
+			x.erase(x.mpBegin + n, x.mpEnd);
+		}
+		return true;
 	}
 
 
@@ -1561,7 +1598,7 @@ namespace eastl
 		if(n > size_type(internalCapacityPtr() - mpBegin)) // If n > capacity ...
 		{
 			this_type temp(n, value, internalAllocator()); // We have little choice but to reallocate with new memory.
-			swap(temp);
+			DoSwap(temp);                                  // temp's allocator is a copy of ours, so we take its storage (as in shrink_to_fit).
 		}
 		else if(n > size_type(mpEnd - mpBegin)) // If n > size ...
 		{
@@ -1816,7 +1853,7 @@ namespace eastl
 	{                                            // and some functions that need to clear our capacity (e.g. operator=) aren't supposed to require default-constructibility. 
 		clear();
 		this_type temp(eastl::move(*this));  // This is the simplest way to accomplish this, 
-		swap(temp);                          // and it is as efficient as any other.
+		DoSwap(temp);                        // and it is as efficient as any other (temp's allocator is a copy of ours).
 	}
 
 

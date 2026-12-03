@@ -543,7 +543,7 @@ namespace eastl
 		this_type& operator=(value_type c);
 		this_type& operator=(std::initializer_list<value_type> ilist);
 		this_type& operator=(view_type v);
-		this_type& operator=(this_type&& x) EA_NOEXCEPT; // EASTL behaves as if propagate_on_container_move_assignment were true (see swap).
+		this_type& operator=(this_type&& x) EA_NOEXCEPT_IF(internal::allocator_propagates<Allocator>::value); // EASTL behaves as if propagate_on_container_move_assignment were true (see swap).
 
 		#if EASTL_OPERATOR_EQUALS_OTHER_ENABLED
 			this_type& operator=(value_type* p) { return operator=((const value_type*)p); } // We need this because otherwise the const value_type* version can collide with the const OtherStringType& version below.
@@ -555,7 +555,7 @@ namespace eastl
 			this_type& operator=(const OtherStringType& x);
 		#endif
 
-		void swap(this_type& x) EA_NOEXCEPT; // EASTL behaves as if propagate_on_container_swap were true: the allocator is swapped along with the string.
+		void swap(this_type& x) EA_NOEXCEPT_IF(internal::allocator_propagates<Allocator>::value); // EASTL behaves as if propagate_on_container_swap were true: the allocator is swapped along with the string (a fixed string's characters are exchanged instead).
 
 		// Assignment operations
 		this_type& assign(const this_type& x);
@@ -564,7 +564,7 @@ namespace eastl
 		this_type& assign(const value_type* p);
 		this_type& assign(size_type n, value_type c);
 		this_type& assign(const value_type* pBegin, const value_type* pEnd);
-		this_type& assign(this_type&& x) EA_NOEXCEPT; // EASTL behaves as if propagate_on_container_move_assignment were true (see swap).
+		this_type& assign(this_type&& x) EA_NOEXCEPT_IF(internal::allocator_propagates<Allocator>::value); // EASTL behaves as if propagate_on_container_move_assignment were true (see swap).
 		this_type& assign(std::initializer_list<value_type>);
 
 		template <typename OtherCharType>
@@ -768,6 +768,8 @@ namespace eastl
 		void        RangeInitialize(const value_type* pBegin, const value_type* pEnd);
 		void        RangeInitialize(const value_type* pBegin);
 		void        SizeInitialize(size_type n, value_type c);
+		bool        DoSwapElements(this_type& x, true_type) EA_NOEXCEPT;
+		bool        DoSwapElements(this_type& x, false_type);
 
 		bool        IsSSO() const EA_NOEXCEPT;
 
@@ -1302,7 +1304,7 @@ namespace eastl
 
 
 	template <typename T, typename Allocator>
-	inline typename basic_string<T, Allocator>::this_type& basic_string<T, Allocator>::operator=(this_type&& x) EA_NOEXCEPT
+	inline typename basic_string<T, Allocator>::this_type& basic_string<T, Allocator>::operator=(this_type&& x) EA_NOEXCEPT_IF(internal::allocator_propagates<Allocator>::value)
 	{
 		return assign(eastl::move(x));
 	}
@@ -1975,10 +1977,10 @@ namespace eastl
 
 
 	template <typename T, typename Allocator>
-	inline basic_string<T, Allocator>& basic_string<T, Allocator>::assign(this_type&& x) EA_NOEXCEPT
+	inline basic_string<T, Allocator>& basic_string<T, Allocator>::assign(this_type&& x) EA_NOEXCEPT_IF(internal::allocator_propagates<Allocator>::value)
 	{
 		if(this != &x)
-			swap(x); // swap exchanges the allocators along with the strings.
+			swap(x); // swap exchanges the allocators along with the strings (or a fixed string's characters).
 
 		return *this;
 	}
@@ -2618,10 +2620,45 @@ namespace eastl
 	// but has the effective behavior of propagate_on_container_swap = true for all allocators: the allocators are
 	// exchanged along with the layouts, so every heap block is still freed by the allocator that allocated it.
 	template <typename T, typename Allocator>
-	void basic_string<T, Allocator>::swap(this_type& x) EA_NOEXCEPT
+	void basic_string<T, Allocator>::swap(this_type& x) EA_NOEXCEPT_IF(internal::allocator_propagates<Allocator>::value)
 	{
+		if(DoSwapElements(x, integral_constant<bool, internal::allocator_propagates<Allocator>::value>()))
+			return;
+
 		eastl::swap(internalLayout(), x.internalLayout());
 		eastl::swap(internalAllocator(), x.internalAllocator());
+	}
+
+
+	template <typename T, typename Allocator>
+	inline bool basic_string<T, Allocator>::DoSwapElements(this_type&, true_type) EA_NOEXCEPT
+	{
+		return false; // The allocators propagate: swap exchanges them along with the strings.
+	}
+
+
+	template <typename T, typename Allocator>
+	bool basic_string<T, Allocator>::DoSwapElements(this_type& x, false_type)
+	{
+		if(internalAllocator() == x.internalAllocator())
+			return false;
+
+		// A fixed string's memory is part of it, so the characters are exchanged instead: the ones both strings have
+		// by swapping, the longer string's others by appending them to the other one.
+		const size_type n = eastl::min_alt(size(), x.size());
+		eastl::swap_ranges(begin(), begin() + n, x.begin());
+
+		if(size() > n)
+		{
+			x.append(begin() + n, end());
+			resize(n);
+		}
+		else if(x.size() > n)
+		{
+			append(x.begin() + n, x.end());
+			x.resize(n);
+		}
+		return true;
 	}
 
 
