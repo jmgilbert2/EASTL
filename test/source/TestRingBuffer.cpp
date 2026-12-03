@@ -93,9 +93,51 @@ static int TestRingBufferRandomAccess()
 
 
 
+/////////////////////////////////////////////////////////////////////////////
+// Exception specifications (EASTL extensions): a ring_buffer overwrites in place, so pushing, popping and erasing only assign elements.
+namespace
+{
+	typedef eastl::ring_buffer<int> RingBufferNoexcept;
+	typedef RingBufferNoexcept RBN;
+	static_assert(noexcept(eastl::declval<RBN&>().push_back(1)), "ring_buffer::push_back(const value_type&) must be noexcept");
+	static_assert(noexcept(eastl::declval<RBN&>().push_back()), "ring_buffer::push_back() must be noexcept");
+	static_assert(noexcept(eastl::declval<RBN&>().push_front(1)), "ring_buffer::push_front(const value_type&) must be noexcept");
+	static_assert(noexcept(eastl::declval<RBN&>().pop_back()), "ring_buffer::pop_back must be noexcept");
+	static_assert(noexcept(eastl::declval<RBN&>().pop_front()), "ring_buffer::pop_front must be noexcept");
+	static_assert(noexcept(eastl::declval<RBN&>().front()), "ring_buffer::front must be noexcept");
+	static_assert(noexcept(eastl::declval<RBN&>()[0]), "ring_buffer::operator[] must be noexcept");
+	static_assert(noexcept(eastl::declval<RBN&>().erase(eastl::declval<RBN::const_iterator>())), "ring_buffer::erase must be noexcept");
+	static_assert(noexcept(eastl::declval<RBN&>().clear()), "ring_buffer::clear must be noexcept");
+	static_assert(noexcept(eastl::declval<RBN&>().swap(eastl::declval<RBN&>())), "ring_buffer::swap must be noexcept");
+	static_assert(noexcept(eastl::swap(eastl::declval<RBN&>(), eastl::declval<RBN&>())), "swap(ring_buffer&, ring_buffer&) must be noexcept");
+	static_assert(noexcept(eastl::declval<RBN&>() = eastl::declval<RBN&&>()), "ring_buffer::operator=(ring_buffer&&) must be noexcept");
+	static_assert(noexcept(++eastl::declval<RBN::iterator&>()), "ring_buffer_iterator::operator++ must be noexcept");
+	static_assert(noexcept(eastl::declval<const RBN::iterator&>() == eastl::declval<const RBN::iterator&>()), "ring_buffer_iterator operator== must be noexcept");
+	static_assert(!noexcept(RBN(eastl::declval<const RBN::allocator_type&>())), "construction allocates the terminating element");
+	static_assert(!noexcept(eastl::declval<RBN&>() = eastl::declval<const RBN&>()), "copy assignment allocates");
+}
+
+
 int TestRingBuffer()
 {
 	int nErrorCount = 0;
+
+	{
+		// erase moves the following elements back instead of copying them.
+		eastl::ring_buffer<TestObject> rb(4);
+		rb.push_back(TestObject(1));
+		rb.push_back(TestObject(2));
+		rb.push_back(TestObject(3));
+		const int64_t copyAssignCount = TestObject::sTOCopyAssignCount;
+		const int64_t moveAssignCount = TestObject::sTOMoveAssignCount;
+		rb.erase(rb.begin());
+		EATEST_VERIFY((TestObject::sTOCopyAssignCount == copyAssignCount) && (TestObject::sTOMoveAssignCount == moveAssignCount + 2));
+		EATEST_VERIFY((rb.size() == 2) && (rb.front().mX == 2) && (rb.back().mX == 3));
+
+		// An empty range moves nothing (it moved the following elements onto themselves).
+		rb.erase(rb.begin(), rb.begin());
+		EATEST_VERIFY((TestObject::sTOMoveAssignCount == moveAssignCount + 2) && (rb.size() == 2) && (rb.front().mX == 2) && (rb.back().mX == 3));
+	}
 
 	// GCC prior to 4.1 has a fatal code generation bug in string arrays, which we use below.
 	#if !defined(EA_DEBUG) && defined(__GNUC__) && !defined(__EDG__) && (((__GNUC__ * 100) + __GNUC_MINOR__) < 401)

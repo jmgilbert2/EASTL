@@ -10,6 +10,7 @@
 #include "TestAssociativeContainers.h"
 #include <EASTL/fixed_hash_set.h>
 #include <EASTL/fixed_hash_map.h>
+#include <EASTL/unique_ptr.h>
 #include <EASTL/fixed_vector.h>
 #include <EAStdC/EAString.h>
 #include <EASTL/functional.h>
@@ -184,10 +185,166 @@ int TestFixedHashMapClearBuckets()
 }
 
 
+///////////////////////////////////////////////////////////////////////////////
+// Exception specifications (EASTL extensions). Without overflow, a fixed hash container (its buckets are in the object too) never allocates from the heap, so
+// constructing it empty and its observers can't throw.
+namespace
+{
+	typedef fixed_hash_map<int, int, 8, 9, false> FixedHashMapNoexcept;
+	typedef fixed_hash_set<int, 8, 9, false> FixedHashSetNoexcept;
+	static_assert(noexcept(FixedHashMapNoexcept()), "fixed_hash_map() without overflow must be noexcept");
+	static_assert(noexcept(FixedHashMapNoexcept(eastl::declval<const FixedHashMapNoexcept::overflow_allocator_type&>())), "fixed_hash_map(const overflow_allocator_type&) without overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedHashMapNoexcept&>().reset_lose_memory()), "fixed_hash_map::reset_lose_memory must be noexcept");
+	static_assert(noexcept(eastl::declval<const FixedHashMapNoexcept&>().max_size()), "fixed_hash_map::max_size must be noexcept");
+	static_assert(noexcept(FixedHashMapNoexcept::can_overflow()), "fixed_hash_map::can_overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedHashMapNoexcept&>().set_overflow_allocator(eastl::declval<const FixedHashMapNoexcept::overflow_allocator_type&>())), "fixed_hash_map::set_overflow_allocator without overflow must be noexcept");
+	static_assert(noexcept(FixedHashSetNoexcept()), "fixed_hash_set() without overflow must be noexcept");
+	static_assert(noexcept(FixedHashSetNoexcept(eastl::declval<const FixedHashSetNoexcept::overflow_allocator_type&>())), "fixed_hash_set(const overflow_allocator_type&) without overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedHashSetNoexcept&>().reset_lose_memory()), "fixed_hash_set::reset_lose_memory must be noexcept");
+	static_assert(noexcept(eastl::declval<const FixedHashSetNoexcept&>().max_size()), "fixed_hash_set::max_size must be noexcept");
+	static_assert(noexcept(FixedHashSetNoexcept::can_overflow()), "fixed_hash_set::can_overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedHashSetNoexcept&>().set_overflow_allocator(eastl::declval<const FixedHashSetNoexcept::overflow_allocator_type&>())), "fixed_hash_set::set_overflow_allocator without overflow must be noexcept");
+	static_assert(noexcept(FixedHashMapNoexcept(eastl::declval<const eastl::hash<int>&>(), eastl::declval<const eastl::equal_to<int>&>())), "fixed_hash_map(const Hash&, const Predicate&) without overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedHashMapNoexcept&>().clear(true)), "fixed_hash_map::clear(bool) must be noexcept");
+}
+
+
+namespace
+{
+	// A hash function and a key equality that keep the modulus they work with.
+	struct FixedHashModHash
+	{
+		size_t mModulus;
+		size_t operator()(int x) const { return (size_t)x % mModulus; }
+	};
+	struct FixedHashModEqual
+	{
+		int mModulus;
+		bool operator()(int a, int b) const { return (a % mModulus) == (b % mModulus); }
+	};
+
+	// A hash function that multiplies by its factor, and throws on its call number sThrowAt.
+	struct FixedHashThrowingHash
+	{
+		size_t mFactor;
+		size_t operator()(int x) const
+		{
+			#if EASTL_EXCEPTIONS_ENABLED
+				if(sCalls++ == sThrowAt)
+					throw 1;
+			#endif
+			return (size_t)x * mFactor;
+		}
+		static int sCalls;
+		static int sThrowAt;
+	};
+	int FixedHashThrowingHash::sCalls = 0;
+	int FixedHashThrowingHash::sThrowAt = -1;
+
+	// A key whose move constructor changes the moved-from key, and a hash that puts every key in the same bucket.
+	struct FixedHashChangedByMove
+	{
+		explicit FixedHashChangedByMove(int value = 0) : mValue(value) {}
+		FixedHashChangedByMove(const FixedHashChangedByMove&) = default;
+		FixedHashChangedByMove(FixedHashChangedByMove&& x) : mValue(x.mValue) { x.mValue = 1; }
+		FixedHashChangedByMove& operator=(const FixedHashChangedByMove&) = default;
+		bool operator==(const FixedHashChangedByMove& x) const { return mValue == x.mValue; }
+		int mValue;
+	};
+	struct FixedHashConstantHash
+	{
+		size_t operator()(const FixedHashChangedByMove&) const { return 0; }
+	};
+}
+
+
 EA_DISABLE_VC_WARNING(6262)
 int TestFixedHash()
 {
 	int nErrorCount = 0;
+
+	{
+		// The moves move each element (so move-only values work) and leave the source empty.
+		typedef eastl::fixed_hash_map<int, eastl::unique_ptr<int>, 4, 5, false> MoveOnlyFixedHashMap;
+		MoveOnlyFixedHashMap a;
+		for (int i = 0; i < 3; ++i)
+			a.emplace(i, eastl::make_unique<int>(i * 10));
+		MoveOnlyFixedHashMap b(eastl::move(a));
+		VERIFY(a.empty() && (b.size() == 3) && (*b[2] == 20) && b.validate());
+		MoveOnlyFixedHashMap c;
+		c = eastl::move(b);
+		VERIFY(b.empty() && (c.size() == 3) && (*c[1] == 10) && c.validate());
+
+		typedef eastl::fixed_hash_set<TestObject, 4, 5, false> FixedHashSetTO;
+		FixedHashSetTO d;
+		for (int i = 0; i < 3; ++i)
+			d.insert(TestObject(i));
+		const int64_t copyCount = TestObject::sTOCopyCtorCount;
+		FixedHashSetTO e(eastl::move(d));
+		VERIFY((TestObject::sTOCopyCtorCount == copyCount) && d.empty() && (e.size() == 3) && e.validate());
+	}
+
+	{
+		// The move assignment takes the source's hash function and key equality, like the unordered containers': the
+		// source's keys went in with ours, so that 1 and 3 (different modulo 10) were the same key modulo 2.
+		typedef eastl::fixed_hash_set<int, 4, 5, true, FixedHashModHash, FixedHashModEqual> ModSet;
+		ModSet a(FixedHashModHash{10}, FixedHashModEqual{10});
+		ModSet b(FixedHashModHash{2}, FixedHashModEqual{2});
+		a.insert(1);
+		a.insert(3);
+		b = eastl::move(a);
+		VERIFY(a.empty() && (b.size() == 2) && (b.count(1) == 1) && (b.count(3) == 1) && (b.count(11) == 1) && b.validate());
+
+		#if EASTL_EXCEPTIONS_ENABLED
+			// When the move assignment throws, the source keeps the functions its buckets were built with (they had been
+			// exchanged with ours), so it still finds its keys.
+			typedef eastl::fixed_hash_set<int, 4, 5, true, FixedHashThrowingHash> ThrowingSet;
+			ThrowingSet g(FixedHashThrowingHash{3});
+			ThrowingSet h(FixedHashThrowingHash{1});
+			g.insert(7);
+			FixedHashThrowingHash::sCalls = 0;
+			FixedHashThrowingHash::sThrowAt = 0;
+			bool bThrew = false;
+			try
+			{
+				h = eastl::move(g);
+			}
+			catch(...)
+			{
+				bThrew = true;
+			}
+			FixedHashThrowingHash::sThrowAt = -1;
+			VERIFY(bThrew && (g.size() == 1) && (g.find(7) != g.end()) && (g.hash_function().mFactor == 3) && g.validate());
+			VERIFY(h.empty() && (h.hash_function().mFactor == 1) && h.validate());
+		#endif
+
+		// hash_map's swap and move assignment keep each fixed_hash_map's nodes: they exchange or move the elements (they
+		// exchanged the allocators, and so the nodes and buckets).
+		typedef eastl::fixed_hash_map<int, int, 8, 9, false> BaseOpsFixedHashMap;
+		BaseOpsFixedHashMap e, f;
+		e[1] = 10; e[2] = 20;
+		f[3] = 30; f[4] = 40; f[5] = 50;
+		BaseOpsFixedHashMap::base_type& baseE = e;
+		baseE.swap(f);
+		VERIFY((e.size() == 3) && (e[5] == 50) && (f.size() == 2) && (f[1] == 10) && ElementsInObject(e) && ElementsInObject(f) && e.validate() && f.validate());
+		baseE.swap(f);
+		VERIFY((e.size() == 2) && (e[2] == 20) && (f.size() == 3) && (f[3] == 30) && ElementsInObject(e) && ElementsInObject(f) && e.validate() && f.validate());
+		baseE = eastl::move(static_cast<BaseOpsFixedHashMap::base_type&>(f));
+		VERIFY((e.size() == 3) && (e[4] == 40) && f.empty() && ElementsInObject(e) && e.validate() && f.validate());
+		static_assert(!noexcept(baseE.swap(f)), "exchanging the elements may throw");
+
+		// Moving a multiset keeps equal keys together: each element goes with its equal keys, found with the key in its
+		// new node (the moved-from key, here 1, put the 2s after the first 1).
+		typedef eastl::fixed_hash_multiset<FixedHashChangedByMove, 4, 3, true, FixedHashConstantHash> ChangedByMoveMultiset;
+		const FixedHashChangedByMove one(1), two(2);
+		ChangedByMoveMultiset c;
+		c.insert(one);
+		c.insert(one);
+		c.insert(two);
+		c.insert(two);
+		ChangedByMoveMultiset d(eastl::move(c));
+		VERIFY((eastl::distance(d.equal_range(one).first, d.equal_range(one).second) == 2) && (eastl::distance(d.equal_range(two).first, d.equal_range(two).second) == 2) && d.validate());
+	}
 
 	{ // fixed_hash_map
 		{

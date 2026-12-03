@@ -112,12 +112,12 @@ namespace eastl
 		using base_type::get_compare;
 
 	public:
-		set();
-		explicit set(const allocator_type& allocator);
+		set() EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(base_type(EASTL_SET_DEFAULT_ALLOCATOR)));
+		explicit set(const allocator_type& allocator) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<base_type, const allocator_type&>::value));
 		// some differences with the standard in what is marked as explicit in these constructors:
-		set(const Compare& compare, const allocator_type& allocator = EASTL_SET_DEFAULT_ALLOCATOR);
+		set(const Compare& compare, const allocator_type& allocator = EASTL_SET_DEFAULT_ALLOCATOR) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<base_type, const Compare&, const allocator_type&>::value));
 		set(const this_type& x);
-		set(this_type&& x);
+		set(this_type&& x) EA_NOEXCEPT_IF(eastl::is_nothrow_move_constructible<base_type>::value);
 		set(this_type&& x, const allocator_type& allocator);
 		set(std::initializer_list<value_type> ilist, const Compare& compare = Compare(), const allocator_type& allocator = EASTL_SET_DEFAULT_ALLOCATOR);
 		set(std::initializer_list<value_type> ilist, const allocator_type& allocator);
@@ -138,21 +138,21 @@ namespace eastl
 		// The (this_type&& x) ctor above has the side effect of forcing us to make operator= visible in this subclass.
 		this_type& operator=(const this_type& x) { return (this_type&)base_type::operator=(x); }
 		this_type& operator=(std::initializer_list<value_type> ilist) { return (this_type&)base_type::operator=(ilist); }
-		this_type& operator=(this_type&& x) { return (this_type&)base_type::operator=(eastl::move(x)); }
+		this_type& operator=(this_type&& x) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<base_type&>() = eastl::declval<base_type&&>())) { return (this_type&)base_type::operator=(eastl::move(x)); }
 
 	public:
 		value_compare value_comp() const;
 
-		size_type erase(const Key& k) { return DoErase(k); }
+		size_type erase(const Key& k) EA_NOEXCEPT_IF((eastl::is_nothrow_invocable_v<Compare&, const Key&, const Key&>)) { return DoErase(k); }
 		template<typename KX, typename Cmp = Compare,
 			eastl::enable_if_t<!eastl::is_convertible_v<KX&&, iterator> && !eastl::is_convertible_v<KX&&, const_iterator>
 			&& eastl::detail::is_transparent_comparison_v<Cmp>, bool> = true>
-		size_type erase(KX&& k) { return DoErase(eastl::forward<KX>(k)); }
-		iterator  erase(const_iterator position);
-		iterator  erase(const_iterator first, const_iterator last);
+		size_type erase(KX&& k) EA_NOEXCEPT_IF((eastl::is_nothrow_invocable_v<Compare&, const Key&, const eastl::remove_reference_t<KX>&> && eastl::is_nothrow_invocable_v<Compare&, const eastl::remove_reference_t<KX>&, const Key&>)) { return DoErase(eastl::forward<KX>(k)); }
+		iterator  erase(const_iterator position) EA_NOEXCEPT;
+		iterator  erase(const_iterator first, const_iterator last) EA_NOEXCEPT;
 
-		reverse_iterator erase(const_reverse_iterator position);
-		reverse_iterator erase(const_reverse_iterator first, const_reverse_iterator last);
+		reverse_iterator erase(const_reverse_iterator position) EA_NOEXCEPT;
+		reverse_iterator erase(const_reverse_iterator first, const_reverse_iterator last) EA_NOEXCEPT;
 
 		// this function was incorrectly defined in the rbtree base type.
 		// this function implicitly converts to value_type, which it shouldn't. Additionally, it does not correctly support heterogeneous insertion (unconditionally creates a key_type).
@@ -258,11 +258,11 @@ namespace eastl
 		using base_type::get_compare;
 
 	public:
-		multiset();
-		explicit multiset(const allocator_type& allocator);
-		multiset(const Compare& compare, const allocator_type& allocator = EASTL_MULTISET_DEFAULT_ALLOCATOR);
+		multiset() EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(base_type(EASTL_MULTISET_DEFAULT_ALLOCATOR)));
+		explicit multiset(const allocator_type& allocator) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<base_type, const allocator_type&>::value));
+		multiset(const Compare& compare, const allocator_type& allocator = EASTL_MULTISET_DEFAULT_ALLOCATOR) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<base_type, const Compare&, const allocator_type&>::value));
 		multiset(const this_type& x);
-		multiset(this_type&& x);
+		multiset(this_type&& x) EA_NOEXCEPT_IF(eastl::is_nothrow_move_constructible<base_type>::value);
 		multiset(this_type&& x, const allocator_type& allocator);
 		multiset(std::initializer_list<value_type> ilist, const Compare& compare = Compare(), const allocator_type& allocator = EASTL_MULTISET_DEFAULT_ALLOCATOR);
 		multiset(std::initializer_list<value_type> ilist, const allocator_type& allocator);
@@ -283,21 +283,21 @@ namespace eastl
 		// The (this_type&& x) ctor above has the side effect of forcing us to make operator= visible in this subclass.
 		this_type& operator=(const this_type& x) { return (this_type&)base_type::operator=(x); }
 		this_type& operator=(std::initializer_list<value_type> ilist) { return (this_type&)base_type::operator=(ilist); }
-		this_type& operator=(this_type&& x) { return (this_type&)base_type::operator=(eastl::move(x)); }
+		this_type& operator=(this_type&& x) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<base_type&>() = eastl::declval<base_type&&>())) { return (this_type&)base_type::operator=(eastl::move(x)); }
 
 	public:
 		value_compare value_comp() const;
 
-		size_type erase(const Key& k) { return DoErase(k); }
+		size_type erase(const Key& k) EA_NOEXCEPT_IF((eastl::is_nothrow_invocable_v<Compare&, const Key&, const Key&>)) { return DoErase(k); }
 		template<typename KX, typename Cmp = Compare,
 			eastl::enable_if_t<!eastl::is_convertible_v<KX&&, iterator> && !eastl::is_convertible_v<KX&&, const_iterator>
 			&& eastl::detail::is_transparent_comparison_v<Cmp>, bool> = true>
-		size_type erase(KX&& k) { return DoErase(eastl::forward<KX>(k)); }
-		iterator  erase(const_iterator position);
-		iterator  erase(const_iterator first, const_iterator last);
+		size_type erase(KX&& k) EA_NOEXCEPT_IF((eastl::is_nothrow_invocable_v<Compare&, const Key&, const eastl::remove_reference_t<KX>&> && eastl::is_nothrow_invocable_v<Compare&, const eastl::remove_reference_t<KX>&, const Key&>)) { return DoErase(eastl::forward<KX>(k)); }
+		iterator  erase(const_iterator position) EA_NOEXCEPT;
+		iterator  erase(const_iterator first, const_iterator last) EA_NOEXCEPT;
 
-		reverse_iterator erase(const_reverse_iterator position);
-		reverse_iterator erase(const_reverse_iterator first, const_reverse_iterator last);
+		reverse_iterator erase(const_reverse_iterator position) EA_NOEXCEPT;
+		reverse_iterator erase(const_reverse_iterator first, const_reverse_iterator last) EA_NOEXCEPT;
 
 		// this function was incorrectly defined in the rbtree base type.
 		// this function implicitly converts to value_type, which it shouldn't.
@@ -356,21 +356,21 @@ namespace eastl
 	///////////////////////////////////////////////////////////////////////
 
 	template <typename Key, typename Compare, typename Allocator>
-	inline set<Key, Compare, Allocator>::set()
+	inline set<Key, Compare, Allocator>::set() EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(base_type(EASTL_SET_DEFAULT_ALLOCATOR)))
 		: this_type(EASTL_SET_DEFAULT_ALLOCATOR)
 	{
 	}
 
 
 	template <typename Key, typename Compare, typename Allocator>
-	inline set<Key, Compare, Allocator>::set(const allocator_type& allocator)
+	inline set<Key, Compare, Allocator>::set(const allocator_type& allocator) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<base_type, const allocator_type&>::value))
 		: base_type(allocator)
 	{
 	}
 
 
 	template <typename Key, typename Compare, typename Allocator>
-	inline set<Key, Compare, Allocator>::set(const Compare& compare, const allocator_type& allocator)
+	inline set<Key, Compare, Allocator>::set(const Compare& compare, const allocator_type& allocator) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<base_type, const Compare&, const allocator_type&>::value))
 		: base_type(compare, allocator)
 	{
 	}
@@ -384,7 +384,7 @@ namespace eastl
 
 
 	template <typename Key, typename Compare, typename Allocator>
-	inline set<Key, Compare, Allocator>::set(this_type&& x)
+	inline set<Key, Compare, Allocator>::set(this_type&& x) EA_NOEXCEPT_IF(eastl::is_nothrow_move_constructible<base_type>::value)
 		: base_type(eastl::move(x))
 	{
 	}
@@ -444,7 +444,7 @@ namespace eastl
 
 	template <typename Key, typename Compare, typename Allocator>
 	inline typename set<Key, Compare, Allocator>::iterator
-	set<Key, Compare, Allocator>::erase(const_iterator position)
+	set<Key, Compare, Allocator>::erase(const_iterator position) EA_NOEXCEPT
 	{
 		// We need to provide this version because we override another version 
 		// and C++ hiding rules would make the base version of this hidden.
@@ -454,7 +454,7 @@ namespace eastl
 
 	template <typename Key, typename Compare, typename Allocator>
 	inline typename set<Key, Compare, Allocator>::iterator
-	set<Key, Compare, Allocator>::erase(const_iterator first, const_iterator last)
+	set<Key, Compare, Allocator>::erase(const_iterator first, const_iterator last) EA_NOEXCEPT
 	{
 		// We need to provide this version because we override another version 
 		// and C++ hiding rules would make the base version of this hidden.
@@ -473,7 +473,7 @@ namespace eastl
 
 	template <typename Key, typename Compare, typename Allocator>
 	inline typename set<Key, Compare, Allocator>::reverse_iterator
-	set<Key, Compare, Allocator>::erase(const_reverse_iterator position)
+	set<Key, Compare, Allocator>::erase(const_reverse_iterator position) EA_NOEXCEPT
 	{
 		return reverse_iterator(erase((++position).base()));
 	}
@@ -481,7 +481,7 @@ namespace eastl
 
 	template <typename Key, typename Compare, typename Allocator>
 	inline typename set<Key, Compare, Allocator>::reverse_iterator
-	set<Key, Compare, Allocator>::erase(const_reverse_iterator first, const_reverse_iterator last)
+	set<Key, Compare, Allocator>::erase(const_reverse_iterator first, const_reverse_iterator last) EA_NOEXCEPT
 	{
 		// Version which erases in order from first to last.
 		// difference_type i(first.base() - last.base());
@@ -554,6 +554,12 @@ namespace eastl
 		return oldSize - c.size();
 	}
 
+	template <typename Key, typename Compare, typename Allocator>
+	inline void swap(set<Key, Compare, Allocator>& a, set<Key, Compare, Allocator>& b) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(a.swap(b)))
+	{
+		a.swap(b);
+	}
+
 #if defined(EA_COMPILER_HAS_THREE_WAY_COMPARISON)
 	template <class Key, class Compare, class Allocator>
 	synth_three_way_result<Key> operator<=>(const set<Key, Compare, Allocator>& a, const set<Key, Compare, Allocator>& b)
@@ -568,21 +574,21 @@ namespace eastl
 	///////////////////////////////////////////////////////////////////////
 
 	template <typename Key, typename Compare, typename Allocator>
-	inline multiset<Key, Compare, Allocator>::multiset()
+	inline multiset<Key, Compare, Allocator>::multiset() EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(base_type(EASTL_MULTISET_DEFAULT_ALLOCATOR)))
 		: this_type(EASTL_MULTISET_DEFAULT_ALLOCATOR)
 	{
 	}
 
 
 	template <typename Key, typename Compare, typename Allocator>
-	inline multiset<Key, Compare, Allocator>::multiset(const allocator_type& allocator)
+	inline multiset<Key, Compare, Allocator>::multiset(const allocator_type& allocator) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<base_type, const allocator_type&>::value))
 		: base_type(allocator)
 	{
 	}
 
 
 	template <typename Key, typename Compare, typename Allocator>
-	inline multiset<Key, Compare, Allocator>::multiset(const Compare& compare, const allocator_type& allocator)
+	inline multiset<Key, Compare, Allocator>::multiset(const Compare& compare, const allocator_type& allocator) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<base_type, const Compare&, const allocator_type&>::value))
 		: base_type(compare, allocator)
 	{
 	}
@@ -596,7 +602,7 @@ namespace eastl
 
 
 	template <typename Key, typename Compare, typename Allocator>
-	inline multiset<Key, Compare, Allocator>::multiset(this_type&& x)
+	inline multiset<Key, Compare, Allocator>::multiset(this_type&& x) EA_NOEXCEPT_IF(eastl::is_nothrow_move_constructible<base_type>::value)
 		: base_type(eastl::move(x))
 	{
 	}
@@ -652,7 +658,7 @@ namespace eastl
 
 	template <typename Key, typename Compare, typename Allocator>
 	inline typename multiset<Key, Compare, Allocator>::iterator
-	multiset<Key, Compare, Allocator>::erase(const_iterator position)
+	multiset<Key, Compare, Allocator>::erase(const_iterator position) EA_NOEXCEPT
 	{
 		// We need to provide this version because we override another version 
 		// and C++ hiding rules would make the base version of this hidden.
@@ -662,7 +668,7 @@ namespace eastl
 
 	template <typename Key, typename Compare, typename Allocator>
 	inline typename multiset<Key, Compare, Allocator>::iterator
-	multiset<Key, Compare, Allocator>::erase(const_iterator first, const_iterator last)
+	multiset<Key, Compare, Allocator>::erase(const_iterator first, const_iterator last) EA_NOEXCEPT
 	{
 		// We need to provide this version because we override another version 
 		// and C++ hiding rules would make the base version of this hidden.
@@ -682,7 +688,7 @@ namespace eastl
 
 	template <typename Key, typename Compare, typename Allocator>
 	inline typename multiset<Key, Compare, Allocator>::reverse_iterator
-	multiset<Key, Compare, Allocator>::erase(const_reverse_iterator position)
+	multiset<Key, Compare, Allocator>::erase(const_reverse_iterator position) EA_NOEXCEPT
 	{
 		return reverse_iterator(erase((++position).base()));
 	}
@@ -690,7 +696,7 @@ namespace eastl
 
 	template <typename Key, typename Compare, typename Allocator>
 	inline typename multiset<Key, Compare, Allocator>::reverse_iterator
-	multiset<Key, Compare, Allocator>::erase(const_reverse_iterator first, const_reverse_iterator last)
+	multiset<Key, Compare, Allocator>::erase(const_reverse_iterator first, const_reverse_iterator last) EA_NOEXCEPT
 	{
 		// Version which erases in order from first to last.
 		// difference_type i(first.base() - last.base());
@@ -793,6 +799,12 @@ namespace eastl
 			}
 		}
 		return oldSize - c.size();
+	}
+
+	template <typename Key, typename Compare, typename Allocator>
+	inline void swap(multiset<Key, Compare, Allocator>& a, multiset<Key, Compare, Allocator>& b) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(a.swap(b)))
+	{
+		a.swap(b);
 	}
 
 #if defined(EA_COMPILER_HAS_THREE_WAY_COMPARISON)

@@ -61,6 +61,55 @@ static_assert(sizeof(eastl::vector_multimap<TestObject, TestObject>) == sizeof(e
 #endif
 ///////////////////////////////////////////////////////////////////////////////
 
+///////////////////////////////////////////////////////////////////////////////
+// Exception specifications: at least as noexcept as MSVC STL's flat_map (move construction, move assignment, swap),
+// for EASTL's bodies, which swap the comparators. Constructing an empty container, erasing by position and the
+// comparator accessors can't throw either.
+namespace
+{
+	struct VectorMapNothrowCompare
+	{
+		bool operator()(int a, int b) const noexcept { return a < b; }
+	};
+
+	struct VectorMapThrowingCompare // Constructing, copying, moving, swapping and comparing may throw.
+	{
+		VectorMapThrowingCompare() {}
+		VectorMapThrowingCompare(const VectorMapThrowingCompare&) noexcept(false) {}
+		VectorMapThrowingCompare(VectorMapThrowingCompare&&) noexcept(false) {}
+		VectorMapThrowingCompare& operator=(const VectorMapThrowingCompare&) noexcept(false) { return *this; }
+		VectorMapThrowingCompare& operator=(VectorMapThrowingCompare&&) noexcept(false) { return *this; }
+		bool operator()(int a, int b) const noexcept(false) { return a < b; }
+	};
+
+	template <typename C, bool kNothrowCompare>
+	struct VectorMapNoexceptChecks
+	{
+		typedef typename C::const_iterator CI;
+		typedef typename C::allocator_type A;
+
+		static_assert(noexcept(C(eastl::declval<C&&>())) == kNothrowCompare, "container(container&&)");
+		static_assert(noexcept(eastl::declval<C&>() = eastl::declval<C&&>()) == kNothrowCompare, "container::operator=(container&&)");
+		static_assert(noexcept(eastl::declval<C&>().swap(eastl::declval<C&>())) == kNothrowCompare, "container::swap");
+		static_assert(noexcept(eastl::swap(eastl::declval<C&>(), eastl::declval<C&>())) == kNothrowCompare, "swap(container&, container&)");
+		static_assert(noexcept(C()) == (kNothrowCompare && noexcept(A(""))), "container()");
+		static_assert(noexcept(C(eastl::declval<const A&>())) == kNothrowCompare, "container(const allocator_type&)");
+		static_assert(noexcept(C(eastl::declval<const typename C::key_compare&>(), eastl::declval<const A&>())) == kNothrowCompare, "container(const key_compare&, const allocator_type&)");
+
+		static_assert(noexcept(eastl::declval<const C&>().key_comp()), "container::key_comp must be noexcept");
+		static_assert(noexcept(eastl::declval<C&>().value_comp()), "container::value_comp must be noexcept");
+		static_assert(noexcept(eastl::declval<C&>().erase(eastl::declval<CI>())), "container::erase(const_iterator) must be noexcept");
+		static_assert(noexcept(eastl::declval<C&>().erase(eastl::declval<CI>(), eastl::declval<CI>())), "container::erase(const_iterator, const_iterator) must be noexcept");
+		static_assert(noexcept(eastl::declval<C&>().erase(eastl::declval<typename C::const_reverse_iterator>())), "container::erase(const_reverse_iterator) must be noexcept");
+	};
+
+	template struct VectorMapNoexceptChecks<eastl::vector_map<int, int, VectorMapNothrowCompare>, true>;
+	template struct VectorMapNoexceptChecks<eastl::vector_multimap<int, int, VectorMapNothrowCompare>, true>;
+	template struct VectorMapNoexceptChecks<eastl::vector_map<int, int, VectorMapThrowingCompare>, false>;
+	template struct VectorMapNoexceptChecks<eastl::vector_multimap<int, int, VectorMapThrowingCompare>, false>;
+}
+
+
 template <typename T1>
 int TestVectorMapAtKey()
 {

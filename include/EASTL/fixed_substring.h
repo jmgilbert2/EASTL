@@ -94,7 +94,7 @@ namespace eastl
 		using base_type::AllocateSelf;
 		using base_type::internalLayout;
 
-		void SetInternalHeapLayout(value_type* pBeginPtr, size_type nSize, size_type nCap)
+		void SetInternalHeapLayout(value_type* pBeginPtr, size_type nSize, size_type nCap) EA_NOEXCEPT
 		{
 			internalLayout().SetHeapBeginPtr(pBeginPtr);
 			internalLayout().SetHeapSize(nSize);
@@ -103,16 +103,16 @@ namespace eastl
 
 
 	public:
-		fixed_substring()
+		fixed_substring() EA_NOEXCEPT_IF(eastl::is_nothrow_default_constructible<base_type>::value)
 			: base_type()
 		{
 		}
 
-		fixed_substring(const fixed_substring& x)
+		fixed_substring(const fixed_substring& x) EA_NOEXCEPT_IF(eastl::is_nothrow_default_constructible<base_type>::value && EA_NOEXCEPT_EXPR(eastl::declval<base_type&>().get_allocator().set_name(eastl::declval<const base_type&>().get_allocator().get_name())))
 			: fixed_substring(static_cast<const base_type&>(x))
 		{}
 
-		fixed_substring(const base_type& x)
+		fixed_substring(const base_type& x) EA_NOEXCEPT_IF(eastl::is_nothrow_default_constructible<base_type>::value && EA_NOEXCEPT_EXPR(eastl::declval<base_type&>().get_allocator().set_name(eastl::declval<const base_type&>().get_allocator().get_name())))
 			: base_type()
 		{
 			#if EASTL_NAME_ENABLED
@@ -125,7 +125,7 @@ namespace eastl
 		// We gain no benefit from having an rvalue move constructor or assignment operator,
 		// as this class is a const class.
 
-		fixed_substring(const base_type& x, size_type position, size_type n = base_type::npos)
+		fixed_substring(const base_type& x, size_type position, size_type n = base_type::npos) EA_NOEXCEPT_IF(eastl::is_nothrow_default_constructible<base_type>::value && EA_NOEXCEPT_EXPR(eastl::declval<base_type&>().get_allocator().set_name(eastl::declval<const base_type&>().get_allocator().get_name())))
 			: base_type()
 		{
 			#if EASTL_NAME_ENABLED
@@ -135,19 +135,19 @@ namespace eastl
 			assign(x, position, n);
 		}
 
-		fixed_substring(const value_type* p, size_type n)
+		fixed_substring(const value_type* p, size_type n) EA_NOEXCEPT_IF(eastl::is_nothrow_default_constructible<base_type>::value)
 			: base_type()
 		{
 			assign(p, n);
 		}
 
-		fixed_substring(const value_type* p)
+		fixed_substring(const value_type* p) EA_NOEXCEPT_IF(eastl::is_nothrow_default_constructible<base_type>::value)
 			: base_type()
 		{
 			 assign(p);
 		}
 
-		fixed_substring(const value_type* pBegin, const value_type* pEnd)
+		fixed_substring(const value_type* pBegin, const value_type* pEnd) EA_NOEXCEPT_IF(eastl::is_nothrow_default_constructible<base_type>::value)
 			: base_type()
 		{
 			assign(pBegin, pEnd);
@@ -160,53 +160,53 @@ namespace eastl
 			AllocateSelf();
 		}
 
-		this_type& operator=(const this_type& x)
+		this_type& operator=(const this_type& x) EA_NOEXCEPT
 		{
 			assign(x);
 			return *this;
 		}
 
-		this_type& operator=(const base_type& x)
+		this_type& operator=(const base_type& x) EA_NOEXCEPT
 		{
 			assign(x);
 			return *this;
 		}
 
-		this_type& operator=(const value_type* p)
+		this_type& operator=(const value_type* p) EA_NOEXCEPT
 		{
 			assign(p);
 			return *this;
 		}
 
-		this_type& assign(const base_type& x)
+		this_type& assign(const base_type& x) EA_NOEXCEPT
 		{
 			// By design, we need to cast away const-ness here.
 			SetInternalHeapLayout(const_cast<value_type*>(x.data()), x.size(), x.size());
 			return *this;
 		}
 
-		this_type& assign(const base_type& x, size_type position, size_type n)
+		this_type& assign(const base_type& x, size_type position, size_type n) EA_NOEXCEPT
 		{
 			// By design, we need to cast away const-ness here.
 			SetInternalHeapLayout(const_cast<value_type*>(x.data()) + position, n, n);
 			return *this;
 		}
 
-		this_type& assign(const value_type* p, size_type n)
+		this_type& assign(const value_type* p, size_type n) EA_NOEXCEPT
 		{
 			// By design, we need to cast away const-ness here.
 			SetInternalHeapLayout(const_cast<value_type*>(p), n, n);
 			return *this;
 		}
 
-		this_type& assign(const value_type* p)
+		this_type& assign(const value_type* p) EA_NOEXCEPT
 		{
 			// By design, we need to cast away const-ness here.
 			SetInternalHeapLayout(const_cast<value_type*>(p), (size_type)CharStrlen(p), (size_type)CharStrlen(p));
 			return *this;
 		}
 
-		this_type& assign(const value_type* pBegin, const value_type* pEnd)
+		this_type& assign(const value_type* pBegin, const value_type* pEnd) EA_NOEXCEPT
 		{
 			// By design, we need to cast away const-ness here.
 			SetInternalHeapLayout(const_cast<value_type*>(pBegin), (size_type)(pEnd - pBegin), (size_type)(pEnd - pBegin));

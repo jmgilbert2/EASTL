@@ -153,7 +153,7 @@ namespace eastl
 		///
 		/// Default constructor.
 		///
-		hash_map()
+		hash_map() EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(this_type(EASTL_HASH_MAP_DEFAULT_ALLOCATOR)))
 			: this_type(EASTL_HASH_MAP_DEFAULT_ALLOCATOR)
 		{
 			// Empty
@@ -163,8 +163,9 @@ namespace eastl
 		/// hash_map
 		///
 		/// Constructor which creates an empty container with allocator.
+		/// It has no buckets yet, so it doesn't allocate: only the hasher and the predicate can throw.
 		///
-		explicit hash_map(const allocator_type& allocator)
+		explicit hash_map(const allocator_type& allocator) EA_NOEXCEPT_IF(eastl::is_nothrow_default_constructible<Hash>::value && eastl::is_nothrow_copy_constructible<Hash>::value && eastl::is_nothrow_default_constructible<Predicate>::value && eastl::is_nothrow_copy_constructible<Predicate>::value)
 			: base_type(0, Hash(), mod_range_hashing(), default_ranged_hash(),
 						Predicate(), eastl::use_first<eastl::pair<const Key, T> >(), allocator)
 		{
@@ -199,7 +200,7 @@ namespace eastl
 		// hash_map(const this_type& x, const allocator_type& allocator)
 
 
-		hash_map(this_type&& x)
+		hash_map(this_type&& x) EA_NOEXCEPT_IF(eastl::is_nothrow_move_constructible<base_type>::value)
 		  : base_type(eastl::move(x))
 		{
 		}
@@ -267,7 +268,7 @@ namespace eastl
 		}
 
 
-		this_type& operator=(this_type&& x)
+		this_type& operator=(this_type&& x) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<base_type&>() = eastl::declval<base_type&&>()))
 		{
 			return static_cast<this_type&>(base_type::operator=(eastl::move(x)));
 		}
@@ -433,6 +434,12 @@ namespace eastl
 		}
 	}; // hash_map
 
+	template <typename Key, typename T, typename Hash, typename Predicate, typename Allocator, bool bCacheHashCode>
+	inline void swap(hash_map<Key, T, Hash, Predicate, Allocator, bCacheHashCode>& a, hash_map<Key, T, Hash, Predicate, Allocator, bCacheHashCode>& b) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(a.swap(b)))
+	{
+		a.swap(b);
+	}
+
 	/// hash_map erase_if
 	///
 	/// https://en.cppreference.com/w/cpp/container/unordered_map/erase_if
@@ -496,7 +503,7 @@ namespace eastl
 		///
 		/// Default constructor.
 		///
-		hash_multimap()
+		hash_multimap() EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(this_type(EASTL_HASH_MULTIMAP_DEFAULT_ALLOCATOR)))
 			: this_type(EASTL_HASH_MULTIMAP_DEFAULT_ALLOCATOR)
 		{
 			// Empty
@@ -506,8 +513,9 @@ namespace eastl
 		/// hash_multimap
 		///
 		/// Constructor which creates an empty container with allocator.
+		/// It has no buckets yet, so it doesn't allocate: only the hasher and the predicate can throw.
 		///
-		explicit hash_multimap(const allocator_type& allocator)
+		explicit hash_multimap(const allocator_type& allocator) EA_NOEXCEPT_IF(eastl::is_nothrow_default_constructible<Hash>::value && eastl::is_nothrow_copy_constructible<Hash>::value && eastl::is_nothrow_default_constructible<Predicate>::value && eastl::is_nothrow_copy_constructible<Predicate>::value)
 			: base_type(0, Hash(), mod_range_hashing(), default_ranged_hash(), 
 						Predicate(), eastl::use_first<eastl::pair<const Key, T> >(), allocator)
 		{
@@ -542,7 +550,7 @@ namespace eastl
 		// hash_multimap(const this_type& x, const allocator_type& allocator)
 
 
-		hash_multimap(this_type&& x)
+		hash_multimap(this_type&& x) EA_NOEXCEPT_IF(eastl::is_nothrow_move_constructible<base_type>::value)
 		  : base_type(eastl::move(x))
 		{
 		}
@@ -611,7 +619,7 @@ namespace eastl
 		}
 
 
-		this_type& operator=(this_type&& x)
+		this_type& operator=(this_type&& x) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<base_type&>() = eastl::declval<base_type&&>()))
 		{
 			return static_cast<this_type&>(base_type::operator=(eastl::move(x)));
 		}
@@ -641,6 +649,12 @@ namespace eastl
 		}
 
 	}; // hash_multimap
+
+	template <typename Key, typename T, typename Hash, typename Predicate, typename Allocator, bool bCacheHashCode>
+	inline void swap(hash_multimap<Key, T, Hash, Predicate, Allocator, bCacheHashCode>& a, hash_multimap<Key, T, Hash, Predicate, Allocator, bCacheHashCode>& b) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(a.swap(b)))
+	{
+		a.swap(b);
+	}
 
 	/// hash_multimap erase_if
 	///

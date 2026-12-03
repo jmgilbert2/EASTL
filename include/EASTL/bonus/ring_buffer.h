@@ -76,32 +76,32 @@ namespace eastl
 		const container_iterator* mpBegin;            // The ring_buffer's begin, from which operator- and the relational operators measure positions.
 
 	public:
-		ring_buffer_iterator();
-		ring_buffer_iterator(Container* pContainer, const container_iterator& containerIterator, const container_iterator* pBegin);
-		ring_buffer_iterator(const iterator& x);
+		ring_buffer_iterator() EA_NOEXCEPT;
+		ring_buffer_iterator(Container* pContainer, const container_iterator& containerIterator, const container_iterator* pBegin) EA_NOEXCEPT;
+		ring_buffer_iterator(const iterator& x) EA_NOEXCEPT;
 
-		ring_buffer_iterator& operator=(const iterator& x);
+		ring_buffer_iterator& operator=(const iterator& x) EA_NOEXCEPT;
 
-		reference operator*() const;
-		pointer   operator->() const;
+		reference operator*() const EA_NOEXCEPT;
+		pointer   operator->() const EA_NOEXCEPT;
 
-		this_type& operator++();
-		this_type  operator++(int);
+		this_type& operator++() EA_NOEXCEPT;
+		this_type  operator++(int) EA_NOEXCEPT;
 
-		this_type& operator--();
-		this_type  operator--(int);
+		this_type& operator--() EA_NOEXCEPT;
+		this_type  operator--(int) EA_NOEXCEPT;
 
-		this_type& operator+=(difference_type n);
-		this_type& operator-=(difference_type n);
+		this_type& operator+=(difference_type n) EA_NOEXCEPT;
+		this_type& operator-=(difference_type n) EA_NOEXCEPT;
 
-		this_type operator+(difference_type n) const;
-		this_type operator-(difference_type n) const;
+		this_type operator+(difference_type n) const EA_NOEXCEPT;
+		this_type operator-(difference_type n) const EA_NOEXCEPT;
 
-		reference operator[](difference_type n) const;
+		reference operator[](difference_type n) const EA_NOEXCEPT;
 
 	protected:
-		void increment(difference_type n, eastl::input_iterator_tag);
-		void increment(difference_type n, eastl::random_access_iterator_tag);
+		void increment(difference_type n, eastl::input_iterator_tag) EA_NOEXCEPT;
+		void increment(difference_type n, eastl::random_access_iterator_tag) EA_NOEXCEPT;
 
 	}; // struct ring_buffer_iterator
 
@@ -246,12 +246,12 @@ namespace eastl
 
 		this_type& operator=(const this_type& x);
 		this_type& operator=(std::initializer_list<value_type> ilist);
-		this_type& operator=(this_type&& x);
+		this_type& operator=(this_type&& x) EA_NOEXCEPT_IF(eastl::is_nothrow_swappable<container_type>::value);
 
 		template <typename InputIterator>
 		void assign(InputIterator first, InputIterator last);
 
-		void swap(this_type& x);
+		void swap(this_type& x) EA_NOEXCEPT_IF(eastl::is_nothrow_swappable<container_type>::value);
 
 		iterator               begin()          EA_NOEXCEPT;
 		const_iterator         begin()    const EA_NOEXCEPT;
@@ -278,23 +278,23 @@ namespace eastl
 		void                   set_capacity(size_type n); // Sets the capacity to the given value, including values less than the current capacity. Adjusts the size downward if n < size, by throwing out the oldest elements in the buffer.
 		void                   reserve(size_type n);      // Reserve a given capacity. Doesn't decrease the capacity; it only increases it (for compatibility with other containers' behavior).
 
-		reference       front();
-		const_reference front() const;
+		reference       front() EA_NOEXCEPT;
+		const_reference front() const EA_NOEXCEPT;
 
-		reference       back();              
-		const_reference back() const;
+		reference       back() EA_NOEXCEPT;              
+		const_reference back() const EA_NOEXCEPT;
 
-		void            push_back(const value_type& value);
-		reference       push_back();
+		void            push_back(const value_type& value) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_assignable<value_type>::value);
+		reference       push_back() EA_NOEXCEPT;
 
-		void            push_front(const value_type& value);
-		reference       push_front();
+		void            push_front(const value_type& value) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_assignable<value_type>::value);
+		reference       push_front() EA_NOEXCEPT;
 
-		void            pop_back();
-		void            pop_front();
+		void            pop_back() EA_NOEXCEPT;
+		void            pop_front() EA_NOEXCEPT;
 
-		reference       operator[](size_type n);
-		const_reference operator[](size_type n) const;
+		reference       operator[](size_type n) EA_NOEXCEPT;
+		const_reference operator[](size_type n) const EA_NOEXCEPT;
 
 		// To consider:
 		// size_type read(value_type* pDestination, size_type nCount);
@@ -318,18 +318,18 @@ namespace eastl
 		template <typename InputIterator>
 		void insert(const_iterator position, InputIterator first, InputIterator last);
 
-		iterator         erase(const_iterator position);
-		iterator         erase(const_iterator first, const_iterator last);
-		reverse_iterator erase(const_reverse_iterator position);
-		reverse_iterator erase(const_reverse_iterator first, const_reverse_iterator last);
+		iterator         erase(const_iterator position) EA_NOEXCEPT_IF(eastl::is_nothrow_move_assignable<value_type>::value);
+		iterator         erase(const_iterator first, const_iterator last) EA_NOEXCEPT_IF(eastl::is_nothrow_move_assignable<value_type>::value);
+		reverse_iterator erase(const_reverse_iterator position) EA_NOEXCEPT_IF(eastl::is_nothrow_move_assignable<value_type>::value);
+		reverse_iterator erase(const_reverse_iterator first, const_reverse_iterator last) EA_NOEXCEPT_IF(eastl::is_nothrow_move_assignable<value_type>::value);
 
-		void clear();
+		void clear() EA_NOEXCEPT;
 
-		container_type&       get_container();
-		const container_type& get_container() const;
+		container_type&       get_container() EA_NOEXCEPT;
+		const container_type& get_container() const EA_NOEXCEPT;
 
-		bool validate() const;
-		int  validate_iterator(const_iterator i) const;
+		bool validate() const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<const container_type&>().validate()));
+		int  validate_iterator(const_iterator i) const EA_NOEXCEPT;
 
 	protected:
 		//size_type DoGetSize(eastl::input_iterator_tag) const;
@@ -345,21 +345,21 @@ namespace eastl
 	///////////////////////////////////////////////////////////////////////
 
 	template <typename T, typename Pointer, typename Reference, typename Container>
-	ring_buffer_iterator<T, Pointer, Reference, Container>::ring_buffer_iterator()
+	ring_buffer_iterator<T, Pointer, Reference, Container>::ring_buffer_iterator() EA_NOEXCEPT
 		: mpContainer(NULL), mContainerIterator(), mpBegin(NULL)
 	{
 	}
 
 
 	template <typename T, typename Pointer, typename Reference, typename Container>
-	ring_buffer_iterator<T, Pointer, Reference, Container>::ring_buffer_iterator(Container* pContainer, const container_iterator& containerIterator, const container_iterator* pBegin)
+	ring_buffer_iterator<T, Pointer, Reference, Container>::ring_buffer_iterator(Container* pContainer, const container_iterator& containerIterator, const container_iterator* pBegin) EA_NOEXCEPT
 		: mpContainer(pContainer), mContainerIterator(containerIterator), mpBegin(pBegin)
 	{
 	}
 
 
 	template <typename T, typename Pointer, typename Reference, typename Container>
-	ring_buffer_iterator<T, Pointer, Reference, Container>::ring_buffer_iterator(const iterator& x)
+	ring_buffer_iterator<T, Pointer, Reference, Container>::ring_buffer_iterator(const iterator& x) EA_NOEXCEPT
 		: mpContainer(x.mpContainer), mContainerIterator(x.mContainerIterator), mpBegin(x.mpBegin)
 	{
 	}
@@ -367,7 +367,7 @@ namespace eastl
 
 	template <typename T, typename Pointer, typename Reference, typename Container>
 	ring_buffer_iterator<T, Pointer, Reference, Container>& 
-	ring_buffer_iterator<T, Pointer, Reference, Container>::operator=(const iterator& x)
+	ring_buffer_iterator<T, Pointer, Reference, Container>::operator=(const iterator& x) EA_NOEXCEPT
 	{
 		mpContainer        = x.mpContainer;
 		mContainerIterator = x.mContainerIterator;
@@ -377,7 +377,7 @@ namespace eastl
 
 	template <typename T, typename Pointer, typename Reference, typename Container>
 	typename ring_buffer_iterator<T, Pointer, Reference, Container>::reference
-	ring_buffer_iterator<T, Pointer, Reference, Container>::operator*() const
+	ring_buffer_iterator<T, Pointer, Reference, Container>::operator*() const EA_NOEXCEPT
 	{
 		return *mContainerIterator;
 	}
@@ -385,7 +385,7 @@ namespace eastl
 
 	template <typename T, typename Pointer, typename Reference, typename Container>
 	typename ring_buffer_iterator<T, Pointer, Reference, Container>::pointer
-	ring_buffer_iterator<T, Pointer, Reference, Container>::operator->() const
+	ring_buffer_iterator<T, Pointer, Reference, Container>::operator->() const EA_NOEXCEPT
 	{
 		return &*mContainerIterator;
 	}
@@ -393,7 +393,7 @@ namespace eastl
 
 	template <typename T, typename Pointer, typename Reference, typename Container>
 	typename ring_buffer_iterator<T, Pointer, Reference, Container>::this_type&
-	ring_buffer_iterator<T, Pointer, Reference, Container>::operator++()
+	ring_buffer_iterator<T, Pointer, Reference, Container>::operator++() EA_NOEXCEPT
 	{
 		if(EASTL_UNLIKELY(++mContainerIterator == mpContainer->end()))
 			mContainerIterator = mpContainer->begin();
@@ -403,7 +403,7 @@ namespace eastl
 
 	template <typename T, typename Pointer, typename Reference, typename Container>
 	typename ring_buffer_iterator<T, Pointer, Reference, Container>::this_type
-	ring_buffer_iterator<T, Pointer, Reference, Container>::operator++(int)
+	ring_buffer_iterator<T, Pointer, Reference, Container>::operator++(int) EA_NOEXCEPT
 	{
 		const this_type temp(*this);
 		if(EASTL_UNLIKELY(++mContainerIterator == mpContainer->end()))
@@ -414,7 +414,7 @@ namespace eastl
 
 	template <typename T, typename Pointer, typename Reference, typename Container>
 	typename ring_buffer_iterator<T, Pointer, Reference, Container>::this_type&
-	ring_buffer_iterator<T, Pointer, Reference, Container>::operator--()
+	ring_buffer_iterator<T, Pointer, Reference, Container>::operator--() EA_NOEXCEPT
 	{
 		if(EASTL_UNLIKELY(mContainerIterator == mpContainer->begin()))
 			mContainerIterator = mpContainer->end();
@@ -425,7 +425,7 @@ namespace eastl
 
 	template <typename T, typename Pointer, typename Reference, typename Container>
 	typename ring_buffer_iterator<T, Pointer, Reference, Container>::this_type
-	ring_buffer_iterator<T, Pointer, Reference, Container>::operator--(int)
+	ring_buffer_iterator<T, Pointer, Reference, Container>::operator--(int) EA_NOEXCEPT
 	{
 		const this_type temp(*this);
 		if(EASTL_UNLIKELY(mContainerIterator == mpContainer->begin()))
@@ -437,7 +437,7 @@ namespace eastl
 
 	template <typename T, typename Pointer, typename Reference, typename Container>
 	typename ring_buffer_iterator<T, Pointer, Reference, Container>::this_type&
-	ring_buffer_iterator<T, Pointer, Reference, Container>::operator+=(difference_type n)
+	ring_buffer_iterator<T, Pointer, Reference, Container>::operator+=(difference_type n) EA_NOEXCEPT
 	{
 		typedef typename eastl::iterator_traits<container_iterator>::iterator_category IC;
 		increment(n, IC());
@@ -447,7 +447,7 @@ namespace eastl
 
 	template <typename T, typename Pointer, typename Reference, typename Container>
 	typename ring_buffer_iterator<T, Pointer, Reference, Container>::this_type&
-	ring_buffer_iterator<T, Pointer, Reference, Container>::operator-=(difference_type n)
+	ring_buffer_iterator<T, Pointer, Reference, Container>::operator-=(difference_type n) EA_NOEXCEPT
 	{
 		typedef typename eastl::iterator_traits<container_iterator>::iterator_category IC;
 		increment(-n, IC());
@@ -457,7 +457,7 @@ namespace eastl
 
 	template <typename T, typename Pointer, typename Reference, typename Container>
 	typename ring_buffer_iterator<T, Pointer, Reference, Container>::this_type
-	ring_buffer_iterator<T, Pointer, Reference, Container>::operator+(difference_type n) const
+	ring_buffer_iterator<T, Pointer, Reference, Container>::operator+(difference_type n) const EA_NOEXCEPT
 	{
 		return this_type(*this).operator+=(n);
 	}
@@ -465,7 +465,7 @@ namespace eastl
 
 	template <typename T, typename Pointer, typename Reference, typename Container>
 	typename ring_buffer_iterator<T, Pointer, Reference, Container>::this_type
-	ring_buffer_iterator<T, Pointer, Reference, Container>::operator-(difference_type n) const
+	ring_buffer_iterator<T, Pointer, Reference, Container>::operator-(difference_type n) const EA_NOEXCEPT
 	{
 		return this_type(*this).operator+=(-n);
 	}
@@ -473,14 +473,14 @@ namespace eastl
 
 	template <typename T, typename Pointer, typename Reference, typename Container>
 	typename ring_buffer_iterator<T, Pointer, Reference, Container>::reference
-	ring_buffer_iterator<T, Pointer, Reference, Container>::operator[](difference_type n) const
+	ring_buffer_iterator<T, Pointer, Reference, Container>::operator[](difference_type n) const EA_NOEXCEPT
 	{
 		return *(*this + n);
 	}
 
 
 	template <typename T, typename Pointer, typename Reference, typename Container>
-	void ring_buffer_iterator<T, Pointer, Reference, Container>::increment(difference_type n, eastl::input_iterator_tag)
+	void ring_buffer_iterator<T, Pointer, Reference, Container>::increment(difference_type n, eastl::input_iterator_tag) EA_NOEXCEPT
 	{
 		// The container's iterators are at least bidirectional (see operator--), so n can be negative.
 		for(; n > 0; --n)
@@ -491,7 +491,7 @@ namespace eastl
 
 
 	template <typename T, typename Pointer, typename Reference, typename Container>
-	void ring_buffer_iterator<T, Pointer, Reference, Container>::increment(difference_type n, eastl::random_access_iterator_tag)
+	void ring_buffer_iterator<T, Pointer, Reference, Container>::increment(difference_type n, eastl::random_access_iterator_tag) EA_NOEXCEPT
 	{
 		// We make the assumption here that the user is incrementing from a valid
 		// starting position to a valid ending position. Thus *this + n yields a 
@@ -523,7 +523,7 @@ namespace eastl
 	// You can only add an integer to an iterator, and you cannot add two iterators.
 	template <typename T, typename Pointer, typename Reference, typename Container>
 	inline ring_buffer_iterator<T, Pointer, Reference, Container>
-	operator+(ptrdiff_t n, const ring_buffer_iterator<T, Pointer, Reference, Container>& x)
+	operator+(ptrdiff_t n, const ring_buffer_iterator<T, Pointer, Reference, Container>& x) EA_NOEXCEPT
 	{
 		return x + n; // Implement (n + x) in terms of (x + n).
 	}
@@ -534,7 +534,7 @@ namespace eastl
 		// Returns the position of i in its ring buffer: 0 for begin() and size() for end().
 		template <typename T, typename Pointer, typename Reference, typename Container>
 		inline typename Container::difference_type
-		ring_buffer_position(const ring_buffer_iterator<T, Pointer, Reference, Container>& i, eastl::random_access_iterator_tag)
+		ring_buffer_position(const ring_buffer_iterator<T, Pointer, Reference, Container>& i, eastl::random_access_iterator_tag) EA_NOEXCEPT
 		{
 			const typename Container::difference_type d = i.mContainerIterator - *i.mpBegin;
 			return (d < 0) ? (d + (typename Container::difference_type)i.mpContainer->size()) : d; // If i is past the wraparound.
@@ -542,7 +542,7 @@ namespace eastl
 
 		template <typename T, typename Pointer, typename Reference, typename Container>
 		inline typename Container::difference_type
-		ring_buffer_position(const ring_buffer_iterator<T, Pointer, Reference, Container>& i, eastl::input_iterator_tag)
+		ring_buffer_position(const ring_buffer_iterator<T, Pointer, Reference, Container>& i, eastl::input_iterator_tag) EA_NOEXCEPT
 		{
 			typename Container::difference_type d = 0;
 
@@ -560,7 +560,7 @@ namespace eastl
 	template <typename T, typename PointerA, typename ReferenceA, typename PointerB, typename ReferenceB, typename Container>
 	inline typename ring_buffer_iterator<T, PointerA, ReferenceA, Container>::difference_type
 	operator-(const ring_buffer_iterator<T, PointerA, ReferenceA, Container>& a,
-			  const ring_buffer_iterator<T, PointerB, ReferenceB, Container>& b)
+			  const ring_buffer_iterator<T, PointerB, ReferenceB, Container>& b) EA_NOEXCEPT
 	{
 		typedef typename eastl::iterator_traits<typename Container::iterator>::iterator_category IC;
 
@@ -574,7 +574,7 @@ namespace eastl
 	template <typename T, typename PointerA, typename ReferenceA, typename ContainerA,
 						  typename PointerB, typename ReferenceB, typename ContainerB>
 	inline bool operator==(const ring_buffer_iterator<T, PointerA, ReferenceA, ContainerA>& a, 
-						   const ring_buffer_iterator<T, PointerB, ReferenceB, ContainerB>& b)
+						   const ring_buffer_iterator<T, PointerB, ReferenceB, ContainerB>& b) EA_NOEXCEPT
 	{
 		// Perhaps we should compare the container pointer as well.
 		// However, for valid iterators this shouldn't be necessary.
@@ -585,7 +585,7 @@ namespace eastl
 	template <typename T, typename PointerA, typename ReferenceA, typename ContainerA,
 						  typename PointerB, typename ReferenceB, typename ContainerB>
 	inline bool operator!=(const ring_buffer_iterator<T, PointerA, ReferenceA, ContainerA>& a, 
-						   const ring_buffer_iterator<T, PointerB, ReferenceB, ContainerB>& b)
+						   const ring_buffer_iterator<T, PointerB, ReferenceB, ContainerB>& b) EA_NOEXCEPT
 	{
 		// Perhaps we should compare the container pointer as well.
 		// However, for valid iterators this shouldn't be necessary.
@@ -597,7 +597,7 @@ namespace eastl
 	// same type. This helps prevent ambiguity errors in the presence of rel_ops.
 	template <typename T, typename Pointer, typename Reference, typename Container>
 	inline bool operator!=(const ring_buffer_iterator<T, Pointer, Reference, Container>& a, 
-						   const ring_buffer_iterator<T, Pointer, Reference, Container>& b)
+						   const ring_buffer_iterator<T, Pointer, Reference, Container>& b) EA_NOEXCEPT
 	{
 		return !(a.mContainerIterator == b.mContainerIterator);
 	}
@@ -606,7 +606,7 @@ namespace eastl
 	// The relational operators compare the positions in the ring buffer (see operator-), not in the container.
 	template <typename T, typename PointerA, typename ReferenceA, typename PointerB, typename ReferenceB, typename Container>
 	inline bool operator<(const ring_buffer_iterator<T, PointerA, ReferenceA, Container>& a,
-						  const ring_buffer_iterator<T, PointerB, ReferenceB, Container>& b)
+						  const ring_buffer_iterator<T, PointerB, ReferenceB, Container>& b) EA_NOEXCEPT
 	{
 		return (a - b) < 0;
 	}
@@ -614,7 +614,7 @@ namespace eastl
 
 	template <typename T, typename PointerA, typename ReferenceA, typename PointerB, typename ReferenceB, typename Container>
 	inline bool operator>(const ring_buffer_iterator<T, PointerA, ReferenceA, Container>& a,
-						  const ring_buffer_iterator<T, PointerB, ReferenceB, Container>& b)
+						  const ring_buffer_iterator<T, PointerB, ReferenceB, Container>& b) EA_NOEXCEPT
 	{
 		return (a - b) > 0;
 	}
@@ -622,7 +622,7 @@ namespace eastl
 
 	template <typename T, typename PointerA, typename ReferenceA, typename PointerB, typename ReferenceB, typename Container>
 	inline bool operator<=(const ring_buffer_iterator<T, PointerA, ReferenceA, Container>& a,
-						   const ring_buffer_iterator<T, PointerB, ReferenceB, Container>& b)
+						   const ring_buffer_iterator<T, PointerB, ReferenceB, Container>& b) EA_NOEXCEPT
 	{
 		return (a - b) <= 0;
 	}
@@ -630,7 +630,7 @@ namespace eastl
 
 	template <typename T, typename PointerA, typename ReferenceA, typename PointerB, typename ReferenceB, typename Container>
 	inline bool operator>=(const ring_buffer_iterator<T, PointerA, ReferenceA, Container>& a,
-						   const ring_buffer_iterator<T, PointerB, ReferenceB, Container>& b)
+						   const ring_buffer_iterator<T, PointerB, ReferenceB, Container>& b) EA_NOEXCEPT
 	{
 		return (a - b) >= 0;
 	}
@@ -776,7 +776,7 @@ namespace eastl
 
 	template <typename T, typename Container, typename Allocator>
 	typename ring_buffer<T, Container, Allocator>::this_type&
-	ring_buffer<T, Container, Allocator>::operator=(this_type&& x)
+	ring_buffer<T, Container, Allocator>::operator=(this_type&& x) EA_NOEXCEPT_IF(eastl::is_nothrow_swappable<container_type>::value)
 	{
 		swap(x);
 		return *this;
@@ -806,7 +806,7 @@ namespace eastl
 
 
 	template <typename T, typename Container, typename Allocator>
-	void ring_buffer<T, Container, Allocator>::swap(this_type& x)
+	void ring_buffer<T, Container, Allocator>::swap(this_type& x) EA_NOEXCEPT_IF(eastl::is_nothrow_swappable<container_type>::value)
 	{
 		if(&x != this)
 		{
@@ -1199,7 +1199,7 @@ namespace eastl
 
 	template <typename T, typename Container, typename Allocator>
 	typename ring_buffer<T, Container, Allocator>::reference
-	ring_buffer<T, Container, Allocator>::front()
+	ring_buffer<T, Container, Allocator>::front() EA_NOEXCEPT
 	{
 		return *mBegin;
 	}
@@ -1207,7 +1207,7 @@ namespace eastl
 
 	template <typename T, typename Container, typename Allocator>
 	typename ring_buffer<T, Container, Allocator>::const_reference
-	ring_buffer<T, Container, Allocator>::front() const
+	ring_buffer<T, Container, Allocator>::front() const EA_NOEXCEPT
 	{
 		return *mBegin;
 	}
@@ -1215,7 +1215,7 @@ namespace eastl
 
 	template <typename T, typename Container, typename Allocator>
 	typename ring_buffer<T, Container, Allocator>::reference
-	ring_buffer<T, Container, Allocator>::back()
+	ring_buffer<T, Container, Allocator>::back() EA_NOEXCEPT
 	{
 		// return *(end() - 1); // Can't use this because not all iterators support operator-.
 
@@ -1226,7 +1226,7 @@ namespace eastl
 		
 	template <typename T, typename Container, typename Allocator>
 	typename ring_buffer<T, Container, Allocator>::const_reference
-	ring_buffer<T, Container, Allocator>::back() const
+	ring_buffer<T, Container, Allocator>::back() const EA_NOEXCEPT
 	{
 		// return *(end() - 1); // Can't use this because not all iterators support operator-.
 
@@ -1239,7 +1239,7 @@ namespace eastl
 	/// If there is no more space in the buffer, this will result in begin
 	/// being overwritten and the begin position being moved foward one position.
 	template <typename T, typename Container, typename Allocator>
-	void ring_buffer<T, Container, Allocator>::push_back(const value_type& value)
+	void ring_buffer<T, Container, Allocator>::push_back(const value_type& value) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_assignable<value_type>::value)
 	{
 		*mEnd = value;
 
@@ -1261,7 +1261,7 @@ namespace eastl
 	/// being overwritten and the begin position being moved foward one position.
 	template <typename T, typename Container, typename Allocator>
 	typename ring_buffer<T, Container, Allocator>::reference
-	ring_buffer<T, Container, Allocator>::push_back()
+	ring_buffer<T, Container, Allocator>::push_back() EA_NOEXCEPT
 	{
 		// We don't do the following assignment, as the value at mEnd is already constructed;
 		// it is merely possibly not default-constructed. However, the spirit of push_back
@@ -1285,7 +1285,7 @@ namespace eastl
 
 
 	template <typename T, typename Container, typename Allocator>
-	void ring_buffer<T, Container, Allocator>::pop_back()
+	void ring_buffer<T, Container, Allocator>::pop_back() EA_NOEXCEPT
 	{
 		EASTL_ASSERT(mEnd != mBegin); // We assume that size() > 0 and thus that there is something to pop.
 
@@ -1297,7 +1297,7 @@ namespace eastl
 
 
 	template <typename T, typename Container, typename Allocator>
-	void ring_buffer<T, Container, Allocator>::push_front(const value_type& value)
+	void ring_buffer<T, Container, Allocator>::push_front(const value_type& value) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_assignable<value_type>::value)
 	{
 		if(EASTL_UNLIKELY(mBegin == c.begin()))
 			mBegin = c.end();
@@ -1317,7 +1317,7 @@ namespace eastl
 
 	template <typename T, typename Container, typename Allocator>
 	typename ring_buffer<T, Container, Allocator>::reference
-	ring_buffer<T, Container, Allocator>::push_front()
+	ring_buffer<T, Container, Allocator>::push_front() EA_NOEXCEPT
 	{
 		if(EASTL_UNLIKELY(mBegin == c.begin()))
 			mBegin = c.end();
@@ -1339,7 +1339,7 @@ namespace eastl
 
 
 	template <typename T, typename Container, typename Allocator>
-	void ring_buffer<T, Container, Allocator>::pop_front()
+	void ring_buffer<T, Container, Allocator>::pop_front() EA_NOEXCEPT
 	{
 		EASTL_ASSERT(mBegin != mEnd); // We assume that mEnd > mBegin and thus that there is something to pop.
 
@@ -1351,7 +1351,7 @@ namespace eastl
 
 	template <typename T, typename Container, typename Allocator>
 	typename ring_buffer<T, Container, Allocator>::reference
-	ring_buffer<T, Container, Allocator>::operator[](size_type n)
+	ring_buffer<T, Container, Allocator>::operator[](size_type n) EA_NOEXCEPT
 	{
 		// return *(begin() + n); // Can't use this because not all iterators support operator+.
 
@@ -1365,7 +1365,7 @@ namespace eastl
 
 	template <typename T, typename Container, typename Allocator>
 	typename ring_buffer<T, Container, Allocator>::const_reference
-	ring_buffer<T, Container, Allocator>::operator[](size_type n) const
+	ring_buffer<T, Container, Allocator>::operator[](size_type n) const EA_NOEXCEPT
 	{
 		// return *(begin() + n); // Can't use this because not all iterators support operator+.
 
@@ -1435,12 +1435,12 @@ namespace eastl
 
 	template <typename T, typename Container, typename Allocator>
 	typename ring_buffer<T, Container, Allocator>::iterator
-	ring_buffer<T, Container, Allocator>::erase(const_iterator position)
+	ring_buffer<T, Container, Allocator>::erase(const_iterator position) EA_NOEXCEPT_IF(eastl::is_nothrow_move_assignable<value_type>::value)
 	{
 		iterator itPosition(position.mpContainer, position.mContainerIterator, position.mpBegin); // We merely copy from const_iterator to iterator.
 		iterator iNext(itPosition);
 
-		eastl::copy(++iNext, end(), itPosition);
+		eastl::move(++iNext, end(), itPosition);
 		pop_back();
 
 		return itPosition;
@@ -1449,14 +1449,17 @@ namespace eastl
 
 	template <typename T, typename Container, typename Allocator>
 	typename ring_buffer<T, Container, Allocator>::iterator
-	ring_buffer<T, Container, Allocator>::erase(const_iterator first, const_iterator last)
+	ring_buffer<T, Container, Allocator>::erase(const_iterator first, const_iterator last) EA_NOEXCEPT_IF(eastl::is_nothrow_move_assignable<value_type>::value)
 	{
 		iterator itFirst(first.mpContainer, first.mContainerIterator, first.mpBegin); // We merely copy from const_iterator to iterator.
 		iterator itLast(last.mpContainer, last.mContainerIterator, last.mpBegin);
 
+		if(itFirst == itLast) // Nothing to erase, and moving [itLast, end()) onto itself would leave the elements moved from.
+			return itFirst;
+
 		typename iterator::difference_type d = eastl::distance(itFirst, itLast);
 
-		eastl::copy(itLast, end(), itFirst);
+		eastl::move(itLast, end(), itFirst);
 
 		while(d--)      // To do: improve this implementation.
 			pop_back();
@@ -1467,7 +1470,7 @@ namespace eastl
 
 	template <typename T, typename Container, typename Allocator>
 	typename ring_buffer<T, Container, Allocator>::reverse_iterator
-	ring_buffer<T, Container, Allocator>::erase(const_reverse_iterator position)
+	ring_buffer<T, Container, Allocator>::erase(const_reverse_iterator position) EA_NOEXCEPT_IF(eastl::is_nothrow_move_assignable<value_type>::value)
 	{
 		return reverse_iterator(erase((++position).base()));
 	}
@@ -1475,7 +1478,7 @@ namespace eastl
 
 	template <typename T, typename Container, typename Allocator>
 	typename ring_buffer<T, Container, Allocator>::reverse_iterator
-	ring_buffer<T, Container, Allocator>::erase(const_reverse_iterator first, const_reverse_iterator last)
+	ring_buffer<T, Container, Allocator>::erase(const_reverse_iterator first, const_reverse_iterator last) EA_NOEXCEPT_IF(eastl::is_nothrow_move_assignable<value_type>::value)
 	{
 		// Version which erases in order from first to last.
 		// difference_type i(first.base() - last.base());
@@ -1489,7 +1492,7 @@ namespace eastl
 
 
 	template <typename T, typename Container, typename Allocator>
-	void ring_buffer<T, Container, Allocator>::clear()
+	void ring_buffer<T, Container, Allocator>::clear() EA_NOEXCEPT
 	{
 		// Don't clear the container; we use its valid data for our elements.
 		mBegin = c.begin();
@@ -1500,7 +1503,7 @@ namespace eastl
 
 	template <typename T, typename Container, typename Allocator>
 	typename ring_buffer<T, Container, Allocator>::container_type&
-	ring_buffer<T, Container, Allocator>::get_container()
+	ring_buffer<T, Container, Allocator>::get_container() EA_NOEXCEPT
 	{
 		return c;
 	}
@@ -1508,14 +1511,14 @@ namespace eastl
 
 	template <typename T, typename Container, typename Allocator>
 	const typename ring_buffer<T, Container, Allocator>::container_type&
-	ring_buffer<T, Container, Allocator>::get_container() const
+	ring_buffer<T, Container, Allocator>::get_container() const EA_NOEXCEPT
 	{
 		return c;
 	}
 
 
 	template <typename T, typename Container, typename Allocator>
-	inline bool ring_buffer<T, Container, Allocator>::validate() const
+	inline bool ring_buffer<T, Container, Allocator>::validate() const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<const container_type&>().validate()))
 	{
 		if(!c.validate())  // This requires that the container implement the validate function. That pretty much 
 			return false;  // means that the container is an EASTL container and not a std STL container. 
@@ -1544,7 +1547,7 @@ namespace eastl
 
 
 	template <typename T, typename Container, typename Allocator>
-	inline int ring_buffer<T, Container, Allocator>::validate_iterator(const_iterator i) const
+	inline int ring_buffer<T, Container, Allocator>::validate_iterator(const_iterator i) const EA_NOEXCEPT
 	{
 		// To do: Replace this with a more efficient implementation if possible.
 
@@ -1609,7 +1612,7 @@ namespace eastl
 
 
 	template <typename T, typename Container, typename Allocator>
-	inline void swap(ring_buffer<T, Container, Allocator>& a, ring_buffer<T, Container, Allocator>& b)
+	inline void swap(ring_buffer<T, Container, Allocator>& a, ring_buffer<T, Container, Allocator>& b) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(a.swap(b)))
 	{
 		a.swap(b);
 	}

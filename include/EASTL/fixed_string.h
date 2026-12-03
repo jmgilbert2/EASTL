@@ -94,6 +94,7 @@ namespace eastl
 
 		using base_type::npos;
 		using base_type::append;
+		using base_type::assign;
 		using base_type::resize;
 		using base_type::clear;
 		using base_type::capacity;
@@ -114,37 +115,40 @@ namespace eastl
 		};
 
 	public:
-		fixed_string();
-		explicit fixed_string(const overflow_allocator_type& overflowAllocator);             // Only applicable if bEnableOverflow is true.
+		fixed_string() EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(base_type(fixed_allocator_type(eastl::declval<void*>()))) && EA_NOEXCEPT_EXPR(eastl::declval<fixed_allocator_type&>().set_name(eastl::declval<const char*>())));
+		// Only applicable if bEnableOverflow is true.
+		explicit fixed_string(const overflow_allocator_type& overflowAllocator) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(base_type(fixed_allocator_type(eastl::declval<void*>(), eastl::declval<const overflow_allocator_type&>()))));
 		fixed_string(const base_type& x, size_type position, size_type n = base_type::npos); // Currently we don't support overflowAllocator specification for other constructors, for simplicity.
 		fixed_string(const value_type* p, size_type n);
 		fixed_string(const value_type* p);
 		fixed_string(size_type n, const value_type& value);
-		fixed_string(const this_type& x);
-		fixed_string(const this_type& x, const overflow_allocator_type& overflowAllocator);
+		fixed_string(const this_type& x) EA_NOEXCEPT_IF(!bEnableOverflow);
+		fixed_string(const this_type& x, const overflow_allocator_type& overflowAllocator) EA_NOEXCEPT_IF(!bEnableOverflow);
 		fixed_string(const base_type& x);
 		fixed_string(const value_type* pBegin, const value_type* pEnd);
 		fixed_string(CtorDoNotInitialize, size_type n);
 		fixed_string(CtorSprintf, const value_type* pFormat, ...);
 		fixed_string(std::initializer_list<T> ilist, const overflow_allocator_type& overflowAllocator = EASTL_FIXED_STRING_DEFAULT_ALLOCATOR);
-		fixed_string(this_type&& x);
-		fixed_string(this_type&& x, const overflow_allocator_type& overflowAllocator);
+		fixed_string(this_type&& x) EA_NOEXCEPT_IF(!bEnableOverflow);
+		fixed_string(this_type&& x, const overflow_allocator_type& overflowAllocator) EA_NOEXCEPT_IF(!bEnableOverflow);
 
-		this_type& operator=(const this_type& x);
+		this_type& operator=(const this_type& x) EA_NOEXCEPT_IF(!bEnableOverflow);
 		this_type& operator=(const base_type& x);
 		this_type& operator=(const value_type* p);
 		this_type& operator=(const value_type c);
 		this_type& operator=(std::initializer_list<T> ilist);
-		this_type& operator=(this_type&& x);
+		this_type& operator=(this_type&& x) EA_NOEXCEPT_IF(!bEnableOverflow);
+		this_type& assign(this_type&& x) EA_NOEXCEPT_IF(!bEnableOverflow); // basic_string's would exchange the fixed buffers.
 
-		void swap(this_type& x);
+		void swap(this_type& x) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::fixed_swap(eastl::declval<this_type&>(), eastl::declval<this_type&>())));
 
 		void      set_capacity(size_type n);
-		void      reset_lose_memory();          // This is a unilateral reset to an initially empty state. No destructors are called, no deallocation occurs.
-		size_type max_size() const;
-		bool      full() const;                 // Returns true if the fixed space has been fully allocated. Note that if overflow is enabled, the container size can be greater than nodeCount but full() could return true because the fixed space may have a recently freed slot.
-		bool      has_overflowed() const;       // Returns true if the allocations spilled over into the overflow allocator. Meaningful only if overflow is enabled.
-		static constexpr bool can_overflow() { return bEnableOverflow; } // Returns the value of the bEnableOverflow template parameter.
+		void      shrink_to_fit() EA_NOEXCEPT_IF(!bEnableOverflow); // basic_string's would reallocate through the fixed allocator.
+		void      reset_lose_memory() EA_NOEXCEPT;          // This is a unilateral reset to an initially empty state. No destructors are called, no deallocation occurs.
+		size_type max_size() const EA_NOEXCEPT;
+		bool      full() const EA_NOEXCEPT;                 // Returns true if the fixed space has been fully allocated. Note that if overflow is enabled, the container size can be greater than nodeCount but full() could return true because the fixed space may have a recently freed slot.
+		bool      has_overflowed() const EA_NOEXCEPT;       // Returns true if the allocations spilled over into the overflow allocator. Meaningful only if overflow is enabled.
+		static constexpr bool can_overflow() EA_NOEXCEPT { return bEnableOverflow; } // Returns the value of the bEnableOverflow template parameter.
 
 		// The inherited versions of substr/left/right call the basic_string constructor,
 		// which will call the overflow allocator and fail if bEnableOverflow == false
@@ -155,7 +159,7 @@ namespace eastl
 		// OverflowAllocator
 		const overflow_allocator_type& get_overflow_allocator() const EA_NOEXCEPT;
 		overflow_allocator_type&       get_overflow_allocator() EA_NOEXCEPT;
-		void                           set_overflow_allocator(const overflow_allocator_type& allocator);
+		void                           set_overflow_allocator(const overflow_allocator_type& allocator) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<fixed_allocator_type&>().set_overflow_allocator(eastl::declval<const overflow_allocator_type&>())));
 	}; // fixed_string
 
 
@@ -167,7 +171,7 @@ namespace eastl
 	///////////////////////////////////////////////////////////////////////
 
 	template <typename T, int nodeCount, bool bEnableOverflow, typename OverflowAllocator>
-	inline fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::fixed_string()
+	inline fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::fixed_string() EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(base_type(fixed_allocator_type(eastl::declval<void*>()))) && EA_NOEXCEPT_EXPR(eastl::declval<fixed_allocator_type&>().set_name(eastl::declval<const char*>())))
 		: base_type(fixed_allocator_type(mBuffer.buffer))
 	{
 		#if EASTL_NAME_ENABLED
@@ -183,7 +187,7 @@ namespace eastl
 
 
 	template <typename T, int nodeCount, bool bEnableOverflow, typename OverflowAllocator>
-	inline fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::fixed_string(const overflow_allocator_type& overflowAllocator)
+	inline fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::fixed_string(const overflow_allocator_type& overflowAllocator) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(base_type(fixed_allocator_type(eastl::declval<void*>(), eastl::declval<const overflow_allocator_type&>()))))
 		: base_type(fixed_allocator_type(mBuffer.buffer, overflowAllocator))
 	{
 	   internalLayout().SetHeapBeginPtr(mArray);
@@ -195,7 +199,7 @@ namespace eastl
 
 
 	template <typename T, int nodeCount, bool bEnableOverflow, typename OverflowAllocator>
-	inline fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::fixed_string(const this_type& x)
+	inline fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::fixed_string(const this_type& x) EA_NOEXCEPT_IF(!bEnableOverflow)
 		: base_type(fixed_allocator_type(mBuffer.buffer))
 	{
 		get_allocator().copy_overflow_allocator(x.get_allocator());
@@ -215,7 +219,7 @@ namespace eastl
 
 
 	template <typename T, int nodeCount, bool bEnableOverflow, typename OverflowAllocator>
-	inline fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::fixed_string(const this_type& x, const overflow_allocator_type& overflowAllocator)
+	inline fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::fixed_string(const this_type& x, const overflow_allocator_type& overflowAllocator) EA_NOEXCEPT_IF(!bEnableOverflow)
 		: base_type(fixed_allocator_type(mBuffer.buffer, overflowAllocator))
 	{
 		get_allocator().copy_overflow_allocator(x.get_allocator());
@@ -403,10 +407,11 @@ namespace eastl
 
 
 	template <typename T, int nodeCount, bool bEnableOverflow, typename OverflowAllocator>
-	inline fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::fixed_string(this_type&& x)
+	inline fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::fixed_string(this_type&& x) EA_NOEXCEPT_IF(!bEnableOverflow)
 		: base_type(fixed_allocator_type(mBuffer.buffer))
 	{
 		// We copy from x instead of trade with it. We need to do so because fixed_ containers use local memory buffers.
+		// Without overflow, x's characters always fit in our buffer, so nothing allocates.
 		#if EASTL_NAME_ENABLED
 			get_allocator().set_name(x.get_allocator().get_name());
 		#endif
@@ -417,11 +422,12 @@ namespace eastl
 
 		*internalLayout().HeapBeginPtr() = 0;
 
-		append(x); // Let x destruct its own items.
+		append(x);
+		x.clear(); // Like the other containers, a moved-from fixed_string is empty.
 	}
 
 	template <typename T, int nodeCount, bool bEnableOverflow, typename OverflowAllocator>
-	inline fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::fixed_string(this_type&& x, const overflow_allocator_type& overflowAllocator)
+	inline fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::fixed_string(this_type&& x, const overflow_allocator_type& overflowAllocator) EA_NOEXCEPT_IF(!bEnableOverflow)
 		: base_type(fixed_allocator_type(mBuffer.buffer, overflowAllocator))
 	{
 		internalLayout().SetHeapBeginPtr(mArray);
@@ -430,13 +436,14 @@ namespace eastl
 
 		*internalLayout().HeapBeginPtr() = 0;
 
-		append(x); // Let x destruct its own items.
+		append(x);
+		x.clear(); // Like the other containers, a moved-from fixed_string is empty.
 	}
 
 
 	template <typename T, int nodeCount, bool bEnableOverflow, typename OverflowAllocator>
 	inline typename fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::this_type&
-	fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::operator=(const this_type& x)
+	fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::operator=(const this_type& x) EA_NOEXCEPT_IF(!bEnableOverflow)
 	{
 		if(this != &x)
 		{
@@ -505,9 +512,10 @@ namespace eastl
 
 	template <typename T, int nodeCount, bool bEnableOverflow, typename OverflowAllocator>
 	inline typename fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::
-	this_type& fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::operator=(this_type&& x)
+	this_type& fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::operator=(this_type&& x) EA_NOEXCEPT_IF(!bEnableOverflow)
 	{
 		// We copy from x instead of trade with it. We need to do so because fixed_ containers use local memory buffers.
+		// Without overflow, x's characters always fit in our buffer, so nothing allocates.
 
 		// if(static_cast<base_type*>(this) != &x) This should be impossible, so we disable it until proven otherwise.
 		{
@@ -517,17 +525,34 @@ namespace eastl
 				get_allocator() = x.get_allocator();
 			#endif
 
-			append(x); // Let x destruct its own items.
+			append(x);
+			x.clear(); // Like the other containers, a moved-from fixed_string is empty.
 		}
 		return *this;
 	}
 
 
 	template <typename T, int nodeCount, bool bEnableOverflow, typename OverflowAllocator>
-	inline void fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::swap(this_type& x)
+	inline typename fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::
+	this_type& fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::assign(this_type&& x) EA_NOEXCEPT_IF(!bEnableOverflow)
+	{
+		return operator=(eastl::move(x));
+	}
+
+
+	template <typename T, int nodeCount, bool bEnableOverflow, typename OverflowAllocator>
+	inline void fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::swap(this_type& x) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::fixed_swap(eastl::declval<this_type&>(), eastl::declval<this_type&>())))
 	{
 		// Fixed containers use a special swap that can deal with excessively large buffers.
 		eastl::fixed_swap(*this, x);
+	}
+
+
+	template <typename T, int nodeCount, bool bEnableOverflow, typename OverflowAllocator>
+	inline void fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::shrink_to_fit() EA_NOEXCEPT_IF(!bEnableOverflow)
+	{
+		// Without overflow this does nothing; with overflow, it moves overflowed contents back into the fixed buffer when they fit.
+		set_capacity(npos);
 	}
 
 
@@ -544,17 +569,21 @@ namespace eastl
 		{
 			const size_type allocSize = (n + 1); // +1 because the terminating 0 isn't included in the supplied capacity value. So now n refers the amount of memory we need.
 
-			if(can_overflow() && (((uintptr_t)internalLayout().HeapBeginPtr() != (uintptr_t)mBuffer.buffer) || (allocSize > kMaxSize))) // If we are or would be using dynamically allocated memory instead of our fixed-size member buffer...
+			if(can_overflow() && (((uintptr_t)internalLayout().HeapBeginPtr() != (uintptr_t)mBuffer.buffer) || (n > kMaxSize))) // If we are or would be using dynamically allocated memory instead of our fixed-size member buffer...
 			{
-				T* const pNewData = (allocSize <= kMaxSize) ? (T*)&mBuffer.buffer[0] : DoAllocate(allocSize);
+				T* const pNewData = (n <= kMaxSize) ? (T*)&mBuffer.buffer[0] : DoAllocate(allocSize);
 				T* const pCopyEnd = (n < nPrevSize) ? (internalLayout().HeapBeginPtr() + n) : internalLayout().HeapEndPtr();
-				CharStringUninitializedCopy(internalLayout().HeapBeginPtr(), pCopyEnd, pNewData);  // Copy [internalLayout().heap.mpBegin, pCopyEnd) to pNewData.
+				T* const pNewEnd = CharStringUninitializedCopy(internalLayout().HeapBeginPtr(), pCopyEnd, pNewData);  // Copy [internalLayout().heap.mpBegin, pCopyEnd) to pNewData.
+				*pNewEnd = 0;
 				if((uintptr_t)internalLayout().HeapBeginPtr() != (uintptr_t)mBuffer.buffer)
 					DoFree(internalLayout().HeapBeginPtr(), internalLayout().GetHeapCapacity() + 1);
 
 				internalLayout().SetHeapSize((size_type)(pCopyEnd - internalLayout().HeapBeginPtr()));
 				internalLayout().SetHeapBeginPtr(pNewData);
-				internalLayout().SetHeapCapacity(allocSize - 1);
+				if(n <= kMaxSize)
+					internalLayout().SetHeapCapacity(nodeCount - 1); // This is the default capacity for fixed_string when pointing at the fixed portion.
+				else
+					internalLayout().SetHeapCapacity(n);
 			} // Else the new capacity would be within our fixed buffer.
 			else if(n < nPrevSize) // If the newly requested capacity is less than our size, we do what vector::set_capacity does and resize, even though we actually aren't reducing the capacity.
 				resize(n);
@@ -563,7 +592,7 @@ namespace eastl
 
 
 	template <typename T, int nodeCount, bool bEnableOverflow, typename OverflowAllocator>
-	inline void fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::reset_lose_memory()
+	inline void fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::reset_lose_memory() EA_NOEXCEPT
 	{
 		internalLayout().SetHeapBeginPtr(mArray);
 		internalLayout().SetHeapSize(0);
@@ -573,14 +602,14 @@ namespace eastl
 
 	template <typename T, int nodeCount, bool bEnableOverflow, typename OverflowAllocator>
 	inline typename fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::
-	size_type fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::max_size() const
+	size_type fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::max_size() const EA_NOEXCEPT
 	{
 		return kMaxSize;
 	}
 
 
 	template <typename T, int nodeCount, bool bEnableOverflow, typename OverflowAllocator>
-	inline bool fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::full() const
+	inline bool fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::full() const EA_NOEXCEPT
 	{
 		// If size >= capacity, then we are definitely full.
 		// Also, if our size is smaller but we've switched away from mBuffer due to a previous overflow, then we are considered full.
@@ -589,7 +618,7 @@ namespace eastl
 
 
 	template <typename T, int nodeCount, bool bEnableOverflow, typename OverflowAllocator>
-	inline bool fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::has_overflowed() const
+	inline bool fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::has_overflowed() const EA_NOEXCEPT
 	{
 		// This will be incorrect for the case that bOverflowEnabled is true and the container was resized
 		// down to a small size where the fixed buffer could take over ownership of the data again.
@@ -653,7 +682,7 @@ namespace eastl
 
 	template <typename T, int nodeCount, bool bEnableOverflow, typename OverflowAllocator>
 	inline void
-	fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::set_overflow_allocator(const overflow_allocator_type& allocator)
+	fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>::set_overflow_allocator(const overflow_allocator_type& allocator) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<fixed_allocator_type&>().set_overflow_allocator(eastl::declval<const overflow_allocator_type&>())))
 	{
 		get_allocator().set_overflow_allocator(allocator);
 	}
@@ -798,7 +827,7 @@ namespace eastl
 
 	template <typename T, int nodeCount, bool bEnableOverflow, typename OverflowAllocator>
 	inline void swap(fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>& a,
-					 fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>& b)
+					 fixed_string<T, nodeCount, bEnableOverflow, OverflowAllocator>& b) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::fixed_swap(a, b)))
 	{
 		// Fixed containers use a special swap that can deal with excessively large buffers.
 		eastl::fixed_swap(a, b);

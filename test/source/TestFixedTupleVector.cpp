@@ -1580,9 +1580,40 @@ int TestFixedTupleVectorVariant()
 	return nErrorCount;
 }
 
+/////////////////////////////////////////////////////////////////////////////
+// Exception specifications (EASTL extensions): without overflow, constructing an empty fixed_tuple_vector and its observers can't throw.
+namespace
+{
+	typedef eastl::fixed_tuple_vector<8, false, int, float> FixedTupleVectorNoexcept;
+	typedef FixedTupleVectorNoexcept FTVN;
+	static_assert(noexcept(FTVN()), "fixed_tuple_vector() without overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<const FTVN&>().max_size()), "fixed_tuple_vector::max_size must be noexcept");
+	static_assert(noexcept(eastl::declval<const FTVN&>().full()), "fixed_tuple_vector::full must be noexcept");
+	static_assert(noexcept(eastl::declval<const FTVN&>().has_overflowed()), "fixed_tuple_vector::has_overflowed must be noexcept");
+	static_assert(noexcept(FTVN::can_overflow()), "fixed_tuple_vector::can_overflow must be noexcept");
+}
+
+
 int TestFixedTupleVector()
 {
 	int nErrorCount = 0;
+
+	{
+		// tuple_vector's swap and move assignment keep each fixed_tuple_vector's buffer: they exchange the elements (they
+		// exchanged the allocators, and so the buffers).
+		typedef fixed_tuple_vector<4, false, int, float> BaseOpsFixedTupleVector;
+		BaseOpsFixedTupleVector a, b;
+		a.push_back(1, 1.0f); a.push_back(2, 2.0f);
+		b.push_back(3, 3.0f); b.push_back(4, 4.0f); b.push_back(5, 5.0f);
+		BaseOpsFixedTupleVector::base_type& baseA = a;
+		baseA.swap(b);
+		EATEST_VERIFY((a.size() == 3) && (a.get<0>()[2] == 5) && (a.get<1>()[0] == 3.0f) && (b.size() == 2) && (b.get<0>()[1] == 2) && !a.has_overflowed() && !b.has_overflowed() && a.validate() && b.validate());
+		baseA.swap(b);
+		EATEST_VERIFY((a.size() == 2) && (a.get<0>()[1] == 2) && (b.size() == 3) && (b.get<0>()[2] == 5) && !a.has_overflowed() && !b.has_overflowed() && a.validate() && b.validate());
+		baseA = eastl::move(static_cast<BaseOpsFixedTupleVector::base_type&>(b));
+		EATEST_VERIFY((a.size() == 3) && (a.get<0>()[0] == 3) && !a.has_overflowed() && !b.has_overflowed() && a.validate() && b.validate());
+		static_assert(!noexcept(baseA.swap(b)), "exchanging the elements may throw");
+	}
 
 	nErrorCount += TestFixedTupleVectorVariant<2, true>();
 	nErrorCount += TestFixedTupleVectorVariant<16, true>();

@@ -13,7 +13,7 @@ namespace eastl
 
 
 	EASTL_API void fixed_pool_base::init(void* pMemory, size_t memorySize, size_t nodeSize,
-							   size_t alignment, size_t /*alignmentOffset*/)
+							   size_t alignment, size_t /*alignmentOffset*/) EA_NOEXCEPT
 	{
 		// To do: Support alignmentOffset.
 

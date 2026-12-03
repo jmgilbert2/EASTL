@@ -296,6 +296,13 @@ int TestFunctional()
 	}
 
 	{
+		// str_equal_to and str_less only read and advance pointers.
+		static_assert(noexcept(str_equal_to<const char*>()("a", "b")), "str_equal_to<const char*> must be noexcept");
+		static_assert(noexcept(str_less<const char*>()("a", "b")), "str_less<const char*> must be noexcept");
+		static_assert(!noexcept(str_less<eastl::reverse_iterator<const char*>>()(eastl::declval<eastl::reverse_iterator<const char*>>(), eastl::declval<eastl::reverse_iterator<const char*>>())), "other iterators may throw");
+	}
+
+	{
 		// str_less<const char8_t*>
 		Results<char> results8[] =
 		{

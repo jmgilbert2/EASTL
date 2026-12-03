@@ -199,9 +199,120 @@ static bool FixedStringHashMatchesString(const FixedStringType& fs)
 }
 
 
+/////////////////////////////////////////////////////////////////////////////
+// Exception specifications (EASTL extensions). Without overflow, a fixed_string never allocates from the heap, so
+// constructing it empty and its observers can't throw.
+namespace
+{
+	typedef fixed_string<char, 8, false> FixedStringNoexcept;
+	static_assert(noexcept(FixedStringNoexcept()), "fixed_string() without overflow must be noexcept");
+	static_assert(noexcept(FixedStringNoexcept(eastl::declval<const FixedStringNoexcept::overflow_allocator_type&>())), "fixed_string(const overflow_allocator_type&) without overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedStringNoexcept&>().reset_lose_memory()), "fixed_string::reset_lose_memory must be noexcept");
+	static_assert(noexcept(eastl::declval<const FixedStringNoexcept&>().max_size()), "fixed_string::max_size must be noexcept");
+	static_assert(noexcept(FixedStringNoexcept::can_overflow()), "fixed_string::can_overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedStringNoexcept&>().set_overflow_allocator(eastl::declval<const FixedStringNoexcept::overflow_allocator_type&>())), "fixed_string::set_overflow_allocator without overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<const FixedStringNoexcept&>().full()), "fixed_string::full must be noexcept");
+	static_assert(noexcept(eastl::declval<const FixedStringNoexcept&>().has_overflowed()), "fixed_string::has_overflowed must be noexcept");
+
+	// Copies and moves copy the characters into the fixed buffer: without overflow, they can't allocate.
+	typedef fixed_string<char, 8, true> FixedStringNoexceptO;
+	static_assert(noexcept(FixedStringNoexcept(eastl::declval<const FixedStringNoexcept&>())), "fixed_string(const fixed_string&) without overflow must be noexcept");
+	static_assert(noexcept(FixedStringNoexcept(eastl::declval<FixedStringNoexcept&&>())), "fixed_string(fixed_string&&) without overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedStringNoexcept&>() = eastl::declval<const FixedStringNoexcept&>()), "fixed_string::operator=(const fixed_string&) without overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedStringNoexcept&>() = eastl::declval<FixedStringNoexcept&&>()), "fixed_string::operator=(fixed_string&&) without overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedStringNoexcept&>().swap(eastl::declval<FixedStringNoexcept&>())), "fixed_string::swap without overflow must be noexcept");
+	static_assert(noexcept(eastl::swap(eastl::declval<FixedStringNoexcept&>(), eastl::declval<FixedStringNoexcept&>())), "swap(fixed_string&, fixed_string&) without overflow must be noexcept");
+	static_assert(!noexcept(FixedStringNoexceptO(eastl::declval<FixedStringNoexceptO&&>())), "with overflow, moving may allocate");
+	static_assert(!noexcept(eastl::declval<FixedStringNoexceptO&>() = eastl::declval<const FixedStringNoexceptO&>()), "with overflow, copying may allocate");
+	static_assert(!noexcept(eastl::declval<FixedStringNoexceptO&>().swap(eastl::declval<FixedStringNoexceptO&>())), "with overflow, swapping may allocate");
+}
+
+
+/////////////////////////////////////////////////////////////////////////////
+// Exception specifications (EASTL extensions): a fixed_substring only points at characters it doesn't own.
+namespace
+{
+	static_assert(noexcept(eastl::declval<eastl::fixed_substring<char>&>().assign("")), "fixed_substring::assign(const value_type*) must be noexcept");
+	static_assert(noexcept(eastl::declval<eastl::fixed_substring<char>&>() = ""), "fixed_substring::operator=(const value_type*) must be noexcept");
+	static_assert(noexcept(eastl::fixed_substring<char>("")) == (eastl::is_nothrow_default_constructible<eastl::string>::value), "fixed_substring(const value_type*) follows basic_string()");
+}
+
+
 int TestFixedString()
 {
 	int nErrorCount = 0;
+
+	{
+		// shrink_to_fit keeps the fixed buffer (basic_string's moved the characters out of it, and failed without
+		// overflow when they didn't fit its small-string buffer). With overflow, it moves overflowed characters back into
+		// the buffer when they fit.
+		const char* const pText = "a string longer than basic_string's small-string buffer";
+		fixed_string<char, 64, false> a(pText);
+		const char* const pBufferA = a.data();
+		a.shrink_to_fit();
+		EATEST_VERIFY((a == pText) && (a.capacity() == 63) && (a.data() == pBufferA) && a.validate());
+		fixed_string<char, 64, false> c("short");
+		const char* const pBufferC = c.data();
+		c.shrink_to_fit();
+		EATEST_VERIFY((c == "short") && (c.capacity() == 63) && (c.data() == pBufferC) && c.validate());
+		static_assert(noexcept(a.shrink_to_fit()), "fixed_string::shrink_to_fit without overflow must be noexcept");
+
+		fixed_string<char, 8, true> b;
+		const char* const pBufferB = b.data();
+		b = pText;
+		EATEST_VERIFY(b.has_overflowed());
+		b.resize(3);
+		b.shrink_to_fit();
+		EATEST_VERIFY((b == "a s") && (b.data() == pBufferB) && !b.has_overflowed() && b.validate());
+		static_assert(!noexcept(b.shrink_to_fit()), "with overflow, shrink_to_fit may allocate");
+
+		// The fixed buffer holds max_size() characters, and its whole capacity is available again once they're back in it
+		// (set_capacity compared one more than the size with max_size(), and recorded the size as the capacity, so that
+		// the next character went to the heap).
+		fixed_string<char, 8, true> d;
+		const char* const pBufferD = d.data();
+		d = pText;
+		d.resize(7);
+		d.shrink_to_fit();
+		EATEST_VERIFY((d == "a strin") && (d.data() == pBufferD) && !d.has_overflowed() && (d.capacity() == 7) && d.validate());
+		d = pText;
+		d.resize(2);
+		d.shrink_to_fit();
+		d += "abcde";
+		EATEST_VERIFY((d == "a abcde") && (d.data() == pBufferD) && !d.has_overflowed() && d.validate());
+	}
+
+	{
+		// The moves leave the source empty, like the other containers'.
+		eastl::fixed_string<char, 16, false> a("abc");
+		eastl::fixed_string<char, 16, false> b(eastl::move(a));
+		EATEST_VERIFY(a.empty() && (b == "abc"));
+		eastl::fixed_string<char, 16, false> c;
+		c = eastl::move(b);
+		EATEST_VERIFY(b.empty() && (c == "abc"));
+
+		// assign(fixed_string&&) moves the characters too, and each string keeps its own buffer (basic_string's exchanged
+		// the strings with their allocators, so that each one used the other's fixed buffer).
+		eastl::fixed_string<char, 16> d("dest"), e("source");
+		const char* const pBufferD = d.data();
+		const char* const pBufferE = e.data();
+		d.assign(eastl::move(e));
+		EATEST_VERIFY(e.empty() && (d == "source") && (d.data() == pBufferD) && (e.data() == pBufferE) && d.validate() && e.validate());
+
+		// So do basic_string's, which most string functions return (they exchanged the allocators, and so the buffers):
+		// they exchange or copy the characters.
+		eastl::fixed_string<char, 16> f("dest"), g("source");
+		const char* const pBufferF = f.data();
+		const char* const pBufferG = g.data();
+		f.assign("replacement").assign(eastl::move(g));
+		EATEST_VERIFY((f == "source") && (f.data() == pBufferF) && (g.data() == pBufferG) && f.validate() && g.validate());
+		g = "a longer one";
+		f.append("!").swap(g);
+		EATEST_VERIFY((f == "a longer one") && (g == "source!") && (f.data() == pBufferF) && (g.data() == pBufferG) && f.validate() && g.validate());
+		f.append("?").swap(g);
+		EATEST_VERIFY((f == "source!") && (g == "a longer one?") && (f.data() == pBufferF) && (g.data() == pBufferG) && f.validate() && g.validate());
+		static_assert(!noexcept(eastl::declval<eastl::fixed_string<char, 16>::base_type&>().swap(eastl::declval<eastl::fixed_string<char, 16>::base_type&>())), "exchanging the characters may allocate");
+	}
 
 	{
 		fixed_string<char, 64>::CtorSprintf cs;
@@ -427,13 +538,13 @@ int TestFixedString()
 
 		fs9.set_capacity(1);
 		EATEST_VERIFY(fs9.size() == 1);
-		EATEST_VERIFY(fs9.capacity() < fs9.max_size()); // We don't test for capacity == 1, because with fixed_strings, the fixed-size capacity is the lowest it ever gets.
+		EATEST_VERIFY(fs9.capacity() == fs9.max_size()); // We don't test for capacity == 1, because with fixed_strings, the fixed-size capacity is the lowest it ever gets.
 		EATEST_VERIFY(fs9.full() == false);
 		EATEST_VERIFY(fs9.has_overflowed() == false);
 
 		fs9.set_capacity(0);
 		EATEST_VERIFY(fs9.size() == 0);
-		EATEST_VERIFY(fs9.capacity() < fs9.max_size()); // We don't test for capacity == 1, because with fixed_strings, the fixed-size capacity is the lowest it ever gets.
+		EATEST_VERIFY(fs9.capacity() == fs9.max_size()); // We don't test for capacity == 1, because with fixed_strings, the fixed-size capacity is the lowest it ever gets.
 		EATEST_VERIFY(fs9.full() == false);
 		EATEST_VERIFY(fs9.has_overflowed() == false);
 
@@ -443,6 +554,15 @@ int TestFixedString()
 		fs88.resize(capacity);
 		fs88.set_capacity(capacity * 2);
 		EATEST_VERIFY(fs88.capacity() >= (capacity * 2));
+
+		// set_capacity terminates the characters it moves to a new block.
+		fixed_string<char, 8, true> fsTerm("abcdefg"); // Fills the fixed buffer.
+		fsTerm += "hijk";                               // Overflows onto the heap.
+		fsTerm.resize(3);
+		fsTerm.set_capacity(3);                         // Back into the fixed buffer, whose fourth character is still 'd'.
+		EATEST_VERIFY((fsTerm == "abc") && (fsTerm.c_str()[3] == 0) && !fsTerm.has_overflowed() && fsTerm.validate());
+		fsTerm.set_capacity(20);                        // Onto the heap.
+		EATEST_VERIFY((fsTerm == "abc") && (fsTerm.c_str()[3] == 0) && fsTerm.has_overflowed() && fsTerm.validate());
 
 		// void reset_lose_memory();
 		fs6.reset_lose_memory();

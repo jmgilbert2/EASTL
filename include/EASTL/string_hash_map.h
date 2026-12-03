@@ -57,24 +57,26 @@ public:
 	typedef typename base::base_type::value_type value_type;
 	typedef typename base::mapped_type mapped_type;
 
-	string_hash_map() : base(allocator_type()) {}
-	explicit string_hash_map(const allocator_type& allocator) : base(allocator) {}
+	string_hash_map() EA_NOEXCEPT_IF((eastl::is_nothrow_default_constructible<allocator_type>::value && eastl::is_nothrow_constructible<base, const allocator_type&>::value)) : base(allocator_type()) {}
+	explicit string_hash_map(const allocator_type& allocator) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<base, const allocator_type&>::value)) : base(allocator) {}
 
 	// Note/warning: the copy constructor does not copy the underlying allocator instance. This
 	// is different from what hash_map does.
 	string_hash_map(const string_hash_map& src, const allocator_type& allocator = allocator_type());
+	string_hash_map(string_hash_map&& x) EA_NOEXCEPT_IF(eastl::is_nothrow_move_constructible<base>::value); // Takes x's nodes and keys, with the allocator that allocated them.
 						~string_hash_map();
 
-	void				clear();
-    void				clear(bool clearBuckets);
+	void				clear() EA_NOEXCEPT;
+    void				clear(bool clearBuckets) EA_NOEXCEPT;
 
 	this_type&			operator=(const this_type& x);
+	this_type&			operator=(this_type&& x) EA_NOEXCEPT_IF(eastl::is_nothrow_move_assignable<base>::value);
 
 	insert_return_type	 insert(const char* key, const T& value);
 	insert_return_type	 insert(const char* key);
 	pair<iterator, bool> insert_or_assign(const char* key, const T& value);
-	iterator			 erase(const_iterator position);
-	size_type			 erase(const char* key);
+	iterator			 erase(const_iterator position) EA_NOEXCEPT;
+	size_type			 erase(const char* key) EA_NOEXCEPT_IF((eastl::is_nothrow_invocable_v<const Hash&, const char* const&> && eastl::is_nothrow_invocable_v<const Predicate&, const char* const&, const char* const&>));
 	mapped_type&		 operator[](const char* key);
 
 	// Note: the `emplace` methods are restricted to take the key directly as a first
@@ -94,7 +96,7 @@ public:
 
 private:
 	char*				strduplicate(const char* str);
-	void				free(const char* str);
+	void				free(const char* str) EA_NOEXCEPT;
 
 	// Not implemented right now
 	// insert_return_type	insert(const value_type& value);
@@ -118,7 +120,7 @@ string_hash_map<T, Hash, Predicate, Allocator>::~string_hash_map()
 }
 
 template<typename T, typename Hash, typename Predicate, typename Allocator>
-void string_hash_map<T, Hash, Predicate, Allocator>::clear()
+void string_hash_map<T, Hash, Predicate, Allocator>::clear() EA_NOEXCEPT
 {
 	for (const_iterator i=base::base_type::begin(), e=base::base_type::end(); i!=e; ++i)
 		free(i->first);
@@ -126,7 +128,7 @@ void string_hash_map<T, Hash, Predicate, Allocator>::clear()
 }
 
 template<typename T, typename Hash, typename Predicate, typename Allocator>
-void string_hash_map<T, Hash, Predicate, Allocator>::clear(bool clearBuckets)
+void string_hash_map<T, Hash, Predicate, Allocator>::clear(bool clearBuckets) EA_NOEXCEPT
 {
 	for (const_iterator i=base::base_type::begin(), e=base::base_type::end(); i!=e; ++i)
 		free(i->first);
@@ -140,6 +142,24 @@ string_hash_map<T, Hash, Predicate, Allocator>::operator=(const this_type& x)
 	allocator_type allocator = base::base_type::get_allocator();
 	this->~this_type();
 	new (this) this_type(x, allocator);
+	return *this;
+}
+
+template<typename T, typename Hash, typename Predicate, typename Allocator>
+string_hash_map<T, Hash, Predicate, Allocator>::string_hash_map(string_hash_map&& x) EA_NOEXCEPT_IF(eastl::is_nothrow_move_constructible<base>::value)
+	: base(eastl::move(x))
+{
+}
+
+template<typename T, typename Hash, typename Predicate, typename Allocator>
+typename string_hash_map<T, Hash, Predicate, Allocator>::this_type&
+string_hash_map<T, Hash, Predicate, Allocator>::operator=(this_type&& x) EA_NOEXCEPT_IF(eastl::is_nothrow_move_assignable<base>::value)
+{
+	if (this != &x)
+	{
+		clear();                         // Frees our keys with our allocator.
+		base::operator=(eastl::move(x)); // Takes x's nodes and keys, with the allocator that allocated them, and leaves x empty.
+	}
 	return *this;
 }
 
@@ -183,7 +203,7 @@ string_hash_map<T, Hash, Predicate, Allocator>::insert_or_assign(const char* key
 
 template<typename T, typename Hash, typename Predicate, typename Allocator>
 typename string_hash_map<T, Hash, Predicate, Allocator>::iterator
-string_hash_map<T, Hash, Predicate, Allocator>::erase(const_iterator position)
+string_hash_map<T, Hash, Predicate, Allocator>::erase(const_iterator position) EA_NOEXCEPT
 {
 	const char* key = position->first;
 	iterator result = base::base_type::erase(position);
@@ -193,7 +213,7 @@ string_hash_map<T, Hash, Predicate, Allocator>::erase(const_iterator position)
 
 template<typename T, typename Hash, typename Predicate, typename Allocator>
 typename string_hash_map<T, Hash, Predicate, Allocator>::size_type
-string_hash_map<T, Hash, Predicate, Allocator>::erase(const char* key)
+string_hash_map<T, Hash, Predicate, Allocator>::erase(const char* key) EA_NOEXCEPT_IF((eastl::is_nothrow_invocable_v<const Hash&, const char* const&> && eastl::is_nothrow_invocable_v<const Predicate&, const char* const&, const char* const&>))
 {
     const iterator it(base::base_type::find(key));
 
@@ -284,9 +304,17 @@ string_hash_map<T, Hash, Predicate, Allocator>::strduplicate(const char* str)
 
 template<typename T, typename Hash, typename Predicate, typename Allocator>
 void
-string_hash_map<T, Hash, Predicate, Allocator>::free(const char* str)
+string_hash_map<T, Hash, Predicate, Allocator>::free(const char* str) EA_NOEXCEPT
 {
 	EASTLFree(base::base_type::get_allocator(), (void*)str, 0);
+}
+
+
+// The generic swap would move through a temporary; this swaps the maps' nodes, keys and allocators.
+template<typename T, typename Hash, typename Predicate, typename Allocator>
+inline void swap(string_hash_map<T, Hash, Predicate, Allocator>& a, string_hash_map<T, Hash, Predicate, Allocator>& b) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(a.swap(b)))
+{
+	a.swap(b);
 }
 
 

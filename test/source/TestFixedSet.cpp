@@ -51,10 +51,40 @@ typedef eastl::fixed_multiset<TestObject, kContainerSize> VMS4;
 ///////////////////////////////////////////////////////////////////////////////
 
 
+///////////////////////////////////////////////////////////////////////////////
+// Exception specifications (EASTL extensions). Without overflow, a fixed_set never allocates from the heap, so
+// constructing it empty and its observers can't throw.
+namespace
+{
+	typedef fixed_set<int, 8, false> FixedSetNoexcept;
+	static_assert(noexcept(FixedSetNoexcept()), "fixed_set() without overflow must be noexcept");
+	static_assert(noexcept(FixedSetNoexcept(eastl::declval<const FixedSetNoexcept::overflow_allocator_type&>())), "fixed_set(const overflow_allocator_type&) without overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedSetNoexcept&>().reset_lose_memory()), "fixed_set::reset_lose_memory must be noexcept");
+	static_assert(noexcept(eastl::declval<const FixedSetNoexcept&>().max_size()), "fixed_set::max_size must be noexcept");
+	static_assert(noexcept(FixedSetNoexcept::can_overflow()), "fixed_set::can_overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedSetNoexcept&>().set_overflow_allocator(eastl::declval<const FixedSetNoexcept::overflow_allocator_type&>())), "fixed_set::set_overflow_allocator without overflow must be noexcept");
+	static_assert(noexcept(FixedSetNoexcept(eastl::declval<const FixedSetNoexcept::key_compare&>())), "fixed_set(const Compare&) without overflow must be noexcept");
+}
+
+
 EA_DISABLE_VC_WARNING(6262)
 int TestFixedSet()
 {
 	int nErrorCount = 0;
+
+	{
+		// The moves move each element into a node of the same tree shape and leave the source empty.
+		typedef eastl::fixed_set<TestObject, 4, false> FixedSetTO;
+		FixedSetTO a;
+		for (int i = 0; i < 3; ++i)
+			a.insert(TestObject(i));
+		const int64_t copyCount = TestObject::sTOCopyCtorCount;
+		FixedSetTO b(eastl::move(a));
+		FixedSetTO c;
+		c = eastl::move(b);
+		VERIFY(TestObject::sTOCopyCtorCount == copyCount);
+		VERIFY(a.empty() && b.empty() && (c.size() == 3) && (c.begin()->mX == 0) && c.validate());
+	}
 
 	#ifndef EA_COMPILER_NO_STANDARD_CPP_LIBRARY
 		{   // Test construction

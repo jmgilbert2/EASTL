@@ -66,6 +66,55 @@ struct EA_REMOVE_AT_2025_OCT LessNonTransparent
 };
 
 
+///////////////////////////////////////////////////////////////////////////////
+// Exception specifications: at least as noexcept as MSVC STL's flat_set (move construction, move assignment, swap),
+// for EASTL's bodies, which swap the comparators. Constructing an empty container, erasing by position and the
+// comparator accessors can't throw either.
+namespace
+{
+	struct VectorSetNothrowCompare
+	{
+		bool operator()(int a, int b) const noexcept { return a < b; }
+	};
+
+	struct VectorSetThrowingCompare // Constructing, copying, moving, swapping and comparing may throw.
+	{
+		VectorSetThrowingCompare() {}
+		VectorSetThrowingCompare(const VectorSetThrowingCompare&) noexcept(false) {}
+		VectorSetThrowingCompare(VectorSetThrowingCompare&&) noexcept(false) {}
+		VectorSetThrowingCompare& operator=(const VectorSetThrowingCompare&) noexcept(false) { return *this; }
+		VectorSetThrowingCompare& operator=(VectorSetThrowingCompare&&) noexcept(false) { return *this; }
+		bool operator()(int a, int b) const noexcept(false) { return a < b; }
+	};
+
+	template <typename C, bool kNothrowCompare>
+	struct VectorSetNoexceptChecks
+	{
+		typedef typename C::const_iterator CI;
+		typedef typename C::allocator_type A;
+
+		static_assert(noexcept(C(eastl::declval<C&&>())) == kNothrowCompare, "container(container&&)");
+		static_assert(noexcept(eastl::declval<C&>() = eastl::declval<C&&>()) == kNothrowCompare, "container::operator=(container&&)");
+		static_assert(noexcept(eastl::declval<C&>().swap(eastl::declval<C&>())) == kNothrowCompare, "container::swap");
+		static_assert(noexcept(eastl::swap(eastl::declval<C&>(), eastl::declval<C&>())) == kNothrowCompare, "swap(container&, container&)");
+		static_assert(noexcept(C()) == (kNothrowCompare && noexcept(A(""))), "container()");
+		static_assert(noexcept(C(eastl::declval<const A&>())) == kNothrowCompare, "container(const allocator_type&)");
+		static_assert(noexcept(C(eastl::declval<const typename C::key_compare&>(), eastl::declval<const A&>())) == kNothrowCompare, "container(const key_compare&, const allocator_type&)");
+
+		static_assert(noexcept(eastl::declval<const C&>().key_comp()), "container::key_comp must be noexcept");
+		static_assert(noexcept(eastl::declval<C&>().value_comp()), "container::value_comp must be noexcept");
+		static_assert(noexcept(eastl::declval<C&>().erase(eastl::declval<CI>())), "container::erase(const_iterator) must be noexcept");
+		static_assert(noexcept(eastl::declval<C&>().erase(eastl::declval<CI>(), eastl::declval<CI>())), "container::erase(const_iterator, const_iterator) must be noexcept");
+		static_assert(noexcept(eastl::declval<C&>().erase(eastl::declval<typename C::const_reverse_iterator>())), "container::erase(const_reverse_iterator) must be noexcept");
+	};
+
+	template struct VectorSetNoexceptChecks<eastl::vector_set<int, VectorSetNothrowCompare>, true>;
+	template struct VectorSetNoexceptChecks<eastl::vector_multiset<int, VectorSetNothrowCompare>, true>;
+	template struct VectorSetNoexceptChecks<eastl::vector_set<int, VectorSetThrowingCompare>, false>;
+	template struct VectorSetNoexceptChecks<eastl::vector_multiset<int, VectorSetThrowingCompare>, false>;
+}
+
+
 int TestVectorSet()
 {
 	int nErrorCount = 0;

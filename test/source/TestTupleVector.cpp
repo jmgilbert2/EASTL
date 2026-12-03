@@ -25,9 +25,126 @@ namespace TestTupleVectorInternal
 	int SwapCounter::sSwaps = 0;
 }
 
+/////////////////////////////////////////////////////////////////////////////
+// Exception specifications (EASTL extensions): moving, swapping, popping and erasing only move elements and pointers.
+namespace
+{
+	typedef eastl::tuple_vector<int, float> TupleVectorNoexcept;
+	typedef TupleVectorNoexcept TVN;
+	static_assert(noexcept(TVN(eastl::declval<const EASTLAllocatorType&>())), "tuple_vector(const allocator_type&) must be noexcept");
+	static_assert(noexcept(TVN(eastl::declval<TVN&&>())), "tuple_vector(tuple_vector&&) must be noexcept");
+	static_assert(noexcept(eastl::declval<TVN&>() = eastl::declval<TVN&&>()), "tuple_vector::operator=(tuple_vector&&) must be noexcept");
+	static_assert(noexcept(eastl::declval<TVN&>().swap(eastl::declval<TVN&>())), "tuple_vector::swap must be noexcept");
+	static_assert(noexcept(eastl::declval<TVN&>().pop_back()), "tuple_vector::pop_back must be noexcept");
+	static_assert(noexcept(eastl::declval<TVN&>().erase(eastl::declval<TVN::const_iterator>())), "tuple_vector::erase must be noexcept");
+	static_assert(noexcept(eastl::declval<TVN&>().erase_unsorted(eastl::declval<TVN::const_iterator>())), "tuple_vector::erase_unsorted must be noexcept");
+	static_assert(noexcept(eastl::declval<TVN&>().front()), "tuple_vector::front must be noexcept");
+	static_assert(noexcept(eastl::declval<TVN&>()[0]), "tuple_vector::operator[] must be noexcept (only at() throws)");
+	static_assert(noexcept(eastl::declval<const TVN&>()[0]), "tuple_vector::operator[] const must be noexcept (only at() throws)");
+	static_assert(noexcept(eastl::declval<TVN&>().template get<0>()), "tuple_vector::get<I> must be noexcept");
+	static_assert(noexcept(++eastl::declval<TVN::iterator&>()), "TupleVecIter::operator++ must be noexcept");
+	static_assert(noexcept(*eastl::declval<const TVN::iterator&>()), "TupleVecIter::operator* must be noexcept");
+}
+
+namespace
+{
+	// An element whose copies, moves and assignments throw once sThrowAfter more of them have run (never if it's -1),
+	// and which counts the live objects.
+	struct TupleVecThrower
+	{
+		TupleVecThrower(int x = 0) : mX(x) { ++sLive; }
+		TupleVecThrower(const TupleVecThrower& x) : mX(x.mX) { Count(); ++sLive; }
+		TupleVecThrower(TupleVecThrower&& x) : mX(x.mX) { Count(); ++sLive; }
+		TupleVecThrower& operator=(const TupleVecThrower& x) { Count(); mX = x.mX; return *this; }
+		TupleVecThrower& operator=(TupleVecThrower&& x) { Count(); mX = x.mX; return *this; }
+		~TupleVecThrower() { --sLive; }
+
+		static void Count()
+		{
+			#if EASTL_EXCEPTIONS_ENABLED
+				if ((sThrowAfter >= 0) && (sThrowAfter-- == 0))
+					throw 1;
+			#endif
+		}
+
+		int mX;
+		static int sLive;
+		static int sThrowAfter;
+	};
+	int TupleVecThrower::sLive = 0;
+	int TupleVecThrower::sThrowAfter = -1;
+
+	// An allocator that counts its live blocks and is equal only to allocators with the same id.
+	struct TupleVecCountingAllocator
+	{
+		explicit TupleVecCountingAllocator(const char* = nullptr) : mId(0) {}
+		explicit TupleVecCountingAllocator(int id) : mId(id) {}
+
+		void* allocate(size_t n, int = 0) { ++sLive; return malloc(n); }
+		void* allocate(size_t n, size_t, size_t, int = 0) { ++sLive; return malloc(n); }
+		void deallocate(void* p, size_t) { --sLive; free(p); }
+		const char* get_name() const { return "TupleVecCountingAllocator"; }
+		void set_name(const char*) {}
+
+		int mId;
+		static int sLive;
+	};
+	int TupleVecCountingAllocator::sLive = 0;
+
+	inline bool operator==(const TupleVecCountingAllocator& a, const TupleVecCountingAllocator& b) { return a.mId == b.mId; }
+}
+
+
 int TestTupleVector()
 {
 	int nErrorCount = 0;
+
+	#if EASTL_EXCEPTIONS_ENABLED
+	{
+		// When copying or moving an element throws, tuple_vector leaves no element or block behind and keeps its size: its
+		// constructors didn't clean up (their destructor doesn't run), push_back and the insertions counted the elements
+		// before constructing them, reallocation destroyed each leaf's old elements as soon as they were moved, and emplace
+		// destroyed an element before constructing its replacement.
+		typedef tuple_vector_alloc<TupleVecCountingAllocator, int, TupleVecThrower> ThrowingTupleVec;
+		{
+			ThrowingTupleVec a(TupleVecCountingAllocator(1));
+			a.reserve(4);
+			a.push_back(1, TupleVecThrower(1));
+			a.push_back(2, TupleVecThrower(2));
+			a.push_back(3, TupleVecThrower(3));
+			const int blocks = TupleVecCountingAllocator::sLive;
+			int nThrows = 0;
+
+			TupleVecThrower::sThrowAfter = 1;
+			try { ThrowingTupleVec b(a); } catch(int) { ++nThrows; }
+			TupleVecThrower::sThrowAfter = 1;
+			try { ThrowingTupleVec b(eastl::move(a), TupleVecCountingAllocator(2)); } catch(int) { ++nThrows; }
+			EATEST_VERIFY((nThrows == 2) && (TupleVecThrower::sLive == 3) && (TupleVecCountingAllocator::sLive == blocks) && (a.size() == 3) && a.validate());
+
+			TupleVecThrower::sThrowAfter = 0;
+			try { a.push_back(4, TupleVecThrower(4)); } catch(int) { ++nThrows; }
+			EATEST_VERIFY((nThrows == 3) && (TupleVecThrower::sLive == 3) && (a.size() == 3) && a.validate());
+
+			a.push_back(4, TupleVecThrower(4)); // Fills the capacity.
+			TupleVecThrower::sThrowAfter = 2;
+			try { a.push_back(5, TupleVecThrower(5)); } catch(int) { ++nThrows; } // The reallocation copies the elements, whose move may throw.
+			EATEST_VERIFY((nThrows == 4) && (TupleVecThrower::sLive == 4) && (TupleVecCountingAllocator::sLive == blocks) && (a.size() == 4) && (a.capacity() == 4) && (a.get<1>()[3].mX == 4) && a.validate());
+
+			a.reserve(8);
+			TupleVecThrower::sThrowAfter = 1;
+			try { a.emplace(a.begin() + 1, 9, TupleVecThrower(9)); } catch(int) { ++nThrows; }
+			TupleVecThrower::sThrowAfter = 1;
+			try { a.insert(a.begin() + 1, 2, 9, TupleVecThrower(9)); } catch(int) { ++nThrows; }
+			EATEST_VERIFY((nThrows == 6) && (TupleVecThrower::sLive == 4) && (a.size() == 4) && a.validate());
+
+			TupleVecThrower::sThrowAfter = 0;
+			try { a.erase(a.begin()); } catch(int) { ++nThrows; } // The elements past the new end are destroyed anyway.
+			EATEST_VERIFY((nThrows == 7) && (TupleVecThrower::sLive == 3) && (a.size() == 3) && a.validate());
+			TupleVecThrower::sThrowAfter = -1;
+		}
+		EATEST_VERIFY((TupleVecThrower::sLive == 0) && (TupleVecCountingAllocator::sLive == 0));
+	}
+	#endif
 
 	// Test push-backs and accessors
 	{
@@ -1652,6 +1769,25 @@ int TestTupleVector()
 		}
 		EATEST_VERIFY(TestObject::IsClear());
 		TestObject::Reset();
+	}
+
+	// Allocator-extended move with unequal allocators: the elements move into storage from the given allocator and x
+	// is left empty (before, they were destroyed and the new container stayed empty).
+	{
+		typedef tuple_vector_alloc<InstanceAllocator, int, TestObject> TupleVecInstance;
+		{
+			TupleVecInstance x(InstanceAllocator((uint8_t)1));
+			x.push_back(1, TestObject(1));
+			x.push_back(2, TestObject(2));
+			const int64_t copyCount = TestObject::sTOCopyCtorCount;
+
+			TupleVecInstance y(eastl::move(x), InstanceAllocator((uint8_t)2));
+			EATEST_VERIFY((y.size() == 2) && (y.get<0>()[0] == 1) && (y.get<0>()[1] == 2) && (y.get<1>()[1].mX == 2));
+			EATEST_VERIFY(y.get_allocator() == InstanceAllocator((uint8_t)2));
+			EATEST_VERIFY(x.empty() && x.validate() && y.validate());
+			EATEST_VERIFY(TestObject::sTOCopyCtorCount == copyCount);
+		}
+		EATEST_VERIFY_MSG(InstanceAllocator::reset_all(), "tuple_vector storage should be freed by the allocator that allocated it.");
 	}
 
 	// Test allocator manipulation

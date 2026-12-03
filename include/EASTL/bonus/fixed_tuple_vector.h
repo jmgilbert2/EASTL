@@ -55,11 +55,11 @@ private:
 	aligned_buffer_type mBuffer;
 
 public:
-	fixed_tuple_vector()
+	fixed_tuple_vector() EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(fixed_allocator_type(eastl::declval<void*>())))
 		: base_type(fixed_allocator_type(mBuffer.buffer), mBuffer.buffer, nodeCount, fixed_allocator_type::kNodeSize)
 	{ }
 
-	explicit fixed_tuple_vector(const overflow_allocator_type& allocator)
+	explicit fixed_tuple_vector(const overflow_allocator_type& allocator) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(fixed_allocator_type(eastl::declval<void*>(), eastl::declval<const overflow_allocator_type&>())))
 		: base_type(fixed_allocator_type(mBuffer.buffer, allocator), mBuffer.buffer, nodeCount, fixed_allocator_type::kNodeSize)
 	{ }
 
@@ -172,7 +172,7 @@ public:
 		// then we can do a fast pointer swap instead of content swap.
 		if ((has_overflowed() && x.has_overflowed()) && (get_overflow_allocator() == x.get_overflow_allocator()))
 		{
-			base_type::swap(x);
+			base_type::DoSwap(x); // Both blocks are from equal overflow allocators, so the storage can be exchanged.
 		}
 		else
 		{
@@ -182,18 +182,18 @@ public:
 	}
 
 	// Returns the max fixed size, which is the user-supplied nodeCount parameter.
-	size_type max_size() const { return nodeCount; }
+	size_type max_size() const EA_NOEXCEPT { return nodeCount; }
 	// Returns true if the fixed space has been fully allocated. Note that if overflow is enabled,
 	// the container size can be greater than nodeCount but full() could return true because the
 	// fixed space may have a recently freed slot.
-	bool full() const { return (base_type::mNumElements >= nodeCount) || ((void*)base_type::mpData != (void*)mBuffer.buffer);	}
+	bool full() const EA_NOEXCEPT { return (base_type::mNumElements >= nodeCount) || ((void*)base_type::mpData != (void*)mBuffer.buffer);	}
 	// Returns true if the allocations spilled over into the overflow allocator. Meaningful
 	// only if overflow is enabled.
-	bool has_overflowed() const { return ((void*)base_type::mpData != (void*)mBuffer.buffer); }
+	bool has_overflowed() const EA_NOEXCEPT { return ((void*)base_type::mpData != (void*)mBuffer.buffer); }
 	// Returns the value of the bEnableOverflow template parameter.
-	static constexpr bool can_overflow() { return bEnableOverflow; }
+	static constexpr bool can_overflow() EA_NOEXCEPT { return bEnableOverflow; }
 
-	const overflow_allocator_type& get_overflow_allocator() const { return base_type::get_allocator().get_overflow_allocator(); }
+	const overflow_allocator_type& get_overflow_allocator() const EA_NOEXCEPT { return base_type::get_allocator().get_overflow_allocator(); }
 };
 
 

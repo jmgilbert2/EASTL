@@ -560,6 +560,32 @@ static int TestBitVectorHelper(eastl_size_t startCapacity = 0)
 		bv0.erase(bv0.rbegin(), bv0.rend());
 		EATEST_VERIFY(bv0.empty());
 
+		// erase drops the container's words past the new end.
+		{
+			const eastl_size_t kWordBits = 8 * sizeof(bitvector<>::element_type);
+			bitvector<> bv1(kWordBits + 2, true);
+			bv1.back() = false;
+			EATEST_VERIFY(bv1.get_container().size() == 2);
+			bv1.erase(bv1.begin(), bv1.begin() + 3);
+			EATEST_VERIFY((bv1.size() == kWordBits - 1) && (bv1.get_container().size() == 1) && (bv1.back() == false) && bv1.validate());
+			bv1.erase(bv1.begin() + 1, bv1.end());
+			EATEST_VERIFY((bv1.size() == 1) && (bv1.get_container().size() == 1) && (bv1[0] == true) && bv1.validate());
+			bv1.erase(bv1.rbegin());
+			EATEST_VERIFY(bv1.empty() && bv1.get_container().empty() && bv1.validate());
+		}
+
+		// end() is valid when the size is a multiple of the word size (the word past the end isn't read).
+		{
+			const eastl_size_t kWordBits = 8 * sizeof(bitvector<>::element_type);
+			bitvector<> bv2(2 * kWordBits, false);
+			bv2.resize(kWordBits); // The second word stays allocated, with its bits clear.
+			EATEST_VERIFY(bv2.validate_iterator(bv2.end()) == (isf_valid | isf_current));
+			EATEST_VERIFY(bv2.validate_iterator(bv2.begin()) == (isf_valid | isf_current | isf_can_dereference));
+			EATEST_VERIFY(bv2.validate_iterator(bv2.end() + 1) == isf_none);
+			bv2.erase(bv2.begin() + 1, bv2.end()); // Its debug checks validate end().
+			EATEST_VERIFY((bv2.size() == 1) && bv2.validate());
+		}
+
 
 		// template <typename InputIterator> Not yet implemented. See below for disabled definition.
 		// void      insert(iterator position, InputIterator first, InputIterator last);
@@ -590,6 +616,38 @@ static int TestBitVectorHelper(eastl_size_t startCapacity = 0)
 		MallocAllocator::mpLastAllocation = NULL;
 	}
 	return 0;
+}
+
+
+/////////////////////////////////////////////////////////////////////////////
+// Exception specifications (EASTL extensions): the bit references and iterators, element access and the members that only use the container's noexcept members.
+namespace
+{
+	typedef eastl::bitvector<> BitVectorNoexcept;
+	typedef BitVectorNoexcept BVN;
+	static_assert(noexcept(BVN()) == (eastl::is_nothrow_default_constructible<BVN::container_type>::value), "bitvector() follows its container");
+	static_assert(noexcept(eastl::declval<BVN&>().swap(eastl::declval<BVN&>())), "bitvector::swap must be noexcept");
+	static_assert(noexcept(eastl::swap(eastl::declval<BVN&>(), eastl::declval<BVN&>())), "swap(bitvector&, bitvector&) must be noexcept");
+	static_assert(noexcept(eastl::declval<BVN&>().pop_back()), "bitvector::pop_back must be noexcept");
+	static_assert(noexcept(eastl::declval<BVN&>().clear()), "bitvector::clear must be noexcept");
+	static_assert(noexcept(eastl::declval<const BVN&>().validate()), "bitvector::validate must be noexcept");
+	static_assert(noexcept(eastl::declval<BVN&>().front()), "bitvector::front must be noexcept");
+	static_assert(noexcept(eastl::declval<const BVN&>().back()), "bitvector::back must be noexcept");
+	static_assert(noexcept(eastl::declval<BVN&>()[0]), "bitvector::operator[] must be noexcept");
+	static_assert(noexcept(eastl::declval<const BVN&>().test(0, false)), "bitvector::test must be noexcept");
+	static_assert(noexcept(eastl::declval<const BVN&>().any()), "bitvector::any must be noexcept");
+	static_assert(noexcept(eastl::declval<const BVN&>().all()), "bitvector::all must be noexcept");
+	static_assert(noexcept(eastl::declval<BVN&>().get_container()), "bitvector::get_container must be noexcept");
+	static_assert(noexcept(eastl::declval<BVN::reference&>() = true), "bitvector_reference::operator=(bool) must be noexcept");
+	static_assert(noexcept(bool(eastl::declval<const BVN::reference&>())), "bitvector_reference::operator bool must be noexcept");
+	static_assert(noexcept(++eastl::declval<BVN::iterator&>()), "bitvector_iterator::operator++ must be noexcept");
+	static_assert(noexcept(*eastl::declval<const BVN::iterator&>()), "bitvector_iterator::operator* must be noexcept");
+	static_assert(noexcept(eastl::declval<const BVN::const_iterator&>() < eastl::declval<const BVN::const_iterator&>()), "bitvector_const_iterator::operator< must be noexcept");
+	static_assert(!noexcept(eastl::declval<BVN&>().push_back(true)), "push_back may allocate");
+	static_assert(noexcept(eastl::declval<BVN&>().erase(eastl::declval<BVN::const_iterator>())), "bitvector::erase must be noexcept, like MSVC's vector<bool>::erase");
+	static_assert(noexcept(eastl::declval<BVN&>().erase(eastl::declval<BVN::const_iterator>(), eastl::declval<BVN::const_iterator>())), "bitvector::erase must be noexcept, like MSVC's vector<bool>::erase");
+	static_assert(noexcept(eastl::declval<BVN&>().erase(eastl::declval<BVN::const_reverse_iterator>())), "bitvector::erase must be noexcept, like MSVC's vector<bool>::erase");
+	static_assert(noexcept(eastl::declval<BVN&>().erase(eastl::declval<BVN::const_reverse_iterator>(), eastl::declval<BVN::const_reverse_iterator>())), "bitvector::erase must be noexcept, like MSVC's vector<bool>::erase");
 }
 
 

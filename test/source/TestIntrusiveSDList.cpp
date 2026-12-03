@@ -148,6 +148,23 @@ template class eastl::intrusive_sdlist<TestSDListLocal::IntNode>;
 
 
 
+/////////////////////////////////////////////////////////////////////////////
+// Exception specifications (EASTL extensions). Intrusive containers never allocate: linking and unlinking nodes
+// can't throw, so only the operations that call user code (hashing, comparing, sorting) may.
+namespace
+{
+	static_assert(noexcept(TestSDListLocal::IntrusiveSDList()), "intrusive_sdlist() must be noexcept");
+	static_assert(noexcept(eastl::declval<TestSDListLocal::IntrusiveSDList&>().swap(eastl::declval<TestSDListLocal::IntrusiveSDList&>())), "intrusive_sdlist::swap must be noexcept");
+	static_assert(noexcept(eastl::declval<TestSDListLocal::IntrusiveSDList&>().push_front(eastl::declval<TestSDListLocal::IntNode&>())), "intrusive_sdlist::push_front must be noexcept");
+	static_assert(noexcept(eastl::declval<TestSDListLocal::IntrusiveSDList&>().push_back(eastl::declval<TestSDListLocal::IntNode&>())), "intrusive_sdlist::push_back must be noexcept");
+	static_assert(noexcept(eastl::declval<TestSDListLocal::IntrusiveSDList&>().pop_front()), "intrusive_sdlist::pop_front must be noexcept");
+	static_assert(noexcept(eastl::declval<TestSDListLocal::IntrusiveSDList&>().erase(eastl::declval<TestSDListLocal::IntrusiveSDList::iterator>())), "intrusive_sdlist::erase must be noexcept");
+	static_assert(noexcept(eastl::declval<TestSDListLocal::IntrusiveSDList&>().contains(eastl::declval<TestSDListLocal::IntNode&>())), "intrusive_sdlist::contains must be noexcept");
+	static_assert(noexcept(eastl::declval<const TestSDListLocal::IntrusiveSDList&>().validate()), "intrusive_sdlist::validate must be noexcept");
+	static_assert(noexcept(eastl::declval<TestSDListLocal::IntrusiveSDList::iterator&>() == eastl::declval<TestSDListLocal::IntrusiveSDList::iterator&>()), "IntrusiveSDListIterator operator== must be noexcept");
+}
+
+
 int TestIntrusiveSDList()
 {
 	using namespace TestSDListLocal;

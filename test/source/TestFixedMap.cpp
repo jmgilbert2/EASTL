@@ -6,6 +6,7 @@
 #include "EASTLTest.h"
 #include "TestMap.h"
 #include <EASTL/fixed_map.h>
+#include <EASTL/unique_ptr.h>
 #include "TestAssociativeContainers.h"
 
 EA_DISABLE_ALL_VC_WARNINGS()
@@ -50,10 +51,59 @@ typedef eastl::fixed_multimap<TestObject, TestObject, kContainerSize> VMM4;
 ///////////////////////////////////////////////////////////////////////////////
 
 
+///////////////////////////////////////////////////////////////////////////////
+// Exception specifications (EASTL extensions). Without overflow, a fixed_map never allocates from the heap, so
+// constructing it empty and its observers can't throw.
+namespace
+{
+	typedef fixed_map<int, int, 8, false> FixedMapNoexcept;
+	static_assert(noexcept(FixedMapNoexcept()), "fixed_map() without overflow must be noexcept");
+	static_assert(noexcept(FixedMapNoexcept(eastl::declval<const FixedMapNoexcept::overflow_allocator_type&>())), "fixed_map(const overflow_allocator_type&) without overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedMapNoexcept&>().reset_lose_memory()), "fixed_map::reset_lose_memory must be noexcept");
+	static_assert(noexcept(eastl::declval<const FixedMapNoexcept&>().max_size()), "fixed_map::max_size must be noexcept");
+	static_assert(noexcept(FixedMapNoexcept::can_overflow()), "fixed_map::can_overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedMapNoexcept&>().set_overflow_allocator(eastl::declval<const FixedMapNoexcept::overflow_allocator_type&>())), "fixed_map::set_overflow_allocator without overflow must be noexcept");
+	static_assert(noexcept(FixedMapNoexcept(eastl::declval<const FixedMapNoexcept::key_compare&>())), "fixed_map(const Compare&) without overflow must be noexcept");
+}
+
+
 EA_DISABLE_VC_WARNING(6262)
 int TestFixedMap()
 {
 	int nErrorCount = 0;
+
+	{
+		// The moves move each element into a node of the same tree shape (nothing is compared) and leave the source empty.
+		typedef eastl::fixed_map<int, eastl::unique_ptr<int>, 4, false> MoveOnlyFixedMap;
+		MoveOnlyFixedMap a;
+		for (int i = 0; i < 3; ++i)
+			a.emplace(i, eastl::make_unique<int>(i * 10));
+		MoveOnlyFixedMap b(eastl::move(a));
+		VERIFY(a.empty() && (b.size() == 3) && (*b[2] == 20) && b.validate());
+		MoveOnlyFixedMap c;
+		c = eastl::move(b);
+		VERIFY(b.empty() && (c.size() == 3) && (*c[1] == 10) && c.validate());
+		static_assert(noexcept(MoveOnlyFixedMap(eastl::declval<MoveOnlyFixedMap&&>())), "fixed_map(fixed_map&&) without overflow must be noexcept");
+		static_assert(noexcept(eastl::declval<MoveOnlyFixedMap&>() = eastl::declval<MoveOnlyFixedMap&&>()), "fixed_map::operator=(fixed_map&&) without overflow must be noexcept");
+		static_assert(noexcept(eastl::declval<MoveOnlyFixedMap&>().swap(eastl::declval<MoveOnlyFixedMap&>())), "fixed_map::swap without overflow must be noexcept");
+	}
+
+	{
+		// map's swap and move assignment keep each fixed_map's nodes: they exchange or move the elements (they exchanged
+		// the allocators, and so the nodes).
+		typedef eastl::fixed_map<int, int, 8, false> BaseOpsFixedMap;
+		BaseOpsFixedMap a, b;
+		a[1] = 10; a[2] = 20;
+		b[3] = 30; b[4] = 40; b[5] = 50;
+		BaseOpsFixedMap::base_type& baseA = a;
+		baseA.swap(b);
+		VERIFY((a.size() == 3) && (a[5] == 50) && (b.size() == 2) && (b[1] == 10) && ElementsInObject(a) && ElementsInObject(b) && a.validate() && b.validate());
+		baseA.swap(b);
+		VERIFY((a.size() == 2) && (a[2] == 20) && (b.size() == 3) && (b[3] == 30) && ElementsInObject(a) && ElementsInObject(b) && a.validate() && b.validate());
+		baseA = eastl::move(static_cast<BaseOpsFixedMap::base_type&>(b));
+		VERIFY((a.size() == 3) && (a[4] == 40) && b.empty() && ElementsInObject(a) && a.validate() && b.validate());
+		static_assert(!noexcept(baseA.swap(b)), "exchanging the elements may throw");
+	}
 
 	#ifndef EA_COMPILER_NO_STANDARD_CPP_LIBRARY
 		{   // Test construction

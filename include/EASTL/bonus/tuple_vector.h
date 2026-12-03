@@ -24,6 +24,7 @@
 #define EASTL_TUPLEVECTOR_H
 
 #include <EASTL/bonus/compressed_pair.h>
+#include <EASTL/finally.h>
 #include <EASTL/internal/config.h>
 #include <EASTL/iterator.h>
 #include <EASTL/memory.h>
@@ -247,15 +248,29 @@ struct TupleVecLeaf
 {
 	typedef eastl_size_t size_type;
 
-	void DoUninitializedMoveAndDestruct(const size_type begin, const size_type end, T* pDest)
+	// Moves (copies, where moving may throw and copying is possible) [0, pos) to pDest and [pos, numElements) to
+	// pDest + pos + n, all or nothing. The elements here are left to the caller.
+	void DoUninitializedMoveWithGap(size_type pos, size_type numElements, size_type n, T* pDest)
 	{
-		T* pBegin = mpData + begin;
-		T* pEnd = mpData + end;
-		eastl::uninitialized_move_if_noexcept(pBegin, pEnd, pDest);
-		eastl::destruct(pBegin, pEnd);
+		eastl::uninitialized_move_if_noexcept(mpData, mpData + pos, pDest);
+#if EASTL_EXCEPTIONS_ENABLED
+		try
+		{
+#endif
+			eastl::uninitialized_move_if_noexcept(mpData + pos, mpData + numElements, pDest + pos + n);
+#if EASTL_EXCEPTIONS_ENABLED
+		}
+		catch (...)
+		{
+			eastl::destruct(pDest, pDest + pos);
+			throw;
+		}
+#endif
 	}
 
-	void DoInsertAndFill(size_type pos, size_type n, size_type numElements, const T& arg)
+	// The in-place insertions set nConstructed to the number of elements they have constructed past numElements, which the
+	// caller destroys if a later step (or another leaf) throws.
+	void DoInsertAndFill(size_type pos, size_type n, size_type numElements, const T& arg, size_type& nConstructed)
 	{
 		T* pDest = mpData + pos;
 		T* pDataEnd = mpData + numElements;
@@ -264,18 +279,21 @@ struct TupleVecLeaf
 		if (n < nExtra) // If the inserted values are entirely within initialized memory (i.e. are before mpEnd)...
 		{
 			eastl::uninitialized_move(pDataEnd - n, pDataEnd, pDataEnd);
+			nConstructed = n;
 			eastl::move_backward(pDest, pDataEnd - n, pDataEnd); // We need move_backward because of potential overlap issues.
 			eastl::fill(pDest, pDest + n, temp);
 		}
 		else
 		{
 			eastl::uninitialized_fill_n(pDataEnd, n - nExtra, temp);
+			nConstructed = n - nExtra;
 			eastl::uninitialized_move(pDest, pDataEnd, pDataEnd + n - nExtra);
+			nConstructed = n;
 			eastl::fill(pDest, pDataEnd, temp);
 		}
 	}
 
-	void DoInsertRange(T* pSrcBegin, T* pSrcEnd, T* pDestBegin, size_type numDataElements)
+	void DoInsertRange(T* pSrcBegin, T* pSrcEnd, T* pDestBegin, size_type numDataElements, size_type& nConstructed)
 	{
 		size_type pos = static_cast<size_type>(pDestBegin - mpData);
 		size_type n = static_cast<size_type>(pSrcEnd - pSrcBegin);
@@ -284,26 +302,29 @@ struct TupleVecLeaf
 		if (n < nExtra) // If the inserted values are entirely within initialized memory (i.e. are before mpEnd)...
 		{
 			eastl::uninitialized_move(pDataEnd - n, pDataEnd, pDataEnd);
+			nConstructed = n;
 			eastl::move_backward(pDestBegin, pDataEnd - n, pDataEnd); // We need move_backward because of potential overlap issues.
 			eastl::copy(pSrcBegin, pSrcEnd, pDestBegin);
 		}
 		else
 		{
 			eastl::uninitialized_copy(pSrcEnd - (n - nExtra), pSrcEnd, pDataEnd);
+			nConstructed = n - nExtra;
 			eastl::uninitialized_move(pDestBegin, pDataEnd, pDataEnd + n - nExtra);
+			nConstructed = n;
 			eastl::copy(pSrcBegin, pSrcEnd - (n - nExtra), pDestBegin);
 		}
 	}
 
-	void DoInsertValue(size_type pos, size_type numElements, T&& arg)
+	void DoInsertValue(size_type pos, size_type numElements, T&& arg, size_type& nConstructed)
 	{
 		T* pDest = mpData + pos;
 		T* pDataEnd = mpData + numElements;
 
 		eastl::uninitialized_move(pDataEnd - 1, pDataEnd, pDataEnd);
+		nConstructed = 1;
 		eastl::move_backward(pDest, pDataEnd - 1, pDataEnd); // We need move_backward because of potential overlap issues.
-		eastl::destruct(pDest);
-		::new (pDest) T(eastl::forward<T>(arg));
+		*pDest = eastl::forward<T>(arg); // Assigned (it was destroyed and constructed), so that an exception leaves no destroyed element.
 	}
 
 	T* mpData = nullptr;
@@ -369,25 +390,25 @@ public:
 	typedef tuple<Ts*...> pointer;
 	typedef tuple<Ts&... > reference;
 
-	TupleVecIter() = default;
+	TupleVecIter() EA_NOEXCEPT = default;
 
 	template<typename VecImplType>
-	TupleVecIter(VecImplType* tupleVec, size_type index)
+	TupleVecIter(VecImplType* tupleVec, size_type index) EA_NOEXCEPT
 		: mIndex(index)
 		, mpData{(void*)tupleVec->TupleVecLeaf<Indices, Ts>::mpData...}
 	{ }
 
 	template <typename OtherIndicesType, typename... Us,
 			  typename = typename enable_if<TupleVecIterCompatible<TupleTypes<Us...>, TupleTypes<Ts...>>::value, bool>::type>
-	TupleVecIter(const TupleVecIter<OtherIndicesType, Us...>& other)
+	TupleVecIter(const TupleVecIter<OtherIndicesType, Us...>& other) EA_NOEXCEPT
 		: mIndex(other.mIndex)
 		, mpData{other.mpData[Indices]...}
 	{
 	}
 
-	bool operator==(const TupleVecIter& other) const { return mIndex == other.mIndex && mpData[0] == other.mpData[0]; }
-	bool operator!=(const TupleVecIter& other) const { return mIndex != other.mIndex || mpData[0] != other.mpData[0]; }
-	reference operator*() const { return MakeReference(); }
+	bool operator==(const TupleVecIter& other) const EA_NOEXCEPT { return mIndex == other.mIndex && mpData[0] == other.mpData[0]; }
+	bool operator!=(const TupleVecIter& other) const EA_NOEXCEPT { return mIndex != other.mIndex || mpData[0] != other.mpData[0]; }
+	reference operator*() const EA_NOEXCEPT { return MakeReference(); }
 
 	// Moves the elements through a tuple of rvalue references, like move_iterator<TupleVecIter> below.
 	friend tuple<Ts&&...> iter_move(const this_type& it) EA_NOEXCEPT
@@ -395,53 +416,53 @@ public:
 		return tuple<Ts&&...>(eastl::move(((Ts*)it.mpData[Indices])[it.mIndex])...);
 	}
 
-	this_type& operator++() { ++mIndex; return *this; }
-	this_type operator++(int)
+	this_type& operator++() EA_NOEXCEPT { ++mIndex; return *this; }
+	this_type operator++(int) EA_NOEXCEPT
 	{
 		this_type temp = *this;
 		++mIndex;
 		return temp;
 	}
 
-	this_type& operator--() { --mIndex; return *this; }
-	this_type operator--(int)
+	this_type& operator--() EA_NOEXCEPT { --mIndex; return *this; }
+	this_type operator--(int) EA_NOEXCEPT
 	{
 		this_type temp = *this;
 		--mIndex;
 		return temp;
 	}
 
-	this_type& operator+=(difference_type n) { mIndex += n; return *this; }
-	this_type operator+(difference_type n) const
+	this_type& operator+=(difference_type n) EA_NOEXCEPT { mIndex += n; return *this; }
+	this_type operator+(difference_type n) const EA_NOEXCEPT
 	{
 		this_type temp = *this;
 		return temp += n;
 	}
-	friend this_type operator+(difference_type n, const this_type& rhs)
+	friend this_type operator+(difference_type n, const this_type& rhs) EA_NOEXCEPT
 	{
 		this_type temp = rhs;
 		return temp += n;
 	}
 
-	this_type& operator-=(difference_type n) { mIndex -= n; return *this; }
-	this_type operator-(difference_type n) const
+	this_type& operator-=(difference_type n) EA_NOEXCEPT { mIndex -= n; return *this; }
+	this_type operator-(difference_type n) const EA_NOEXCEPT
 	{
 		this_type temp = *this;
 		return temp -= n;
 	}
-	friend this_type operator-(difference_type n, const this_type& rhs)
+	friend this_type operator-(difference_type n, const this_type& rhs) EA_NOEXCEPT
 	{
 		this_type temp = rhs;
 		return temp -= n;
 	}
 
-	difference_type operator-(const this_type& rhs) const { return difference_type(mIndex - rhs.mIndex); }
-	bool operator<(const this_type& rhs) const { return mIndex < rhs.mIndex; }
-	bool operator>(const this_type& rhs) const { return mIndex > rhs.mIndex; }
-	bool operator>=(const this_type& rhs) const { return mIndex >= rhs.mIndex; }
-	bool operator<=(const this_type& rhs) const { return mIndex <= rhs.mIndex; }
+	difference_type operator-(const this_type& rhs) const EA_NOEXCEPT { return difference_type(mIndex - rhs.mIndex); }
+	bool operator<(const this_type& rhs) const EA_NOEXCEPT { return mIndex < rhs.mIndex; }
+	bool operator>(const this_type& rhs) const EA_NOEXCEPT { return mIndex > rhs.mIndex; }
+	bool operator>=(const this_type& rhs) const EA_NOEXCEPT { return mIndex >= rhs.mIndex; }
+	bool operator<=(const this_type& rhs) const EA_NOEXCEPT { return mIndex <= rhs.mIndex; }
 
-	reference operator[](const size_type n) const
+	reference operator[](const size_type n) const EA_NOEXCEPT
 	{
 		return *(*this + n);
 	}
@@ -453,12 +474,12 @@ private:
 		return value_type(((Ts*)mpData[Indices])[mIndex]...);
 	}
 
-	reference MakeReference() const
+	reference MakeReference() const EA_NOEXCEPT
 	{
 		return reference(((Ts*)mpData[Indices])[mIndex]...);
 	}
 
-	pointer MakePointer() const
+	pointer MakePointer() const EA_NOEXCEPT
 	{
 		return pointer(&((Ts*)mpData[Indices])[mIndex]...);
 	}
@@ -490,99 +511,102 @@ public:
 	typedef eastl::tuple<const Ts*...> const_ptr_tuple;
 	typedef eastl::tuple<Ts&&...> rvalue_tuple;
 
-	TupleVecImpl()
+	TupleVecImpl() EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(EASTL_TUPLE_VECTOR_DEFAULT_ALLOCATOR))
 		: mDataSizeAndAllocator(0, EASTL_TUPLE_VECTOR_DEFAULT_ALLOCATOR)
 	{}
 
-	explicit TupleVecImpl(const allocator_type& allocator)
+	explicit TupleVecImpl(const allocator_type& allocator) EA_NOEXCEPT
 		: mDataSizeAndAllocator(0, allocator)
 	{}
 
-	TupleVecImpl(this_type&& x)
+	TupleVecImpl(this_type&& x) EA_NOEXCEPT
 		: mDataSizeAndAllocator(0, eastl::move(x.get_allocator()))
 	{
-		swap(x);
+		DoSwap(x);
 	}
 
+	// The constructors below delegate to TupleVecImpl(allocator), so that the destructor frees the block if constructing
+	// the elements throws (the construction destroys the elements it had constructed).
 	TupleVecImpl(this_type&& x, const Allocator& allocator) 
-		: mDataSizeAndAllocator(0, allocator)
+		: TupleVecImpl(allocator)
 	{
 		if (get_allocator() == x.get_allocator()) // If allocators are equivalent, then we can safely swap member-by-member
 		{
-			swap(x);
+			DoSwap(x);
 		}
 		else
 		{
-			this_type temp(eastl::move(*this));
-			temp.swap(x);
+			// Unequal allocators: move the elements one by one into storage from the given allocator, and leave x empty.
+			DoInitFromIterator(eastl::make_move_iterator(x.begin()), eastl::make_move_iterator(x.end()));
+			x.clear();
 		}
 	}
 
 	TupleVecImpl(const this_type& x) 
-		: mDataSizeAndAllocator(0, x.get_allocator())
+		: TupleVecImpl(x.get_allocator())
 	{
 		DoInitFromIterator(x.begin(), x.end());
 	}
 
 	template<typename OtherAllocator>
 	TupleVecImpl(const TupleVecImpl<OtherAllocator, index_sequence_type, Ts...>& x, const Allocator& allocator)  
-		: mDataSizeAndAllocator(0, allocator)
+		: TupleVecImpl(allocator)
 	{
 		DoInitFromIterator(x.begin(), x.end());
 	}
 
 	template<typename MoveIterBase>
 	TupleVecImpl(move_iterator<MoveIterBase> begin, move_iterator<MoveIterBase> end, const allocator_type& allocator = EASTL_TUPLE_VECTOR_DEFAULT_ALLOCATOR)
-		: mDataSizeAndAllocator(0, allocator)
+		: TupleVecImpl(allocator)
 	{
 		DoInitFromIterator(begin, end);
 	}
 
 	TupleVecImpl(const_iterator begin, const_iterator end, const allocator_type& allocator = EASTL_TUPLE_VECTOR_DEFAULT_ALLOCATOR)
-		: mDataSizeAndAllocator(0, allocator )
+		: TupleVecImpl(allocator)
 	{
 		DoInitFromIterator(begin, end);
 	}
 
 	TupleVecImpl(size_type n, const allocator_type& allocator = EASTL_TUPLE_VECTOR_DEFAULT_ALLOCATOR)
-		: mDataSizeAndAllocator(0, allocator)
+		: TupleVecImpl(allocator)
 	{
 		DoInitDefaultFill(n);
 	}
 
 	TupleVecImpl(size_type n, const Ts&... args) 
-		: mDataSizeAndAllocator(0, EASTL_TUPLE_VECTOR_DEFAULT_ALLOCATOR)
+		: TupleVecImpl(EASTL_TUPLE_VECTOR_DEFAULT_ALLOCATOR)
 	{
 		DoInitFillArgs(n, args...);
 	}
 
 	TupleVecImpl(size_type n, const Ts&... args, const allocator_type& allocator) 
-		: mDataSizeAndAllocator(0, allocator)
+		: TupleVecImpl(allocator)
 	{
 		DoInitFillArgs(n, args...);
 	}
 
 	TupleVecImpl(size_type n, const_reference_tuple tup, const allocator_type& allocator = EASTL_TUPLE_VECTOR_DEFAULT_ALLOCATOR)
-		: mDataSizeAndAllocator(0, allocator)
+		: TupleVecImpl(allocator)
 	{
 		DoInitFillTuple(n, tup);
 	}
 
 	TupleVecImpl(const value_tuple* first, const value_tuple* last, const allocator_type& allocator = EASTL_TUPLE_VECTOR_DEFAULT_ALLOCATOR)
-		: mDataSizeAndAllocator(0, allocator)
+		: TupleVecImpl(allocator)
 	{
 		DoInitFromTupleArray(first, last);
 	}
 
 	TupleVecImpl(std::initializer_list<value_tuple> iList, const allocator_type& allocator = EASTL_TUPLE_VECTOR_DEFAULT_ALLOCATOR)
-		: mDataSizeAndAllocator(0, allocator)
+		: TupleVecImpl(allocator)
 	{
 		DoInitFromTupleArray(iList.begin(), iList.end());
 	}
 
 protected:
 	// ctor to provide a pre-allocated field of data that the container will own, specifically for fixed_tuple_vector
-	TupleVecImpl(const allocator_type& allocator, void* pData, size_type capacity, size_type dataSize)
+	TupleVecImpl(const allocator_type& allocator, void* pData, size_type capacity, size_type dataSize) EA_NOEXCEPT
 		: mpData(pData), mNumCapacity(capacity), mDataSizeAndAllocator(dataSize, allocator)
 	{
 		TupleRecurser<Ts...>::template SetNewData<this_type, 0>(*this, mpData, mNumCapacity, 0);
@@ -601,15 +625,15 @@ public:
 		if (n > mNumCapacity)
 		{
 			this_type temp(n, args..., get_allocator()); // We have little choice but to reallocate with new memory.
-			swap(temp);
+			DoSwap(temp); // temp's allocator is a copy of ours, so we take its storage.
 		}
 		else if (n > mNumElements) // If n > mNumElements ...
 		{
 			size_type oldNumElements = mNumElements;
 			swallow((eastl::fill(TupleVecLeaf<Indices, Ts>::mpData, TupleVecLeaf<Indices, Ts>::mpData + oldNumElements, args), 0)...);
-			swallow((eastl::uninitialized_fill(TupleVecLeaf<Indices, Ts>::mpData + oldNumElements,
-					                       TupleVecLeaf<Indices, Ts>::mpData + n, args), 0)...);
-			mNumElements = n;
+			const auto argTuple = eastl::forward_as_tuple(args...);
+			DoAppend(n - oldNumElements, mNumCapacity, [&](auto* pLeaf, auto index)
+				{ eastl::uninitialized_fill(pLeaf, pLeaf + (n - oldNumElements), eastl::get<decltype(index)::value>(argTuple)); });
 		}
 		else // else 0 <= n <= mNumElements
 		{
@@ -628,7 +652,7 @@ public:
 		if (newNumElements > mNumCapacity)
 		{
 			this_type temp(first, last, get_allocator());
-			swap(temp);
+			DoSwap(temp); // temp's allocator is a copy of ours, so we take its storage.
 		}
 		else
 		{
@@ -641,10 +665,11 @@ public:
 				swallow((eastl::copy((Ts*)(ppOtherData[Indices]) + firstIdx,
 						       (Ts*)(ppOtherData[Indices]) + firstIdx + oldNumElements,
 						       TupleVecLeaf<Indices, Ts>::mpData), 0)...);
-				swallow((eastl::uninitialized_copy((Ts*)(ppOtherData[Indices]) + firstIdx + oldNumElements,
-						                       (Ts*)(ppOtherData[Indices]) + lastIdx,
-						                       TupleVecLeaf<Indices, Ts>::mpData + oldNumElements), 0)...);
-				mNumElements = newNumElements;
+				DoAppend(newNumElements - oldNumElements, mNumCapacity, [&](auto* pLeaf, auto index)
+				{
+					const auto* pSource = static_cast<const eastl::remove_pointer_t<decltype(pLeaf)>*>(ppOtherData[decltype(index)::value]);
+					eastl::uninitialized_copy(pSource + firstIdx + oldNumElements, pSource + lastIdx, pLeaf);
+				});
 			}
 			else // else 0 <= n <= mNumElements
 			{
@@ -665,7 +690,7 @@ public:
 		if (newNumElements > mNumCapacity)
 		{
 			this_type temp(first, last, get_allocator());
-			swap(temp);
+			DoSwap(temp); // temp's allocator is a copy of ours, so we take its storage.
 		}
 		else
 		{
@@ -674,8 +699,8 @@ public:
 				size_type oldNumElements = mNumElements;
 				
 				DoCopyFromTupleArray(begin(), begin() + oldNumElements, first);
-				DoUninitializedCopyFromTupleArray(begin() + oldNumElements, begin() + newNumElements, first + oldNumElements);
-				mNumElements = newNumElements;
+				DoAppend(newNumElements - oldNumElements, mNumCapacity, [&](auto* pLeaf, auto index)
+					{ this->template DoUninitializedCopyFromTupleArray<decltype(index)::value>(pLeaf, first + oldNumElements, last); });
 			}
 			else // else 0 <= n <= mNumElements
 			{
@@ -687,42 +712,29 @@ public:
 
 	reference_tuple push_back()
 	{
-		size_type oldNumElements = mNumElements;
-		size_type newNumElements = oldNumElements + 1;
-		size_type oldNumCapacity = mNumCapacity;
-		mNumElements = newNumElements;
-		DoGrow(oldNumElements, oldNumCapacity, newNumElements);
-		swallow((detail::allocator_construct(get_allocator(), TupleVecLeaf<Indices, Ts>::mpData + oldNumElements), 0)...);
+		DoAppend(1, GetNewCapacity(mNumElements + 1), [&](auto* pLeaf, auto) { detail::allocator_construct(get_allocator(), pLeaf); });
 		return back();
 	}
 
 	void push_back(const Ts&... args)
 	{
-		size_type oldNumElements = mNumElements;
-		size_type newNumElements = oldNumElements + 1;
-		size_type oldNumCapacity = mNumCapacity;
-		mNumElements = newNumElements;
-		DoGrow(oldNumElements, oldNumCapacity, newNumElements);
-		swallow((detail::allocator_construct(get_allocator(), TupleVecLeaf<Indices, Ts>::mpData + oldNumElements, args), 0)...);
+		const auto argTuple = eastl::forward_as_tuple(args...);
+		DoAppend(1, GetNewCapacity(mNumElements + 1), [&](auto* pLeaf, auto index)
+			{ detail::allocator_construct(get_allocator(), pLeaf, eastl::get<decltype(index)::value>(argTuple)); });
 	}
 
 	void push_back_uninitialized()
 	{
 		size_type oldNumElements = mNumElements;
-		size_type newNumElements = oldNumElements + 1;
-		size_type oldNumCapacity = mNumCapacity;
-		mNumElements = newNumElements;
-		DoGrow(oldNumElements, oldNumCapacity, newNumElements);
+		DoGrow(oldNumElements + 1);
+		mNumElements = oldNumElements + 1;
 	}
 	
 	reference_tuple emplace_back(Ts&&... args)
 	{
-		size_type oldNumElements = mNumElements;
-		size_type newNumElements = oldNumElements + 1;
-		size_type oldNumCapacity = mNumCapacity;
-		mNumElements = newNumElements;
-		DoGrow(oldNumElements, oldNumCapacity, newNumElements);
-		swallow((detail::allocator_construct(get_allocator(), TupleVecLeaf<Indices, Ts>::mpData + oldNumElements, eastl::forward<Ts>(args)), 0)...);
+		auto argTuple = eastl::forward_as_tuple(eastl::forward<Ts>(args)...);
+		DoAppend(1, GetNewCapacity(mNumElements + 1), [&](auto* pLeaf, auto index)
+			{ detail::allocator_construct(get_allocator(), pLeaf, eastl::get<decltype(index)::value>(eastl::move(argTuple))); });
 		return back();
 	}
 
@@ -735,38 +747,34 @@ public:
 		size_type firstIdx = pos - cbegin();
 		size_type oldNumElements = mNumElements;
 		size_type newNumElements = mNumElements + 1;
-		size_type oldNumCapacity = mNumCapacity;
-		mNumElements = newNumElements;
-		if (newNumElements > oldNumCapacity || firstIdx != oldNumElements)
+		auto argTuple = eastl::forward_as_tuple(eastl::forward<Ts>(args)...);
+		auto construct = [&](auto* pLeaf, auto index)
+			{ detail::allocator_construct(get_allocator(), pLeaf, eastl::get<decltype(index)::value>(eastl::move(argTuple))); };
+		if (firstIdx == oldNumElements)
 		{
-			if (newNumElements > oldNumCapacity)
-			{
-				const size_type newCapacity = eastl::max(GetNewCapacity(oldNumCapacity), newNumElements);
-
-				void* ppNewLeaf[sizeof...(Ts)];
-				pair<void*, size_type> allocation =	TupleRecurser<Ts...>::template DoAllocate<allocator_type, 0, index_sequence_type, Ts...>(
-					*this, ppNewLeaf, newCapacity, 0);
-
-				swallow((TupleVecLeaf<Indices, Ts>::DoUninitializedMoveAndDestruct(
-					0, firstIdx, (Ts*)ppNewLeaf[Indices]), 0)...);
-				swallow((TupleVecLeaf<Indices, Ts>::DoUninitializedMoveAndDestruct(
-					firstIdx, oldNumElements, (Ts*)ppNewLeaf[Indices] + firstIdx + 1), 0)...);
-				swallow(::new ((Ts*)ppNewLeaf[Indices] + firstIdx) Ts(eastl::forward<Ts>(args))...);
-				swallow(TupleVecLeaf<Indices, Ts>::mpData = (Ts*)ppNewLeaf[Indices]...);
-
-				EASTLFree(get_allocator(), mpData, internalDataSize());
-				mpData = allocation.first;
-				mNumCapacity = newCapacity;
-				internalDataSize() = allocation.second;
-			}
-			else
-			{
-				swallow((TupleVecLeaf<Indices, Ts>::DoInsertValue(firstIdx, oldNumElements, eastl::forward<Ts>(args)), 0)...);
-			}
+			DoAppend(1, eastl::max(GetNewCapacity(mNumCapacity), newNumElements), construct);
+		}
+		else if (newNumElements > mNumCapacity)
+		{
+			DoReallocateWithGap(eastl::max(GetNewCapacity(mNumCapacity), newNumElements), firstIdx, 1, construct);
 		}
 		else
 		{
-			swallow(::new (TupleVecLeaf<Indices, Ts>::mpData + oldNumElements) Ts(eastl::forward<Ts>(args))...);
+			size_type nConstructed[sizeof...(Ts)] = {}; // Past the end, in each leaf.
+#if EASTL_EXCEPTIONS_ENABLED
+			try
+			{
+#endif
+				swallow((TupleVecLeaf<Indices, Ts>::DoInsertValue(firstIdx, oldNumElements, eastl::forward<Ts>(args), nConstructed[Indices]), 0)...);
+#if EASTL_EXCEPTIONS_ENABLED
+			}
+			catch (...)
+			{
+				DoDestroyPastEnd(nConstructed);
+				throw;
+			}
+#endif
+			mNumElements = newNumElements;
 		}
 		return begin() + firstIdx;
 	}
@@ -778,42 +786,35 @@ public:
 			EASTL_FAIL_MSG("tuple_vector::insert -- invalid iterator");
 #endif
 		size_type firstIdx = pos - cbegin();
-		size_type lastIdx = firstIdx + n;
 		size_type oldNumElements = mNumElements;
 		size_type newNumElements = mNumElements + n;
-		size_type oldNumCapacity = mNumCapacity;
-		mNumElements = newNumElements;
-		if (newNumElements > oldNumCapacity || firstIdx != oldNumElements)
+		const auto argTuple = eastl::forward_as_tuple(args...);
+		auto construct = [&](auto* pLeaf, auto index) { eastl::uninitialized_fill(pLeaf, pLeaf + n, eastl::get<decltype(index)::value>(argTuple)); };
+		if (firstIdx == oldNumElements)
 		{
-			if (newNumElements > oldNumCapacity)
-			{
-				const size_type newCapacity = eastl::max(GetNewCapacity(oldNumCapacity), newNumElements);
-
-				void* ppNewLeaf[sizeof...(Ts)];
-				pair<void*, size_type> allocation = TupleRecurser<Ts...>::template DoAllocate<allocator_type, 0, index_sequence_type, Ts...>(
-						*this, ppNewLeaf, newCapacity, 0);
-
-				swallow((TupleVecLeaf<Indices, Ts>::DoUninitializedMoveAndDestruct(
-					0, firstIdx, (Ts*)ppNewLeaf[Indices]), 0)...);
-				swallow((TupleVecLeaf<Indices, Ts>::DoUninitializedMoveAndDestruct(
-					firstIdx, oldNumElements, (Ts*)ppNewLeaf[Indices] + lastIdx), 0)...);
-				swallow((eastl::uninitialized_fill((Ts*)ppNewLeaf[Indices] + firstIdx, (Ts*)ppNewLeaf[Indices] + lastIdx, args), 0)...);
-				swallow(TupleVecLeaf<Indices, Ts>::mpData = (Ts*)ppNewLeaf[Indices]...);
-		
-				EASTLFree(get_allocator(), mpData, internalDataSize());
-				mpData = allocation.first;
-				mNumCapacity = newCapacity;
-				internalDataSize() = allocation.second;
-			}
-			else
-			{
-				swallow((TupleVecLeaf<Indices, Ts>::DoInsertAndFill(firstIdx, n, oldNumElements, args), 0)...);
-			}
+			DoAppend(n, eastl::max(GetNewCapacity(mNumCapacity), newNumElements), construct);
+		}
+		else if (newNumElements > mNumCapacity)
+		{
+			DoReallocateWithGap(eastl::max(GetNewCapacity(mNumCapacity), newNumElements), firstIdx, n, construct);
 		}
 		else
 		{
-			swallow((eastl::uninitialized_fill(TupleVecLeaf<Indices, Ts>::mpData + oldNumElements,
-					                       TupleVecLeaf<Indices, Ts>::mpData + newNumElements, args), 0)...);
+			size_type nConstructed[sizeof...(Ts)] = {}; // Past the end, in each leaf.
+#if EASTL_EXCEPTIONS_ENABLED
+			try
+			{
+#endif
+				swallow((TupleVecLeaf<Indices, Ts>::DoInsertAndFill(firstIdx, n, oldNumElements, args, nConstructed[Indices]), 0)...);
+#if EASTL_EXCEPTIONS_ENABLED
+			}
+			catch (...)
+			{
+				DoDestroyPastEnd(nConstructed);
+				throw;
+			}
+#endif
+			mNumElements = newNumElements;
 		}
 		return begin() + firstIdx;
 	}
@@ -832,45 +833,39 @@ public:
 		size_type numToInsert = last - first;
 		size_type oldNumElements = mNumElements;
 		size_type newNumElements = oldNumElements + numToInsert;
-		size_type oldNumCapacity = mNumCapacity;
-		mNumElements = newNumElements;
 		const void* ppOtherData[sizeof...(Ts)] = {first.mpData[Indices]...};
-		if (newNumElements > oldNumCapacity || posIdx != oldNumElements)
+		auto construct = [&](auto* pLeaf, auto index)
 		{
-			if (newNumElements > oldNumCapacity)
-			{
-				const size_type newCapacity = eastl::max(GetNewCapacity(oldNumCapacity), newNumElements);
-
-				void* ppNewLeaf[sizeof...(Ts)];
-				pair<void*, size_type> allocation = TupleRecurser<Ts...>::template DoAllocate<allocator_type, 0, index_sequence_type, Ts...>(
-						*this, ppNewLeaf, newCapacity, 0);
-
-				swallow((TupleVecLeaf<Indices, Ts>::DoUninitializedMoveAndDestruct(
-					0, posIdx, (Ts*)ppNewLeaf[Indices]), 0)...);
-				swallow((TupleVecLeaf<Indices, Ts>::DoUninitializedMoveAndDestruct(
-					posIdx, oldNumElements, (Ts*)ppNewLeaf[Indices] + posIdx + numToInsert), 0)...);
-				swallow((eastl::uninitialized_copy((Ts*)(ppOtherData[Indices]) + firstIdx,
-						                       (Ts*)(ppOtherData[Indices]) + lastIdx,
-						                       (Ts*)ppNewLeaf[Indices] + posIdx), 0)...);
-				swallow(TupleVecLeaf<Indices, Ts>::mpData = (Ts*)ppNewLeaf[Indices]...);
-				
-				EASTLFree(get_allocator(), mpData, internalDataSize());
-				mpData = allocation.first;
-				mNumCapacity = newCapacity;
-				internalDataSize() = allocation.second;
-			}
-			else
-			{
-				swallow((TupleVecLeaf<Indices, Ts>::DoInsertRange(
-					(Ts*)(ppOtherData[Indices]) + firstIdx, (Ts*)(ppOtherData[Indices]) + lastIdx,
-					TupleVecLeaf<Indices, Ts>::mpData + posIdx, oldNumElements), 0)...);
-			}
+			const auto* pSource = static_cast<const eastl::remove_pointer_t<decltype(pLeaf)>*>(ppOtherData[decltype(index)::value]);
+			eastl::uninitialized_copy(pSource + firstIdx, pSource + lastIdx, pLeaf);
+		};
+		if (posIdx == oldNumElements)
+		{
+			DoAppend(numToInsert, eastl::max(GetNewCapacity(mNumCapacity), newNumElements), construct);
+		}
+		else if (newNumElements > mNumCapacity)
+		{
+			DoReallocateWithGap(eastl::max(GetNewCapacity(mNumCapacity), newNumElements), posIdx, numToInsert, construct);
 		}
 		else
 		{
-			swallow((eastl::uninitialized_copy((Ts*)(ppOtherData[Indices]) + firstIdx,
-					                       (Ts*)(ppOtherData[Indices]) + lastIdx,
-					                       TupleVecLeaf<Indices, Ts>::mpData + posIdx), 0)...);
+			size_type nConstructed[sizeof...(Ts)] = {}; // Past the end, in each leaf.
+#if EASTL_EXCEPTIONS_ENABLED
+			try
+			{
+#endif
+				swallow((TupleVecLeaf<Indices, Ts>::DoInsertRange(
+					(Ts*)(ppOtherData[Indices]) + firstIdx, (Ts*)(ppOtherData[Indices]) + lastIdx,
+					TupleVecLeaf<Indices, Ts>::mpData + posIdx, oldNumElements, nConstructed[Indices]), 0)...);
+#if EASTL_EXCEPTIONS_ENABLED
+			}
+			catch (...)
+			{
+				DoDestroyPastEnd(nConstructed);
+				throw;
+			}
+#endif
+			mNumElements = newNumElements;
 		}
 		return begin() + posIdx;
 	}
@@ -887,42 +882,30 @@ public:
 		size_type numToInsert = static_cast<size_type>(last - first);
 		size_type oldNumElements = mNumElements;
 		size_type newNumElements = oldNumElements + numToInsert;
-		size_type oldNumCapacity = mNumCapacity;
-		mNumElements = newNumElements;
-		if (newNumElements > oldNumCapacity || posIdx != oldNumElements)
+		auto construct = [&](auto* pLeaf, auto index) { this->template DoUninitializedCopyFromTupleArray<decltype(index)::value>(pLeaf, first, last); };
+		if (posIdx == oldNumElements)
 		{
-			if (newNumElements > oldNumCapacity)
+			DoAppend(numToInsert, eastl::max(GetNewCapacity(mNumCapacity), newNumElements), construct);
+		}
+		else if (newNumElements > mNumCapacity)
+		{
+			DoReallocateWithGap(eastl::max(GetNewCapacity(mNumCapacity), newNumElements), posIdx, numToInsert, construct);
+		}
+		else
+		{
+			const size_type nExtra = oldNumElements - posIdx;
+			void* ppDataEnd[sizeof...(Ts)] = { (void*)(TupleVecLeaf<Indices, Ts>::mpData + oldNumElements)... };
+			void* ppDataBegin[sizeof...(Ts)] = { (void*)(TupleVecLeaf<Indices, Ts>::mpData + posIdx)... };
+			size_type nConstructed = 0; // Past the end, in every leaf.
+#if EASTL_EXCEPTIONS_ENABLED
+			try
 			{
-				const size_type newCapacity = eastl::max(GetNewCapacity(oldNumCapacity), newNumElements);
-
-				void* ppNewLeaf[sizeof...(Ts)];
-				pair<void*, size_type> allocation = TupleRecurser<Ts...>::template DoAllocate<allocator_type, 0, index_sequence_type, Ts...>(
-					*this, ppNewLeaf, newCapacity, 0);
-
-				swallow((TupleVecLeaf<Indices, Ts>::DoUninitializedMoveAndDestruct(
-					0, posIdx, (Ts*)ppNewLeaf[Indices]), 0)...);
-				swallow((TupleVecLeaf<Indices, Ts>::DoUninitializedMoveAndDestruct(
-					posIdx, oldNumElements, (Ts*)ppNewLeaf[Indices] + posIdx + numToInsert), 0)...);
-				
-				swallow(TupleVecLeaf<Indices, Ts>::mpData = (Ts*)ppNewLeaf[Indices]...);
-
-				// Do this after mpData is updated so that we can use new iterators
-				DoUninitializedCopyFromTupleArray(begin() + posIdx, begin() + posIdx + numToInsert, first);
-
-				EASTLFree(get_allocator(), mpData, internalDataSize());
-				mpData = allocation.first;
-				mNumCapacity = newCapacity;
-				internalDataSize() = allocation.second;
-			}
-			else
-			{
-				const size_type nExtra = oldNumElements - posIdx;
-				void* ppDataEnd[sizeof...(Ts)] = { (void*)(TupleVecLeaf<Indices, Ts>::mpData + oldNumElements)... };
-				void* ppDataBegin[sizeof...(Ts)] = { (void*)(TupleVecLeaf<Indices, Ts>::mpData + posIdx)... };
+#endif
 				if (numToInsert < nExtra) // If the inserted values are entirely within initialized memory (i.e. are before mpEnd)...
 				{
-					swallow((eastl::uninitialized_move((Ts*)ppDataEnd[Indices] - numToInsert,
-						(Ts*)ppDataEnd[Indices], (Ts*)ppDataEnd[Indices]), 0)...);
+					DoConstructLeaves(ppDataEnd, [&](auto* pDataEnd, auto) { eastl::uninitialized_move(pDataEnd - numToInsert, pDataEnd, pDataEnd); },
+						[&](auto* pDataEnd) { eastl::destruct(pDataEnd, pDataEnd + numToInsert); });
+					nConstructed = numToInsert;
 					// We need move_backward because of potential overlap issues.
 					swallow((eastl::move_backward((Ts*)ppDataBegin[Indices],
 						(Ts*)ppDataEnd[Indices] - numToInsert, (Ts*)ppDataEnd[Indices]), 0)...); 
@@ -931,23 +914,36 @@ public:
 				}
 				else
 				{
+					// The new elements past the end first and then the moved ones after them, so that what has been constructed
+					// past the end is contiguous.
 					size_type numToInitialize = numToInsert - nExtra;
-					swallow((eastl::uninitialized_move((Ts*)ppDataBegin[Indices],
-						(Ts*)ppDataEnd[Indices], (Ts*)ppDataEnd[Indices] + numToInitialize), 0)...);
-					
+					DoConstructLeaves(ppDataEnd, [&](auto* pDataEnd, auto index)
+						{ this->template DoUninitializedCopyFromTupleArray<decltype(index)::value>(pDataEnd, first + nExtra, last); },
+						[&](auto* pDataEnd) { eastl::destruct(pDataEnd, pDataEnd + numToInitialize); });
+					nConstructed = numToInitialize;
+					DoConstructLeaves(ppDataEnd, [&](auto* pDataEnd, auto index)
+						{ eastl::uninitialized_move((decltype(pDataEnd))ppDataBegin[decltype(index)::value], pDataEnd, pDataEnd + numToInitialize); },
+						[&](auto* pDataEnd) { eastl::destruct(pDataEnd + numToInitialize, pDataEnd + numToInsert); });
+					nConstructed = numToInsert;
+
 					DoCopyFromTupleArray(pos, begin() + oldNumElements, first);
-					DoUninitializedCopyFromTupleArray(begin() + oldNumElements, pos + numToInsert, first + nExtra);
 				}
+#if EASTL_EXCEPTIONS_ENABLED
 			}
-		}
-		else
-		{
-			DoUninitializedCopyFromTupleArray(pos, pos + numToInsert, first);
+			catch (...)
+			{
+				swallow((eastl::destruct(TupleVecLeaf<Indices, Ts>::mpData + oldNumElements,
+						           TupleVecLeaf<Indices, Ts>::mpData + oldNumElements + nConstructed), 0)...);
+				throw;
+			}
+#endif
+			EA_UNUSED(nConstructed);
+			mNumElements = newNumElements;
 		}
 		return begin() + posIdx;
 	}
 
-	iterator erase(const_iterator first, const_iterator last)
+	iterator erase(const_iterator first, const_iterator last) EA_NOEXCEPT_IF(eastl::conjunction<eastl::is_nothrow_move_assignable<Ts>...>::value)
 	{
 #if EASTL_ASSERT_ENABLED
 		if (EASTL_UNLIKELY(validate_iterator(first) == isf_none || validate_iterator(last) == isf_none))
@@ -962,16 +958,18 @@ public:
 			size_type oldNumElements = mNumElements;
 			size_type newNumElements = oldNumElements - (lastIdx - firstIdx);
 			mNumElements = newNumElements;
+			// The elements past the new end are destroyed even if a move assignment throws, so that every leaf keeps
+			// newNumElements elements (with unspecified values then, as after vector's erase).
+			const auto destroyTail = eastl::make_finally([&]
+				{ swallow((eastl::destruct(TupleVecLeaf<Indices, Ts>::mpData + newNumElements, TupleVecLeaf<Indices, Ts>::mpData + oldNumElements), 0)...); });
 			swallow((eastl::move(TupleVecLeaf<Indices, Ts>::mpData + lastIdx,
 					       TupleVecLeaf<Indices, Ts>::mpData + oldNumElements,
 					       TupleVecLeaf<Indices, Ts>::mpData + firstIdx), 0)...);
-			swallow((eastl::destruct(TupleVecLeaf<Indices, Ts>::mpData + newNumElements,
-					           TupleVecLeaf<Indices, Ts>::mpData + oldNumElements), 0)...);
 		}
 		return begin() + first.mIndex;
 	}
 	
-	iterator erase_unsorted(const_iterator pos)
+	iterator erase_unsorted(const_iterator pos) EA_NOEXCEPT_IF(eastl::conjunction<eastl::is_nothrow_move_assignable<Ts>...>::value)
 	{
 #if EASTL_ASSERT_ENABLED
 		if (EASTL_UNLIKELY(validate_iterator(pos) == isf_none))
@@ -980,29 +978,26 @@ public:
 		size_type oldNumElements = mNumElements;
 		size_type newNumElements = oldNumElements - 1;
 		mNumElements = newNumElements;
+		// The element past the new end is destroyed even if the move assignment throws (see erase).
+		const auto destroyTail = eastl::make_finally([&]
+			{ swallow((eastl::destruct(TupleVecLeaf<Indices, Ts>::mpData + newNumElements, TupleVecLeaf<Indices, Ts>::mpData + oldNumElements), 0)...); });
 		swallow((eastl::move(TupleVecLeaf<Indices, Ts>::mpData + newNumElements,
 				       TupleVecLeaf<Indices, Ts>::mpData + oldNumElements,
 				       TupleVecLeaf<Indices, Ts>::mpData + (pos - begin())), 0)...);
-		swallow((eastl::destruct(TupleVecLeaf<Indices, Ts>::mpData + newNumElements,
-				           TupleVecLeaf<Indices, Ts>::mpData + oldNumElements), 0)...);
 		return begin() + pos.mIndex;
 	}
 
 	void resize(size_type n)
 	{
 		size_type oldNumElements = mNumElements;
-		size_type oldNumCapacity = mNumCapacity;
-		mNumElements = n;
 		if (n > oldNumElements)
 		{
-			if (n > oldNumCapacity)
-			{
-				DoReallocate(oldNumElements, eastl::max<size_type>(GetNewCapacity(oldNumCapacity), n));
-			}
-			swallow((eastl::uninitialized_value_construct_n(TupleVecLeaf<Indices, Ts>::mpData + oldNumElements, n - oldNumElements), 0)...);
+			DoAppend(n - oldNumElements, eastl::max<size_type>(GetNewCapacity(mNumCapacity), n), [&](auto* pLeaf, auto)
+				{ eastl::uninitialized_value_construct_n(pLeaf, n - oldNumElements); });
 		}
 		else
 		{
+			mNumElements = n;
 			swallow((eastl::destruct(TupleVecLeaf<Indices, Ts>::mpData + n,
 					           TupleVecLeaf<Indices, Ts>::mpData + oldNumElements), 0)...);
 		}
@@ -1011,19 +1006,15 @@ public:
 	void resize(size_type n, const Ts&... args)
 	{
 		size_type oldNumElements = mNumElements;
-		size_type oldNumCapacity = mNumCapacity;
-		mNumElements = n;
 		if (n > oldNumElements)
 		{
-			if (n > oldNumCapacity)
-			{
-				DoReallocate(oldNumElements, eastl::max<size_type>(GetNewCapacity(oldNumCapacity), n));
-			} 
-			swallow((eastl::uninitialized_fill(TupleVecLeaf<Indices, Ts>::mpData + oldNumElements,
-					                       TupleVecLeaf<Indices, Ts>::mpData + n, args), 0)...);
+			const auto argTuple = eastl::forward_as_tuple(args...);
+			DoAppend(n - oldNumElements, eastl::max<size_type>(GetNewCapacity(mNumCapacity), n), [&](auto* pLeaf, auto index)
+				{ eastl::uninitialized_fill(pLeaf, pLeaf + (n - oldNumElements), eastl::get<decltype(index)::value>(argTuple)); });
 		}
 		else
 		{
+			mNumElements = n;
 			swallow((eastl::destruct(TupleVecLeaf<Indices, Ts>::mpData + n,
 					           TupleVecLeaf<Indices, Ts>::mpData + oldNumElements), 0)...);
 		}
@@ -1031,13 +1022,13 @@ public:
 
 	void reserve(size_type n)
 	{
-		DoConditionalReallocate(mNumElements, mNumCapacity, n);
+		DoConditionalReallocate(n);
 	}
 
 	void shrink_to_fit()
 	{
 		this_type temp(move_iterator<iterator>(begin()), move_iterator<iterator>(end()), get_allocator());
-		swap(temp);
+		DoSwap(temp); // temp's allocator is a copy of ours, so we take its storage.
 	}
 
 	void clear() EA_NOEXCEPT
@@ -1047,7 +1038,7 @@ public:
 		swallow((eastl::destruct(TupleVecLeaf<Indices, Ts>::mpData, TupleVecLeaf<Indices, Ts>::mpData + oldNumElements), 0)...);
 	}
 
-	void pop_back()
+	void pop_back() EA_NOEXCEPT
 	{
 #if EASTL_ASSERT_ENABLED
 		if (EASTL_UNLIKELY(mNumElements <= 0))
@@ -1058,7 +1049,17 @@ public:
 				           TupleVecLeaf<Indices, Ts>::mpData + oldNumElements), 0)...);
 	}
 
-	void swap(this_type& x)
+	// EASTL behaves as if propagate_on_container_swap were true: the allocator is swapped along with the storage (a
+	// fixed_tuple_vector's elements are exchanged instead).
+	void swap(this_type& x) EA_NOEXCEPT_IF(eastl::internal::allocator_propagates<Allocator>::value)
+	{
+		if (!DoSwapElements(x, integral_constant<bool, eastl::internal::allocator_propagates<Allocator>::value>()))
+			DoSwap(x);
+	}
+
+protected:
+	// Exchanges the storage and the allocators.
+	void DoSwap(this_type& x) EA_NOEXCEPT
 	{
 		swallow((eastl::swap(TupleVecLeaf<Indices, Ts>::mpData, x.TupleVecLeaf<Indices, Ts>::mpData), 0)...);
 		eastl::swap(mpData, x.mpData);
@@ -1067,6 +1068,30 @@ public:
 		eastl::swap(get_allocator(), x.get_allocator());
 		eastl::swap(internalDataSize(), x.internalDataSize());
 	}
+
+	bool DoSwapElements(this_type&, true_type) EA_NOEXCEPT
+	{
+		return false; // The allocators propagate: swap exchanges them along with the storage.
+	}
+
+	bool DoSwapElements(this_type& x, false_type)
+	{
+		if (get_allocator() == x.get_allocator())
+			return false;
+
+		// A fixed_tuple_vector's memory is part of it, so the elements are exchanged instead: the ones in both vectors by
+		// swapping, the longer vector's others by moving them to the other one.
+		const size_type n = eastl::min_alt(mNumElements, x.mNumElements);
+		swallow((eastl::swap_ranges(TupleVecLeaf<Indices, Ts>::mpData, TupleVecLeaf<Indices, Ts>::mpData + n, x.TupleVecLeaf<Indices, Ts>::mpData), 0)...);
+		this_type& longer  = (mNumElements > n) ? *this : x;
+		this_type& shorter = (mNumElements > n) ? x : *this;
+		for (size_type i = n; i < longer.mNumElements; ++i)
+			shorter.emplace_back(eastl::move(longer.TupleVecLeaf<Indices, Ts>::mpData[i])...);
+		longer.erase(longer.begin() + n, longer.end());
+		return true;
+	}
+
+public:
 
 	void assign(size_type n, const_reference_tuple tup) { assign(n, eastl::get<Indices>(tup)...); }
 	void assign(std::initializer_list<value_tuple> iList) { assign(iList.begin(), iList.end()); }
@@ -1085,10 +1110,10 @@ public:
 	iterator insert(const_iterator pos, size_type n, const_reference_tuple tup) { return insert(pos, n, eastl::get<Indices>(tup)...); }
 	iterator insert(const_iterator pos, std::initializer_list<value_tuple> iList) { return insert(pos, iList.begin(), iList.end()); }
 
-	iterator erase(const_iterator pos) { return erase(pos, pos + 1); }
-	reverse_iterator erase(const_reverse_iterator pos) { return reverse_iterator(erase((pos + 1).base(), (pos).base())); }
-	reverse_iterator erase(const_reverse_iterator first, const_reverse_iterator last) { return reverse_iterator(erase((last).base(), (first).base())); }
-	reverse_iterator erase_unsorted(const_reverse_iterator pos) { return reverse_iterator(erase_unsorted((pos + 1).base())); }
+	iterator erase(const_iterator pos) EA_NOEXCEPT_IF(eastl::conjunction<eastl::is_nothrow_move_assignable<Ts>...>::value) { return erase(pos, pos + 1); }
+	reverse_iterator erase(const_reverse_iterator pos) EA_NOEXCEPT_IF(eastl::conjunction<eastl::is_nothrow_move_assignable<Ts>...>::value) { return reverse_iterator(erase((pos + 1).base(), (pos).base())); }
+	reverse_iterator erase(const_reverse_iterator first, const_reverse_iterator last) EA_NOEXCEPT_IF(eastl::conjunction<eastl::is_nothrow_move_assignable<Ts>...>::value) { return reverse_iterator(erase((last).base(), (first).base())); }
+	reverse_iterator erase_unsorted(const_reverse_iterator pos) EA_NOEXCEPT_IF(eastl::conjunction<eastl::is_nothrow_move_assignable<Ts>...>::value) { return reverse_iterator(erase_unsorted((pos + 1).base())); }
 
 	void resize(size_type n, const_reference_tuple tup) { resize(n, eastl::get<Indices>(tup)...); }
 
@@ -1139,10 +1164,26 @@ public:
 		return const_reference_tuple(*(TupleVecLeaf<Indices, Ts>::mpData + n)...); 
 	}
 	
-	reference_tuple operator[](size_type n) { return at(n); }
-	const_reference_tuple operator[](size_type n) const { return at(n); }
+	// Like vector's, operator[] only asserts the index; at() is the one that throws out_of_range.
+	reference_tuple operator[](size_type n) EA_NOEXCEPT
+	{
+#if EASTL_ASSERT_ENABLED
+		if (EASTL_UNLIKELY(n >= mNumElements))
+			EASTL_FAIL_MSG("tuple_vector::operator[] -- out of range");
+#endif
+		return reference_tuple(*(TupleVecLeaf<Indices, Ts>::mpData + n)...);
+	}
+
+	const_reference_tuple operator[](size_type n) const EA_NOEXCEPT
+	{
+#if EASTL_ASSERT_ENABLED
+		if (EASTL_UNLIKELY(n >= mNumElements))
+			EASTL_FAIL_MSG("tuple_vector::operator[] -- out of range");
+#endif
+		return const_reference_tuple(*(TupleVecLeaf<Indices, Ts>::mpData + n)...);
+	}
 	
-	reference_tuple front() 
+	reference_tuple front() EA_NOEXCEPT 
 	{
 		#if EASTL_ASSERT_ENABLED && EASTL_EMPTY_REFERENCE_ASSERT_ENABLED
 			if (EASTL_UNLIKELY(mNumElements == 0)) // We don't allow the user to reference an empty container.
@@ -1154,7 +1195,7 @@ public:
 		return at(0); 
 	}
 
-	const_reference_tuple front() const
+	const_reference_tuple front() const EA_NOEXCEPT
 	{
 		#if EASTL_ASSERT_ENABLED && EASTL_EMPTY_REFERENCE_ASSERT_ENABLED
 			if (EASTL_UNLIKELY(mNumElements == 0)) // We don't allow the user to reference an empty container.
@@ -1166,7 +1207,7 @@ public:
 		return at(0); 
 	}
 	
-	reference_tuple back() 
+	reference_tuple back() EA_NOEXCEPT 
 	{
 		#if EASTL_ASSERT_ENABLED
 			if (EASTL_UNLIKELY(mNumElements == 0)) // We don't allow the user to reference an empty container.
@@ -1176,7 +1217,7 @@ public:
 		return at(size() - 1); 
 	}
 
-	const_reference_tuple back() const 
+	const_reference_tuple back() const EA_NOEXCEPT 
 	{
 		#if EASTL_ASSERT_ENABLED
 			if (EASTL_UNLIKELY(mNumElements == 0)) // We don't allow the user to reference an empty container.
@@ -1187,26 +1228,26 @@ public:
 	}
 
 	template <size_type I>
-	tuplevec_element_t<I, Ts...>* get() 
+	tuplevec_element_t<I, Ts...>* get() EA_NOEXCEPT 
 	{
 		typedef tuplevec_element_t<I, Ts...> Element;
 		return TupleVecLeaf<I, Element>::mpData;
 	}
 	template <size_type I>
-	const tuplevec_element_t<I, Ts...>* get() const
+	const tuplevec_element_t<I, Ts...>* get() const EA_NOEXCEPT
 	{
 		typedef tuplevec_element_t<I, Ts...> Element;
 		return TupleVecLeaf<I, Element>::mpData;
 	}
 
 	template <typename T>
-	T* get() 
+	T* get() EA_NOEXCEPT 
 	{ 
 		typedef tuplevec_index<T, TupleTypes<Ts...>> Index;
 		return TupleVecLeaf<Index::index, T>::mpData;
 	}
 	template <typename T>
-	const T* get() const
+	const T* get() const EA_NOEXCEPT
 	{
 		typedef tuplevec_index<T, TupleTypes<Ts...>> Index;
 		return TupleVecLeaf<Index::index, T>::mpData;
@@ -1222,7 +1263,7 @@ public:
 		return *this;
 	}
 
-	this_type& operator=(this_type&& other)
+	this_type& operator=(this_type&& other) EA_NOEXCEPT_IF(eastl::internal::allocator_propagates<Allocator>::value)
 	{
 		if (this != &other)
 		{
@@ -1300,6 +1341,8 @@ protected:
 	template<typename... Us>
 	friend struct TupleRecurser;
 
+	// The DoInit functions construct the elements of an empty container (in a constructor, or after clear()). If that
+	// throws, the elements constructed are destroyed and the container stays empty.
 	template <typename MoveIterBase>
 	void DoInitFromIterator(move_iterator<MoveIterBase> begin, move_iterator<MoveIterBase> end)
 	{
@@ -1310,12 +1353,11 @@ protected:
 		size_type newNumElements = (size_type)(end - begin);
 		const void* ppOtherData[sizeof...(Ts)] = { begin.base().mpData[Indices]... };
 		size_type beginIdx = begin.base().mIndex;
-		size_type endIdx = end.base().mIndex;
-		DoConditionalReallocate(0, mNumCapacity, newNumElements);
-		mNumElements = newNumElements;
-		swallow((eastl::uninitialized_move(eastl::move_iterator<Ts*>((Ts*)(ppOtherData[Indices]) + beginIdx),
-				                       eastl::move_iterator<Ts*>((Ts*)(ppOtherData[Indices]) + endIdx),
-				                       TupleVecLeaf<Indices, Ts>::mpData), 0)...);
+		DoAppend(newNumElements, newNumElements, [&](auto* pLeaf, auto index)
+		{
+			auto* pSource = (decltype(pLeaf))ppOtherData[decltype(index)::value] + beginIdx;
+			eastl::uninitialized_move(pSource, pSource + newNumElements, pLeaf);
+		});
 	}
 
 	void DoInitFromIterator(const_iterator begin, const_iterator end)
@@ -1327,28 +1369,24 @@ protected:
 		size_type newNumElements = (size_type)(end - begin);
 		const void* ppOtherData[sizeof...(Ts)] = { begin.mpData[Indices]... };
 		size_type beginIdx = begin.mIndex;
-		size_type endIdx = end.mIndex;
-		DoConditionalReallocate(0, mNumCapacity, newNumElements);
-		mNumElements = newNumElements;
-		swallow((eastl::uninitialized_copy((Ts*)(ppOtherData[Indices]) + beginIdx,
-				                       (Ts*)(ppOtherData[Indices]) + endIdx,
-				                       TupleVecLeaf<Indices, Ts>::mpData), 0)...);
+		DoAppend(newNumElements, newNumElements, [&](auto* pLeaf, auto index)
+		{
+			const auto* pSource = static_cast<const eastl::remove_pointer_t<decltype(pLeaf)>*>(ppOtherData[decltype(index)::value]) + beginIdx;
+			eastl::uninitialized_copy(pSource, pSource + newNumElements, pLeaf);
+		});
 	}
 
 	void DoInitFillTuple(size_type n, const_reference_tuple tup) { DoInitFillArgs(n, eastl::get<Indices>(tup)...); }
 
 	void DoInitFillArgs(size_type n, const Ts&... args)
 	{
-		DoConditionalReallocate(0, mNumCapacity, n);
-		mNumElements = n;
-		swallow((eastl::uninitialized_fill(TupleVecLeaf<Indices, Ts>::mpData, TupleVecLeaf<Indices, Ts>::mpData + n, args), 0)...);
+		const auto argTuple = eastl::forward_as_tuple(args...);
+		DoAppend(n, n, [&](auto* pLeaf, auto index) { eastl::uninitialized_fill(pLeaf, pLeaf + n, eastl::get<decltype(index)::value>(argTuple)); });
 	}
 
 	void DoInitDefaultFill(size_type n)
 	{
-		DoConditionalReallocate(0, mNumCapacity, n);
-		mNumElements = n;
-		swallow((eastl::uninitialized_value_construct_n(TupleVecLeaf<Indices, Ts>::mpData, n), 0)...);
+		DoAppend(n, n, [&](auto* pLeaf, auto) { eastl::uninitialized_value_construct_n(pLeaf, n); });
 	}
 
 	void DoInitFromTupleArray(const value_tuple* first, const value_tuple* last)
@@ -1358,9 +1396,8 @@ protected:
 			EASTL_FAIL_MSG("tuple_vector::ctor from tuple array -- invalid ptrs");
 #endif
 		size_type newNumElements = static_cast<size_type>(last - first);
-		DoConditionalReallocate(0, mNumCapacity, newNumElements);
-		mNumElements = newNumElements;
-		DoUninitializedCopyFromTupleArray(begin(), end(), first);
+		DoAppend(newNumElements, newNumElements, [&](auto* pLeaf, auto index)
+			{ this->template DoUninitializedCopyFromTupleArray<decltype(index)::value>(pLeaf, first, last); });
 	}
 
 	void DoCopyFromTupleArray(iterator destPos, iterator destEnd, const value_tuple* srcTuple)
@@ -1374,43 +1411,151 @@ protected:
 		}
 	}
 
-	void DoUninitializedCopyFromTupleArray(iterator destPos, iterator destEnd, const value_tuple* srcTuple)
+	// Constructs [pDest, pDest + (last - first)) of leaf I from element I of each tuple, all or nothing.
+	template <size_type I, typename T>
+	void DoUninitializedCopyFromTupleArray(T* pDest, const value_tuple* first, const value_tuple* last)
 	{
-		// placement-new/copy-ctor to unconstructed regions
-		while (destPos < destEnd)
+		T* p = pDest;
+#if EASTL_EXCEPTIONS_ENABLED
+		try
 		{
-			swallow((detail::allocator_construct(get_allocator(), eastl::get<Indices>(destPos.MakePointer()), eastl::get<Indices>(*srcTuple)), 0)...);
-			++destPos;
-			++srcTuple;
+#endif
+			for (; first != last; ++first, ++p)
+				detail::allocator_construct(get_allocator(), p, eastl::get<I>(*first));
+#if EASTL_EXCEPTIONS_ENABLED
+		}
+		catch (...)
+		{
+			eastl::destruct(pDest, p);
+			throw;
+		}
+#endif
+	}
+
+	// Calls construct(pLeaf, index) for each leaf in order (a braced list's elements are evaluated in order), pLeaf being
+	// the leaf's pointer from ppLeaf and index an integral_constant of the leaf's index. Each call constructs all its
+	// elements or none, as the uninitialized_ functions do. If one throws, destroy(pLeaf) destroys the elements of the
+	// leaves already done, and the exception goes on.
+	template <typename Construct, typename Destroy>
+	void DoConstructLeaves(void* const* ppLeaf, Construct construct, Destroy destroy)
+	{
+		size_type nDone = 0;
+#if EASTL_EXCEPTIONS_ENABLED
+		try
+		{
+#endif
+			const int order[] = { 0, (construct((Ts*)ppLeaf[Indices], integral_constant<size_type, Indices>()), ++nDone, 0)... };
+			EA_UNUSED(order);
+#if EASTL_EXCEPTIONS_ENABLED
+		}
+		catch (...)
+		{
+			swallow(((Indices < nDone) ? (destroy((Ts*)ppLeaf[Indices]), 0) : 0)...);
+			throw;
+		}
+#else
+		EA_UNUSED(nDone);
+		EA_UNUSED(destroy);
+#endif
+	}
+
+	// Constructs n elements at the end, construct(pLeaf, index) constructing [pLeaf, pLeaf + n) in each leaf, all or nothing
+	// (DoConstructLeaves): in place when they fit, else in a new block of newCapacity (DoReallocateWithGap).
+	template <typename Construct>
+	void DoAppend(size_type n, size_type newCapacity, Construct construct)
+	{
+		const size_type oldNumElements = mNumElements;
+		if (oldNumElements + n > mNumCapacity)
+		{
+			DoReallocateWithGap(newCapacity, oldNumElements, n, construct);
+		}
+		else
+		{
+			void* ppDataEnd[sizeof...(Ts)] = { (void*)(TupleVecLeaf<Indices, Ts>::mpData + oldNumElements)... };
+			DoConstructLeaves(ppDataEnd, construct, [n](auto* pLeaf) { eastl::destruct(pLeaf, pLeaf + n); });
+			mNumElements = oldNumElements + n;
 		}
 	}
 
-	// Try to grow the size of the container "naturally" given the number of elements being used
-	void DoGrow(size_type oldNumElements, size_type oldNumCapacity, size_type requiredCapacity)
+	// Moves the elements into a new block of newCapacity, leaving n elements at pos in each leaf for
+	// constructGap(pLeaf + pos, index) to construct (all or nothing, as in DoConstructLeaves). If anything throws, the new
+	// block is destroyed and freed and the container is unchanged (the moves copy where moving may throw, as vector's
+	// reallocation does). The old elements are destroyed only once everything is constructed, so the arguments may refer
+	// to them.
+	template <typename ConstructGap>
+	void DoReallocateWithGap(size_type newCapacity, size_type pos, size_type n, ConstructGap constructGap)
 	{
-		if (requiredCapacity > oldNumCapacity)
-			DoReallocate(oldNumElements, GetNewCapacity(requiredCapacity));
+		const size_type oldNumElements = mNumElements;
+		void* ppNewLeaf[sizeof...(Ts)];
+		pair<void*, size_type> allocation = TupleRecurser<Ts...>::template DoAllocate<allocator_type, 0, index_sequence_type, Ts...>(
+			*this, ppNewLeaf, newCapacity, 0);
+		void* ppNewGap[sizeof...(Ts)] = { (void*)((Ts*)ppNewLeaf[Indices] + pos)... };
+
+#if EASTL_EXCEPTIONS_ENABLED
+		try
+		{
+#endif
+			DoConstructLeaves(ppNewLeaf, [&](auto* pNewLeaf, auto index)
+				{ static_cast<TupleVecLeaf<decltype(index)::value, eastl::remove_pointer_t<decltype(pNewLeaf)>>&>(*this).DoUninitializedMoveWithGap(pos, oldNumElements, n, pNewLeaf); },
+				[&](auto* pNewLeaf) { eastl::destruct(pNewLeaf, pNewLeaf + pos); eastl::destruct(pNewLeaf + pos + n, pNewLeaf + oldNumElements + n); });
+#if EASTL_EXCEPTIONS_ENABLED
+			try
+			{
+#endif
+				DoConstructLeaves(ppNewGap, constructGap, [n](auto* pGap) { eastl::destruct(pGap, pGap + n); });
+#if EASTL_EXCEPTIONS_ENABLED
+			}
+			catch (...)
+			{
+				swallow((eastl::destruct((Ts*)ppNewLeaf[Indices], (Ts*)ppNewLeaf[Indices] + pos),
+				         eastl::destruct((Ts*)ppNewLeaf[Indices] + pos + n, (Ts*)ppNewLeaf[Indices] + oldNumElements + n), 0)...);
+				throw;
+			}
+		}
+		catch (...)
+		{
+			EASTLFree(get_allocator(), allocation.first, allocation.second);
+			throw;
+		}
+#endif
+
+		swallow((eastl::destruct(TupleVecLeaf<Indices, Ts>::mpData, TupleVecLeaf<Indices, Ts>::mpData + oldNumElements), 0)...);
+		swallow(TupleVecLeaf<Indices, Ts>::mpData = (Ts*)ppNewLeaf[Indices]...);
+
+		if (mpData) // Before the first allocation there is nothing to free (allocators needn't accept null).
+			EASTLFree(get_allocator(), mpData, internalDataSize());
+		mpData = allocation.first;
+		mNumElements = oldNumElements + n;
+		mNumCapacity = newCapacity;
+		internalDataSize() = allocation.second;
+	}
+
+	// After an exception in an in-place insertion, destroys what each leaf had constructed past the end (pnConstructed[i]
+	// elements for leaf i), so that every leaf has mNumElements elements again (with unspecified values, as vector's
+	// insertion leaves them).
+	void DoDestroyPastEnd(const size_type* pnConstructed) EA_NOEXCEPT
+	{
+		swallow((eastl::destruct(TupleVecLeaf<Indices, Ts>::mpData + mNumElements,
+				           TupleVecLeaf<Indices, Ts>::mpData + mNumElements + pnConstructed[Indices]), 0)...);
+	}
+
+	// Try to grow the size of the container "naturally" given the number of elements being used
+	void DoGrow(size_type requiredCapacity)
+	{
+		if (requiredCapacity > mNumCapacity)
+			DoReallocate(GetNewCapacity(requiredCapacity));
 	}
 
 	// Reallocate to the newCapacity (IFF it's actually larger, though)
-	void DoConditionalReallocate(size_type oldNumElements, size_type oldNumCapacity, size_type requiredCapacity)
+	void DoConditionalReallocate(size_type requiredCapacity)
 	{
-		if (requiredCapacity > oldNumCapacity)
-			DoReallocate(oldNumElements, requiredCapacity);
+		if (requiredCapacity > mNumCapacity)
+			DoReallocate(requiredCapacity);
 	}
 
-	void DoReallocate(size_type oldNumElements, size_type requiredCapacity)
+	void DoReallocate(size_type requiredCapacity)
 	{
-		void* ppNewLeaf[sizeof...(Ts)];
-		pair<void*, size_type> allocation = TupleRecurser<Ts...>::template DoAllocate<allocator_type, 0, index_sequence_type, Ts...>(
-			*this, ppNewLeaf, requiredCapacity, 0);
-		swallow((TupleVecLeaf<Indices, Ts>::DoUninitializedMoveAndDestruct(0, oldNumElements, (Ts*)ppNewLeaf[Indices]), 0)...);
-		swallow(TupleVecLeaf<Indices, Ts>::mpData = (Ts*)ppNewLeaf[Indices]...);
-
-		EASTLFree(get_allocator(), mpData, internalDataSize());
-		mpData = allocation.first;
-		mNumCapacity = requiredCapacity;
-		internalDataSize() = allocation.second;
+		DoReallocateWithGap(requiredCapacity, mNumElements, 0, [](auto*, auto) {});
 	}
 
 	size_type GetNewCapacity(size_type oldNumCapacity)
@@ -1441,62 +1586,62 @@ protected:
 	iterator_type mIterator;
 
 public:
-	move_iterator() : mIterator() {}
-	explicit move_iterator(iterator_type mi) : mIterator(mi) {}
+	move_iterator() EA_NOEXCEPT : mIterator() {}
+	explicit move_iterator(iterator_type mi) EA_NOEXCEPT : mIterator(mi) {}
 
 	template <typename U>
-	move_iterator(const move_iterator<U>& mi) : mIterator(mi.base()) {}
+	move_iterator(const move_iterator<U>& mi) EA_NOEXCEPT : mIterator(mi.base()) {}
 
-	iterator_type base() const { return mIterator; }
-	reference operator*() const { return eastl::move(MakeReference()); }
-	pointer operator->() const { return mIterator; }
+	iterator_type base() const EA_NOEXCEPT { return mIterator; }
+	reference operator*() const EA_NOEXCEPT { return eastl::move(MakeReference()); }
+	pointer operator->() const EA_NOEXCEPT { return mIterator; }
 
-	this_type& operator++() { ++mIterator; return *this; }
-	this_type operator++(int) {
+	this_type& operator++() EA_NOEXCEPT { ++mIterator; return *this; }
+	this_type operator++(int) EA_NOEXCEPT {
 		this_type tempMoveIterator = *this;
 		++mIterator;
 		return tempMoveIterator;
 	}
 
-	this_type& operator--() { --mIterator; return *this; }
-	this_type operator--(int)
+	this_type& operator--() EA_NOEXCEPT { --mIterator; return *this; }
+	this_type operator--(int) EA_NOEXCEPT
 	{
 		this_type tempMoveIterator = *this;
 		--mIterator;
 		return tempMoveIterator;
 	}
 
-	this_type operator+(difference_type n) const { return move_iterator(mIterator + n); }
-	this_type& operator+=(difference_type n)
+	this_type operator+(difference_type n) const EA_NOEXCEPT { return move_iterator(mIterator + n); }
+	this_type& operator+=(difference_type n) EA_NOEXCEPT
 	{
 		mIterator += n;
 		return *this;
 	}
 
-	this_type operator-(difference_type n) const { return move_iterator(mIterator - n); }
-	this_type& operator-=(difference_type n)
+	this_type operator-(difference_type n) const EA_NOEXCEPT { return move_iterator(mIterator - n); }
+	this_type& operator-=(difference_type n) EA_NOEXCEPT
 	{
 		mIterator -= n;
 		return *this;
 	}
 
-	difference_type operator-(const this_type& rhs) const { return mIterator - rhs.mIterator; }
-	bool operator<(const this_type& rhs) const { return mIterator < rhs.mIterator; }
-	bool operator>(const this_type& rhs) const { return mIterator > rhs.mIterator; }
-	bool operator>=(const this_type& rhs) const { return mIterator >= rhs.mIterator; }
-	bool operator<=(const this_type& rhs) const { return mIterator <= rhs.mIterator; }
+	difference_type operator-(const this_type& rhs) const EA_NOEXCEPT { return mIterator - rhs.mIterator; }
+	bool operator<(const this_type& rhs) const EA_NOEXCEPT { return mIterator < rhs.mIterator; }
+	bool operator>(const this_type& rhs) const EA_NOEXCEPT { return mIterator > rhs.mIterator; }
+	bool operator>=(const this_type& rhs) const EA_NOEXCEPT { return mIterator >= rhs.mIterator; }
+	bool operator<=(const this_type& rhs) const EA_NOEXCEPT { return mIterator <= rhs.mIterator; }
 
-	reference operator[](difference_type n) const { return *(*this + n); }
+	reference operator[](difference_type n) const EA_NOEXCEPT { return *(*this + n); }
 
 private:
-	reference MakeReference() const
+	reference MakeReference() const EA_NOEXCEPT
 	{
 		return reference(eastl::move(((Ts*)mIterator.mpData[Indices])[mIterator.mIndex])...);
 	}
 
 	EASTL_INTERNAL_DISABLE_DEPRECATED() // 'is_iterator_wrapper': was declared deprecated
 	// Unwrapping interface, not part of the public API.
-	EASTL_REMOVE_AT_2024_SEPT iterator_type unwrap() const { return mIterator; }
+	EASTL_REMOVE_AT_2024_SEPT iterator_type unwrap() const EA_NOEXCEPT { return mIterator; }
 
 	// The unwrapper helpers need access to unwrap().
 	friend is_iterator_wrapper_helper<this_type, true>;
@@ -1548,7 +1693,7 @@ inline bool operator>=(const TupleVecInternal::TupleVecImpl<AllocatorA, Indices,
 
 template <typename AllocatorA, typename AllocatorB, typename Indices, typename... Ts>
 inline void swap(TupleVecInternal::TupleVecImpl<AllocatorA, Indices, Ts...>& a,
-				TupleVecInternal::TupleVecImpl<AllocatorB, Indices, Ts...>& b)
+				TupleVecInternal::TupleVecImpl<AllocatorB, Indices, Ts...>& b) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(a.swap(b)))
 {
 	a.swap(b);
 }

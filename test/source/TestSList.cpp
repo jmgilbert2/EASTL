@@ -12,6 +12,102 @@
 using namespace eastl;
 
 
+/////////////////////////////////////////////////////////////////////////////
+// Exception specifications: slist (and SListIterator) are at least as noexcept as MSVC STL's forward_list.
+// EASTL has no allocator_traits and behaves as if propagate_on_container_move_assignment
+// and propagate_on_container_swap were true (the allocator is moved/swapped with the nodes),
+// so move assignment and swap are unconditionally noexcept.
+namespace
+{
+	struct SListNoexceptThrowing // Copy and move operations may throw.
+	{
+		SListNoexceptThrowing() {}
+		SListNoexceptThrowing(const SListNoexceptThrowing&) {}
+		SListNoexceptThrowing(SListNoexceptThrowing&&) noexcept(false) {}
+		SListNoexceptThrowing& operator=(const SListNoexceptThrowing&) { return *this; }
+		SListNoexceptThrowing& operator=(SListNoexceptThrowing&&) noexcept(false) { return *this; }
+	};
+
+	// An allocator whose construction cannot throw, so that the default constructor of the container can be noexcept.
+	class SListNothrowAllocator
+	{
+	public:
+		explicit SListNothrowAllocator(const char* = "SListNothrowAllocator") noexcept {}
+		SListNothrowAllocator(const SListNothrowAllocator&) noexcept {}
+		SListNothrowAllocator(const SListNothrowAllocator&, const char*) noexcept {}
+		SListNothrowAllocator& operator=(const SListNothrowAllocator&) noexcept { return *this; }
+		void* allocate(size_t n, int = 0) { return ::operator new(n); }
+		void* allocate(size_t n, size_t, size_t, int = 0) { return ::operator new(n); }
+		void  deallocate(void* p, size_t) noexcept { ::operator delete(p); }
+		const char* get_name() const noexcept { return "SListNothrowAllocator"; }
+		void        set_name(const char*) noexcept {}
+
+		bool operator==(const SListNothrowAllocator&) const noexcept { return true; }
+		bool operator!=(const SListNothrowAllocator&) const noexcept { return false; }
+	};
+
+	template <typename T>
+	struct SListNoexceptChecks
+	{
+		typedef eastl::slist<T>                                      S;
+		typedef eastl::slist<T, SListNothrowAllocator>               SNA;
+		typedef typename S::iterator                                 I;
+		typedef typename S::const_iterator                           CI;
+
+		static_assert(noexcept(S(eastl::declval<const typename S::allocator_type&>())), "slist(const allocator_type&) must be noexcept");
+		static_assert(noexcept(SNA()), "slist() must be noexcept when the allocator can be default-named without throwing");
+		static_assert(noexcept(SNA(eastl::declval<const SListNothrowAllocator&>())), "slist(const allocator_type&) must be noexcept");
+
+		static_assert(noexcept(eastl::declval<S&>() = eastl::declval<S&&>()), "slist::operator=(slist&&) must be noexcept");
+		static_assert(noexcept(eastl::declval<S&>().swap(eastl::declval<S&>())), "slist::swap must be noexcept");
+		static_assert(noexcept(eastl::swap(eastl::declval<S&>(), eastl::declval<S&>())), "swap(slist&, slist&) must be noexcept");
+		static_assert(noexcept(S(eastl::declval<S&&>())), "slist(slist&&) must be noexcept");
+
+		static_assert(noexcept(eastl::declval<S&>().front()), "slist::front must be noexcept");
+		static_assert(noexcept(eastl::declval<const S&>().front()), "slist::front const must be noexcept");
+		static_assert(noexcept(eastl::declval<S&>().pop_front()), "slist::pop_front must be noexcept");
+		static_assert(noexcept(eastl::declval<S&>().erase_after(eastl::declval<CI>())), "slist::erase_after(const_iterator) must be noexcept");
+		static_assert(noexcept(eastl::declval<S&>().erase_after(eastl::declval<CI>(), eastl::declval<CI>())), "slist::erase_after(const_iterator, const_iterator) must be noexcept");
+		static_assert(noexcept(eastl::declval<S&>().erase(eastl::declval<CI>())), "slist::erase(const_iterator) must be noexcept");
+		static_assert(noexcept(eastl::declval<S&>().erase(eastl::declval<CI>(), eastl::declval<CI>())), "slist::erase(const_iterator, const_iterator) must be noexcept");
+		static_assert(noexcept(eastl::declval<S&>().previous(eastl::declval<CI>())), "slist::previous must be noexcept");
+		static_assert(noexcept(eastl::declval<const S&>().previous(eastl::declval<CI>())), "slist::previous const must be noexcept");
+		static_assert(noexcept(eastl::declval<const S&>().validate()), "slist::validate must be noexcept");
+		static_assert(noexcept(eastl::declval<const S&>().validate_iterator(eastl::declval<CI>())), "slist::validate_iterator must be noexcept");
+		// splice and splice_after relink nodes and require equal allocators (splice_after = MSVC's forward_list).
+		static_assert(noexcept(eastl::declval<S&>().splice(eastl::declval<CI>(), eastl::declval<S&>())), "slist::splice(const_iterator, slist&) must be noexcept");
+		static_assert(noexcept(eastl::declval<S&>().splice(eastl::declval<CI>(), eastl::declval<S&>(), eastl::declval<CI>())), "slist::splice(const_iterator, slist&, const_iterator) must be noexcept");
+		static_assert(noexcept(eastl::declval<S&>().splice(eastl::declval<CI>(), eastl::declval<S&>(), eastl::declval<CI>(), eastl::declval<CI>())), "slist::splice(const_iterator, slist&, const_iterator, const_iterator) must be noexcept");
+		static_assert(noexcept(eastl::declval<S&>().splice(eastl::declval<CI>(), eastl::declval<S&&>())), "slist::splice(const_iterator, slist&&) must be noexcept");
+		static_assert(noexcept(eastl::declval<S&>().splice(eastl::declval<CI>(), eastl::declval<S&&>(), eastl::declval<CI>())), "slist::splice(const_iterator, slist&&, const_iterator) must be noexcept");
+		static_assert(noexcept(eastl::declval<S&>().splice(eastl::declval<CI>(), eastl::declval<S&&>(), eastl::declval<CI>(), eastl::declval<CI>())), "slist::splice(const_iterator, slist&&, const_iterator, const_iterator) must be noexcept");
+		static_assert(noexcept(eastl::declval<S&>().splice_after(eastl::declval<CI>(), eastl::declval<S&>())), "slist::splice_after(const_iterator, slist&) must be noexcept");
+		static_assert(noexcept(eastl::declval<S&>().splice_after(eastl::declval<CI>(), eastl::declval<S&>(), eastl::declval<CI>())), "slist::splice_after(const_iterator, slist&, const_iterator) must be noexcept");
+		static_assert(noexcept(eastl::declval<S&>().splice_after(eastl::declval<CI>(), eastl::declval<S&>(), eastl::declval<CI>(), eastl::declval<CI>())), "slist::splice_after(const_iterator, slist&, const_iterator, const_iterator) must be noexcept");
+		static_assert(noexcept(eastl::declval<S&>().splice_after(eastl::declval<CI>(), eastl::declval<S&&>())), "slist::splice_after(const_iterator, slist&&) must be noexcept");
+		static_assert(noexcept(eastl::declval<S&>().splice_after(eastl::declval<CI>(), eastl::declval<S&&>(), eastl::declval<CI>())), "slist::splice_after(const_iterator, slist&&, const_iterator) must be noexcept");
+		static_assert(noexcept(eastl::declval<S&>().splice_after(eastl::declval<CI>(), eastl::declval<S&&>(), eastl::declval<CI>(), eastl::declval<CI>())), "slist::splice_after(const_iterator, slist&&, const_iterator, const_iterator) must be noexcept");
+
+		// SListIterator
+		static_assert(noexcept(I()), "SListIterator() must be noexcept");
+		static_assert(noexcept(CI()), "SListIterator() must be noexcept");
+		static_assert(noexcept(CI(eastl::declval<const I&>())), "const_iterator(const iterator&) must be noexcept");
+		static_assert(noexcept(*eastl::declval<const I&>()), "SListIterator::operator* must be noexcept");
+		static_assert(noexcept(eastl::declval<const I&>().operator->()), "SListIterator::operator-> must be noexcept");
+		static_assert(noexcept(++eastl::declval<I&>()), "SListIterator::operator++() must be noexcept");
+		static_assert(noexcept(eastl::declval<I&>()++), "SListIterator::operator++(int) must be noexcept");
+		static_assert(noexcept(eastl::declval<const I&>() == eastl::declval<const I&>()), "SListIterator operator== must be noexcept");
+		static_assert(noexcept(eastl::declval<const I&>() != eastl::declval<const I&>()), "SListIterator operator!= must be noexcept");
+		static_assert(noexcept(eastl::declval<const I&>() == eastl::declval<const CI&>()), "iterator == const_iterator must be noexcept");
+		static_assert(noexcept(eastl::declval<const CI&>() != eastl::declval<const I&>()), "const_iterator != iterator must be noexcept");
+	};
+
+	template struct SListNoexceptChecks<int>;
+	template struct SListNoexceptChecks<SListNoexceptThrowing>;
+}
+
+
+
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 struct TestObj
 {
@@ -49,11 +145,129 @@ struct TestObj
 };
 
 
+/////////////////////////////////////////////////////////////////////////////
+// swap and move assignment with unequal allocators: like vector, the allocators are exchanged along with
+// the nodes, no element is copied, and every node is still freed by the allocator that allocated it.
+namespace
+{
+	struct SListCopyCounted
+	{
+		SListCopyCounted(int i = 0) : mI(i) {}
+		SListCopyCounted(const SListCopyCounted& x) : mI(x.mI) { ++sCopies; }
+		SListCopyCounted(SListCopyCounted&& x) noexcept : mI(x.mI) {}
+		SListCopyCounted& operator=(const SListCopyCounted& x) { mI = x.mI; ++sCopies; return *this; }
+		SListCopyCounted& operator=(SListCopyCounted&& x) noexcept { mI = x.mI; return *this; }
+
+		int        mI;
+		static int sCopies;
+	};
+	int SListCopyCounted::sCopies = 0;
+
+	typedef eastl::slist<SListCopyCounted, InstanceAllocator> UnequalAllocatorSList;
+
+	bool SListHolds(const UnequalAllocatorSList& l, std::initializer_list<int> expected)
+	{
+		if(l.size() != expected.size())
+			return false;
+		UnequalAllocatorSList::const_iterator it = l.begin();
+		for(int e : expected)
+		{
+			if((it++)->mI != e)
+				return false;
+		}
+		return true;
+	}
+
+	int TestSListUnequalAllocators()
+	{
+		int nErrorCount = 0;
+
+		{   // swap
+			UnequalAllocatorSList a({ 1, 2, 3 }, InstanceAllocator(1));
+			UnequalAllocatorSList b({ 4, 5 }, InstanceAllocator(2));
+			SListCopyCounted::sCopies = 0;
+
+			a.swap(b);
+			VERIFY(SListHolds(a, { 4, 5 }) && SListHolds(b, { 1, 2, 3 }));
+			VERIFY(a.get_allocator().mInstanceId == 2 && b.get_allocator().mInstanceId == 1);
+			VERIFY(a.validate() && b.validate());
+
+			eastl::swap(a, b);
+			VERIFY(SListHolds(a, { 1, 2, 3 }) && SListHolds(b, { 4, 5 }));
+			VERIFY(a.get_allocator().mInstanceId == 1 && b.get_allocator().mInstanceId == 2);
+
+			VERIFY(SListCopyCounted::sCopies == 0); // No element was copied.
+		}
+
+		{   // move assignment
+			UnequalAllocatorSList a({ 1, 2, 3 }, InstanceAllocator(1));
+			UnequalAllocatorSList b({ 4, 5 }, InstanceAllocator(2));
+			SListCopyCounted::sCopies = 0;
+
+			a = eastl::move(b);
+			VERIFY(SListHolds(a, { 4, 5 }));
+			VERIFY(a.get_allocator().mInstanceId == 2);
+			VERIFY(a.validate() && b.validate());
+			VERIFY(SListCopyCounted::sCopies == 0); // No element was copied.
+		}
+
+		EATEST_VERIFY_MSG(InstanceAllocator::reset_all(), "slist nodes should be deallocated by the allocator that allocated them.");
+
+		return nErrorCount;
+	}
+}
+
+
+/////////////////////////////////////////////////////////////////////////////
+// slist(slist&&, const allocator_type&) constructs with the given allocator. With equal allocators it takes x's
+// nodes; with unequal allocators it moves x's elements one by one into nodes from the given allocator and
+// leaves x empty and valid.
+namespace
+{
+	int TestSListAllocatorExtendedMoveConstructor()
+	{
+		int nErrorCount = 0;
+
+		{   // Unequal allocators: the elements are moved (not copied) into nodes allocated by the given allocator.
+			UnequalAllocatorSList x({ 1, 2, 3 }, InstanceAllocator(1));
+			SListCopyCounted::sCopies = 0;
+
+			UnequalAllocatorSList y(eastl::move(x), InstanceAllocator(2));
+			VERIFY(SListHolds(y, { 1, 2, 3 }));
+			VERIFY(y.get_allocator().mInstanceId == 2);
+			VERIFY(x.empty() && x.validate() && y.validate());
+			VERIFY(x.get_allocator().mInstanceId == 1);
+			VERIFY(SListCopyCounted::sCopies == 0);
+		}
+
+		{   // Equal allocators: x's nodes are taken, no element is moved or copied.
+			UnequalAllocatorSList x({ 1, 2, 3 }, InstanceAllocator(1));
+			const SListCopyCounted* const p = &x.front();
+			SListCopyCounted::sCopies = 0;
+
+			UnequalAllocatorSList y(eastl::move(x), InstanceAllocator(1));
+			VERIFY(SListHolds(y, { 1, 2, 3 }));
+			VERIFY(&y.front() == p);
+			VERIFY(y.get_allocator().mInstanceId == 1);
+			VERIFY(x.empty() && x.validate() && y.validate());
+			VERIFY(SListCopyCounted::sCopies == 0);
+		}
+
+		EATEST_VERIFY_MSG(InstanceAllocator::reset_all(), "slist nodes should be deallocated by the allocator that allocated them.");
+
+		return nErrorCount;
+	}
+}
+
+
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // TestSList
 int TestSList()
 {
 	int nErrorCount = 0;
+
+	nErrorCount += TestSListUnequalAllocators();
+	nErrorCount += TestSListAllocatorExtendedMoveConstructor();
 
 	// slist();
 	{
@@ -739,8 +953,20 @@ int TestSList()
 			slist<int> list1 = {0,1,2,3};
 			slist<int> list2 = {4,5,6,7};	
 
-			list1.splice_after(list1.begin(), eastl::move(list2), list2.begin());
-			VERIFY(list1 == slist<int>({0,5,6,7,1,2,3}));
+			list1.splice_after(list1.begin(), eastl::move(list2), list2.begin()); // Moves the element after list2.begin(), like std::forward_list.
+			VERIFY(list1 == slist<int>({0,5,1,2,3}));
+			VERIFY(list2 == slist<int>({4,6,7}));
+			VERIFY(list1.validate() && list2.validate());
+		}
+		{
+			slist<int> list1 = {0,1,2,3};
+
+			list1.splice_after(list1.begin(), list1, list1.begin());                 // position is i: no effect.
+			list1.splice_after(eastl::next(list1.begin()), list1, list1.begin());    // position is the element after i: no effect.
+			VERIFY(list1 == slist<int>({0,1,2,3}));
+			list1.splice_after(eastl::next(list1.begin(), 2), list1, list1.begin()); // Moves 1 after 2.
+			VERIFY(list1 == slist<int>({0,2,1,3}));
+			VERIFY(list1.validate());
 		}
 		{
 			slist<int> list1 = {0,1,2,3};
@@ -751,8 +977,21 @@ int TestSList()
 			e = list2.previous(e);
 			e = list2.previous(e);
 
-			list1.splice_after(list1.begin(), eastl::move(list2), b, e);
-			VERIFY(list1 == slist<int>({0,5,6,1,2,3}));
+			list1.splice_after(list1.begin(), eastl::move(list2), b, e); // Moves the elements in (b, e), like std::forward_list.
+			VERIFY(list1 == slist<int>({0,5,1,2,3}));
+			VERIFY(list2 == slist<int>({4,6,7}));
+			VERIFY(list1.validate() && list2.validate());
+		}
+		{
+			slist<int> list1 = {0,1,2,3};
+			slist<int> list2 = {4,5,6,7};
+
+			list1.splice_after(list1.begin(), list2, list2.begin(), list2.end()); // Everything after the first element.
+			VERIFY(list1 == slist<int>({0,5,6,7,1,2,3}));
+			VERIFY(list2 == slist<int>({4}));
+			list1.splice_after(list1.begin(), list2, list2.begin(), list2.end()); // (first, last) is empty.
+			VERIFY(list2 == slist<int>({4}));
+			VERIFY(list1.validate() && list2.validate());
 		}
 	}
 

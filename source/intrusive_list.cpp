@@ -23,7 +23,7 @@ namespace eastl
 
 
 
-	EASTL_API bool intrusive_list_base::validate() const
+	EASTL_API bool intrusive_list_base::validate() const EA_NOEXCEPT
 	{
 		const intrusive_list_node *p = &mAnchor;
 		const intrusive_list_node *q = p;

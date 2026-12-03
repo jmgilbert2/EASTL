@@ -91,6 +91,15 @@ namespace eastl
 		#define EASTL_VECTOR_DEFAULT_ALLOCATOR allocator_type(EASTL_VECTOR_DEFAULT_NAME)
 	#endif
 
+	/// EASTL_VECTOR_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR
+	///
+	/// 1 makes swap copy the contents when the allocators differ, as it used to. swap and the move assignment are then
+	/// potentially throwing; with 0, the default, they exchange the allocators with the storage and are noexcept.
+	///
+	#ifndef EASTL_VECTOR_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR
+		#define EASTL_VECTOR_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR 0
+	#endif
+
 	namespace internal
 	{
 		template <class SizeType, class IntSourceType>
@@ -256,9 +265,9 @@ namespace eastl
 
 		this_type& operator=(const this_type& x);
 		this_type& operator=(std::initializer_list<value_type> ilist);
-		this_type& operator=(this_type&& x); // TODO(c++17): noexcept(allocator_traits<Allocator>::propagate_on_container_move_assignment::value || allocator_traits<Allocator>::is_always_equal::value)
+		this_type& operator=(this_type&& x) EA_NOEXCEPT_IF(!EASTL_VECTOR_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR && internal::allocator_propagates<Allocator>::value); // EASTL behaves as if propagate_on_container_move_assignment were true (see swap).
 
-		void swap(this_type& x); // TODO(c++17): noexcept(allocator_traits<Allocator>::propagate_on_container_move_assignment::value || allocator_traits<Allocator>::is_always_equal::value)
+		void swap(this_type& x) EA_NOEXCEPT_IF(!EASTL_VECTOR_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR && internal::allocator_propagates<Allocator>::value); // EASTL behaves as if propagate_on_container_swap were true: the allocator is swapped along with the storage (a fixed vector's elements are exchanged instead).
 
 		void assign(size_type n, const value_type& value);
 
@@ -297,23 +306,23 @@ namespace eastl
 		pointer       data() EA_NOEXCEPT;
 		const_pointer data() const EA_NOEXCEPT;
 
-		reference       operator[](size_type n);
-		const_reference operator[](size_type n) const;
+		reference       operator[](size_type n) EA_NOEXCEPT;
+		const_reference operator[](size_type n) const EA_NOEXCEPT;
 
 		reference       at(size_type n);
 		const_reference at(size_type n) const;
 
-		reference       front();
-		const_reference front() const;
+		reference       front() EA_NOEXCEPT;
+		const_reference front() const EA_NOEXCEPT;
 
-		reference       back();
-		const_reference back() const;
+		reference       back() EA_NOEXCEPT;
+		const_reference back() const EA_NOEXCEPT;
 
 		void      push_back(const value_type& value);
 		reference push_back();
 		void*     push_back_uninitialized();
 		void      push_back(value_type&& value);
-		void      pop_back();
+		void      pop_back() EA_NOEXCEPT;
 
 		template<class... Args>
 		iterator emplace(const_iterator position, Args&&... args);
@@ -337,13 +346,13 @@ namespace eastl
 		reverse_iterator erase_last(const T& value);
 		reverse_iterator erase_last_unsorted(const T& value); // Same as erase, except it doesn't preserve order, but is faster because it simply copies the last item in the vector over the erased position.
 
-		iterator erase(const_iterator position);
-		iterator erase(const_iterator first, const_iterator last);
-		iterator erase_unsorted(const_iterator position);         // Same as erase, except it doesn't preserve order, but is faster because it simply copies the last item in the vector over the erased position.
+		iterator erase(const_iterator position) EA_NOEXCEPT_IF(eastl::is_nothrow_move_assignable_v<value_type>);
+		iterator erase(const_iterator first, const_iterator last) EA_NOEXCEPT_IF(eastl::is_nothrow_move_assignable_v<value_type>);
+		iterator erase_unsorted(const_iterator position) EA_NOEXCEPT_IF(eastl::is_nothrow_move_assignable_v<value_type>);         // Same as erase, except it doesn't preserve order, but is faster because it simply copies the last item in the vector over the erased position.
 
-		reverse_iterator erase(const_reverse_iterator position);
-		reverse_iterator erase(const_reverse_iterator first, const_reverse_iterator last);
-		reverse_iterator erase_unsorted(const_reverse_iterator position);
+		reverse_iterator erase(const_reverse_iterator position) EA_NOEXCEPT_IF(eastl::is_nothrow_move_assignable_v<value_type>);
+		reverse_iterator erase(const_reverse_iterator first, const_reverse_iterator last) EA_NOEXCEPT_IF(eastl::is_nothrow_move_assignable_v<value_type>);
+		reverse_iterator erase_unsorted(const_reverse_iterator position) EA_NOEXCEPT_IF(eastl::is_nothrow_move_assignable_v<value_type>);
 
 		void clear() EA_NOEXCEPT;
 		void reset_lose_memory() EA_NOEXCEPT;                       // This is a unilateral reset to an initially empty state. No destructors are called, no deallocation occurs.
@@ -421,6 +430,8 @@ namespace eastl
 		void DoGrow(size_type newCapacity);
 
 		void DoSwap(this_type& x);
+		bool DoSwapElements(this_type& x, true_type) EA_NOEXCEPT;
+		bool DoSwapElements(this_type& x, false_type);
 
 	}; // class vector
 
@@ -613,11 +624,19 @@ namespace eastl
 		: base_type(allocator)
 	{
 		if (internalAllocator() == x.internalAllocator()) // If allocators are equivalent...
-			DoSwap(x);
-		else 
 		{
-			this_type temp(eastl::move(*this)); // move construct so we don't require the use of copy-ctors that prevent the use of move-only types.
-			temp.swap(x);
+			// Take x's storage and keep the given allocator.
+			eastl::swap(mpBegin, x.mpBegin);
+			eastl::swap(mpEnd, x.mpEnd);
+			eastl::swap(internalCapacityPtr(), x.internalCapacityPtr());
+		}
+		else // else move x's elements one by one into storage from the given allocator and leave x empty.
+		{
+			const size_type n = x.size();
+			mpBegin = DoAllocate(n);
+			internalCapacityPtr() = mpBegin + n;
+			mpEnd = eastl::uninitialized_move(x.mpBegin, x.mpEnd, mpBegin);
+			x.clear();
 		}
 	}
 
@@ -694,7 +713,7 @@ namespace eastl
 
 	template <typename T, typename Allocator>
 	typename vector<T, Allocator>::this_type&
-	vector<T, Allocator>::operator=(this_type&& x)
+	vector<T, Allocator>::operator=(this_type&& x) EA_NOEXCEPT_IF(!EASTL_VECTOR_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR && internal::allocator_propagates<Allocator>::value)
 	{
 		if(this != &x)
 		{
@@ -951,7 +970,7 @@ namespace eastl
 
 	template <typename T, typename Allocator>
 	inline typename vector<T, Allocator>::reference
-	vector<T, Allocator>::operator[](size_type n)
+	vector<T, Allocator>::operator[](size_type n) EA_NOEXCEPT
 	{
 	    #if EASTL_ASSERT_ENABLED && EASTL_EMPTY_REFERENCE_ASSERT_ENABLED
 			if (EASTL_UNLIKELY(n >= (static_cast<size_type>(mpEnd - mpBegin))))
@@ -968,7 +987,7 @@ namespace eastl
 
 	template <typename T, typename Allocator>
 	inline typename vector<T, Allocator>::const_reference
-	vector<T, Allocator>::operator[](size_type n) const
+	vector<T, Allocator>::operator[](size_type n) const EA_NOEXCEPT
 	{
 		#if EASTL_ASSERT_ENABLED && EASTL_EMPTY_REFERENCE_ASSERT_ENABLED
 			if (EASTL_UNLIKELY(n >= (static_cast<size_type>(mpEnd - mpBegin))))
@@ -1021,7 +1040,7 @@ namespace eastl
 
 	template <typename T, typename Allocator>
 	inline typename vector<T, Allocator>::reference
-	vector<T, Allocator>::front()
+	vector<T, Allocator>::front() EA_NOEXCEPT
 	{
 		#if EASTL_ASSERT_ENABLED && EASTL_EMPTY_REFERENCE_ASSERT_ENABLED
 			if (EASTL_UNLIKELY((mpBegin == nullptr) || (mpEnd <= mpBegin))) // We don't allow the user to reference an empty container.
@@ -1036,7 +1055,7 @@ namespace eastl
 
 	template <typename T, typename Allocator>
 	inline typename vector<T, Allocator>::const_reference
-	vector<T, Allocator>::front() const
+	vector<T, Allocator>::front() const EA_NOEXCEPT
 	{
 		#if EASTL_ASSERT_ENABLED && EASTL_EMPTY_REFERENCE_ASSERT_ENABLED
 			if (EASTL_UNLIKELY((mpBegin == nullptr) || (mpEnd <= mpBegin))) // We don't allow the user to reference an empty container.
@@ -1051,7 +1070,7 @@ namespace eastl
 
 	template <typename T, typename Allocator>
 	inline typename vector<T, Allocator>::reference
-	vector<T, Allocator>::back()
+	vector<T, Allocator>::back() EA_NOEXCEPT
 	{
 		#if EASTL_ASSERT_ENABLED
 			// if mpEnd is nullptr the expression (mpEnd - 1) is undefined behaviour.
@@ -1066,7 +1085,7 @@ namespace eastl
 
 	template <typename T, typename Allocator>
 	inline typename vector<T, Allocator>::const_reference
-	vector<T, Allocator>::back() const
+	vector<T, Allocator>::back() const EA_NOEXCEPT
 	{
 		#if EASTL_ASSERT_ENABLED
 			// if mpEnd is nullptr the expression (mpEnd - 1) is undefined behaviour.
@@ -1127,7 +1146,7 @@ namespace eastl
 
 
 	template <typename T, typename Allocator>
-	inline void vector<T, Allocator>::pop_back()
+	inline void vector<T, Allocator>::pop_back() EA_NOEXCEPT
 	{
 		#if EASTL_ASSERT_ENABLED
 			if(EASTL_UNLIKELY(mpEnd <= mpBegin))
@@ -1241,7 +1260,7 @@ namespace eastl
 
 	template <typename T, typename Allocator>
 	inline typename vector<T, Allocator>::iterator
-	vector<T, Allocator>::erase(const_iterator position)
+	vector<T, Allocator>::erase(const_iterator position) EA_NOEXCEPT_IF(eastl::is_nothrow_move_assignable_v<value_type>)
 	{
 		#if EASTL_ASSERT_ENABLED
 			if(EASTL_UNLIKELY((position < mpBegin) || (position >= mpEnd)))
@@ -1261,7 +1280,7 @@ namespace eastl
 
 	template <typename T, typename Allocator>
 	inline typename vector<T, Allocator>::iterator
-	vector<T, Allocator>::erase(const_iterator first, const_iterator last)
+	vector<T, Allocator>::erase(const_iterator first, const_iterator last) EA_NOEXCEPT_IF(eastl::is_nothrow_move_assignable_v<value_type>)
 	{
 		#if EASTL_ASSERT_ENABLED
 			if(EASTL_UNLIKELY((first < mpBegin) || (first > mpEnd) || (last < mpBegin) || (last > mpEnd) || (last < first)))
@@ -1281,7 +1300,7 @@ namespace eastl
 
 	template <typename T, typename Allocator>
 	inline typename vector<T, Allocator>::iterator
-	vector<T, Allocator>::erase_unsorted(const_iterator position)
+	vector<T, Allocator>::erase_unsorted(const_iterator position) EA_NOEXCEPT_IF(eastl::is_nothrow_move_assignable_v<value_type>)
 	{
 		#if EASTL_ASSERT_ENABLED
 			if(EASTL_UNLIKELY((position < mpBegin) || (position >= mpEnd)))
@@ -1356,7 +1375,7 @@ namespace eastl
 
 	template <typename T, typename Allocator>
 	inline typename vector<T, Allocator>::reverse_iterator
-	vector<T, Allocator>::erase(const_reverse_iterator position)
+	vector<T, Allocator>::erase(const_reverse_iterator position) EA_NOEXCEPT_IF(eastl::is_nothrow_move_assignable_v<value_type>)
 	{
 		return reverse_iterator(erase((++position).base()));
 	}
@@ -1364,7 +1383,7 @@ namespace eastl
 
 	template <typename T, typename Allocator>
 	inline typename vector<T, Allocator>::reverse_iterator
-	vector<T, Allocator>::erase(const_reverse_iterator first, const_reverse_iterator last)
+	vector<T, Allocator>::erase(const_reverse_iterator first, const_reverse_iterator last) EA_NOEXCEPT_IF(eastl::is_nothrow_move_assignable_v<value_type>)
 	{
 		// Version which erases in order from first to last.
 		// difference_type i(first.base() - last.base());
@@ -1379,7 +1398,7 @@ namespace eastl
 
 	template <typename T, typename Allocator>
 	inline typename vector<T, Allocator>::reverse_iterator
-	vector<T, Allocator>::erase_unsorted(const_reverse_iterator position)
+	vector<T, Allocator>::erase_unsorted(const_reverse_iterator position) EA_NOEXCEPT_IF(eastl::is_nothrow_move_assignable_v<value_type>)
 	{
 		return reverse_iterator(erase_unsorted((++position).base()));
 	}
@@ -1411,8 +1430,11 @@ namespace eastl
 	// is false by default). EASTL doesn't have allocator_traits and so this doesn't directly apply,
 	// but EASTL has the effective behavior of propagate_on_container_swap = true for all allocators. 
 	template <typename T, typename Allocator>
-	inline void vector<T, Allocator>::swap(this_type& x)
+	inline void vector<T, Allocator>::swap(this_type& x) EA_NOEXCEPT_IF(!EASTL_VECTOR_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR && internal::allocator_propagates<Allocator>::value)
 	{
+		if(DoSwapElements(x, integral_constant<bool, internal::allocator_propagates<Allocator>::value>()))
+			return;
+
 	#if defined(EASTL_VECTOR_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR) && EASTL_VECTOR_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR
 		if(internalAllocator() == x.internalAllocator()) // If allocators are equivalent...
 			DoSwap(x);
@@ -1443,6 +1465,38 @@ namespace eastl
 
 		DoSwap(x);
 	#endif
+	}
+
+
+	template <typename T, typename Allocator>
+	inline bool vector<T, Allocator>::DoSwapElements(this_type&, true_type) EA_NOEXCEPT
+	{
+		return false; // The allocators propagate: swap exchanges them along with the storage.
+	}
+
+
+	template <typename T, typename Allocator>
+	bool vector<T, Allocator>::DoSwapElements(this_type& x, false_type)
+	{
+		if(internalAllocator() == x.internalAllocator())
+			return false;
+
+		// A fixed vector's memory is part of it, so the elements are exchanged instead: the ones in both vectors by
+		// swapping, the longer vector's others by moving them to the other one.
+		const size_type n = eastl::min_alt(size(), x.size());
+		eastl::swap_ranges(mpBegin, mpBegin + n, x.mpBegin);
+
+		if(size() > n)
+		{
+			x.insert(x.end(), eastl::make_move_iterator(mpBegin + n), eastl::make_move_iterator(mpEnd));
+			erase(mpBegin + n, mpEnd);
+		}
+		else if(x.size() > n)
+		{
+			insert(end(), eastl::make_move_iterator(x.mpBegin + n), eastl::make_move_iterator(x.mpEnd));
+			x.erase(x.mpBegin + n, x.mpEnd);
+		}
+		return true;
 	}
 
 
@@ -1544,7 +1598,7 @@ namespace eastl
 		if(n > size_type(internalCapacityPtr() - mpBegin)) // If n > capacity ...
 		{
 			this_type temp(n, value, internalAllocator()); // We have little choice but to reallocate with new memory.
-			swap(temp);
+			DoSwap(temp);                                  // temp's allocator is a copy of ours, so we take its storage (as in shrink_to_fit).
 		}
 		else if(n > size_type(mpEnd - mpBegin)) // If n > size ...
 		{
@@ -1799,7 +1853,7 @@ namespace eastl
 	{                                            // and some functions that need to clear our capacity (e.g. operator=) aren't supposed to require default-constructibility. 
 		clear();
 		this_type temp(eastl::move(*this));  // This is the simplest way to accomplish this, 
-		swap(temp);                          // and it is as efficient as any other.
+		DoSwap(temp);                        // and it is as efficient as any other (temp's allocator is a copy of ours).
 	}
 
 

@@ -5,6 +5,7 @@
 
 #include "EASTLTest.h"
 #include <EASTL/fixed_slist.h>
+#include <EASTL/unique_ptr.h>
 #include <EABase/eabase.h>
 
 #ifdef _MSC_VER
@@ -39,9 +40,109 @@ struct StructWithContainerOfStructs
 */
 
 
+/////////////////////////////////////////////////////////////////////////////
+// Exception specifications (EASTL extensions). Without overflow, a fixed_slist never allocates from the heap, so
+// constructing it empty and its observers can't throw.
+namespace
+{
+	typedef fixed_slist<int, 8, false> FixedSListNoexcept;
+	static_assert(noexcept(FixedSListNoexcept()), "fixed_slist() without overflow must be noexcept");
+	static_assert(noexcept(FixedSListNoexcept(eastl::declval<const FixedSListNoexcept::overflow_allocator_type&>())), "fixed_slist(const overflow_allocator_type&) without overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedSListNoexcept&>().reset_lose_memory()), "fixed_slist::reset_lose_memory must be noexcept");
+	static_assert(noexcept(eastl::declval<const FixedSListNoexcept&>().max_size()), "fixed_slist::max_size must be noexcept");
+	static_assert(noexcept(FixedSListNoexcept::can_overflow()), "fixed_slist::can_overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedSListNoexcept&>().set_overflow_allocator(eastl::declval<const FixedSListNoexcept::overflow_allocator_type&>())), "fixed_slist::set_overflow_allocator without overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<const FixedSListNoexcept&>().full()), "fixed_slist::full must be noexcept");
+	static_assert(noexcept(eastl::declval<const FixedSListNoexcept&>().has_overflowed()), "fixed_slist::has_overflowed must be noexcept");
+
+	// Between two fixed_slists, the splices move the elements: without overflow, noexcept when the moves are.
+	struct FixedSListThrowingMove
+	{
+		FixedSListThrowingMove() noexcept {}
+		FixedSListThrowingMove(const FixedSListThrowingMove&) noexcept(false) {}
+		FixedSListThrowingMove(FixedSListThrowingMove&&) noexcept(false) {}
+		FixedSListThrowingMove& operator=(const FixedSListThrowingMove&) noexcept(false) { return *this; }
+		FixedSListThrowingMove& operator=(FixedSListThrowingMove&&) noexcept(false) { return *this; }
+		bool operator<(const FixedSListThrowingMove&) const noexcept { return false; }
+	};
+	typedef fixed_slist<FixedSListThrowingMove, 8, false> FixedSListNoexceptT;
+	typedef fixed_slist<int, 8, true> FixedSListNoexceptO;
+	static_assert(noexcept(eastl::declval<FixedSListNoexcept&>().splice(eastl::declval<FixedSListNoexcept::const_iterator>(), eastl::declval<FixedSListNoexcept&>())), "fixed_slist::splice without overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedSListNoexcept&>().splice(eastl::declval<FixedSListNoexcept::const_iterator>(), eastl::declval<FixedSListNoexcept&&>(), eastl::declval<FixedSListNoexcept::const_iterator>())), "fixed_slist::splice without overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedSListNoexcept&>().splice(eastl::declval<FixedSListNoexcept::const_iterator>(), eastl::declval<FixedSListNoexcept&>(), eastl::declval<FixedSListNoexcept::const_iterator>(), eastl::declval<FixedSListNoexcept::const_iterator>())), "fixed_slist::splice without overflow must be noexcept");
+	static_assert(!noexcept(eastl::declval<FixedSListNoexceptT&>().splice(eastl::declval<FixedSListNoexceptT::const_iterator>(), eastl::declval<FixedSListNoexceptT&>())), "moving these elements may throw");
+	static_assert(!noexcept(eastl::declval<FixedSListNoexceptO&>().splice(eastl::declval<FixedSListNoexceptO::const_iterator>(), eastl::declval<FixedSListNoexceptO&>())), "with overflow, splice may allocate");
+	static_assert(noexcept(eastl::declval<FixedSListNoexcept&>().splice_after(eastl::declval<FixedSListNoexcept::const_iterator>(), eastl::declval<FixedSListNoexcept&>())), "fixed_slist::splice_after without overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedSListNoexcept&>().splice_after(eastl::declval<FixedSListNoexcept::const_iterator>(), eastl::declval<FixedSListNoexcept&&>(), eastl::declval<FixedSListNoexcept::const_iterator>())), "fixed_slist::splice_after without overflow must be noexcept");
+	static_assert(noexcept(eastl::declval<FixedSListNoexcept&>().splice_after(eastl::declval<FixedSListNoexcept::const_iterator>(), eastl::declval<FixedSListNoexcept&>(), eastl::declval<FixedSListNoexcept::const_iterator>(), eastl::declval<FixedSListNoexcept::const_iterator>())), "fixed_slist::splice_after without overflow must be noexcept");
+	static_assert(!noexcept(eastl::declval<FixedSListNoexceptT&>().splice_after(eastl::declval<FixedSListNoexceptT::const_iterator>(), eastl::declval<FixedSListNoexceptT&>())), "moving these elements may throw");
+	static_assert(!noexcept(eastl::declval<FixedSListNoexceptO&>().splice_after(eastl::declval<FixedSListNoexceptO::const_iterator>(), eastl::declval<FixedSListNoexceptO&>())), "with overflow, splice_after may allocate");
+}
+
+namespace
+{
+	struct FixedSListNoMoveAssign // Copyable and move constructible, but not move assignable.
+	{
+		FixedSListNoMoveAssign(int value = 0) : mValue(value) {}
+		FixedSListNoMoveAssign(const FixedSListNoMoveAssign&) = default;
+		FixedSListNoMoveAssign(FixedSListNoMoveAssign&&) = default;
+		FixedSListNoMoveAssign& operator=(const FixedSListNoMoveAssign&) = default;
+		FixedSListNoMoveAssign& operator=(FixedSListNoMoveAssign&&) = delete;
+		int mValue;
+	};
+}
+
+
 int TestFixedSList()
 {
 	int nErrorCount = 0;
+
+	{
+		// The moves only construct the elements, so they needn't be move assignable (they also assigned them).
+		fixed_slist<FixedSListNoMoveAssign, 4> a;
+		a.push_front(FixedSListNoMoveAssign(2));
+		a.push_front(FixedSListNoMoveAssign(1));
+		fixed_slist<FixedSListNoMoveAssign, 4> b(eastl::move(a));
+		VERIFY(a.empty() && (b.size() == 2) && (b.front().mValue == 1) && (eastl::next(b.begin())->mValue == 2) && b.validate());
+		a = eastl::move(b);
+		VERIFY(b.empty() && (a.size() == 2) && (a.front().mValue == 1) && (eastl::next(a.begin())->mValue == 2) && a.validate());
+	}
+
+	{
+		// slist's swap and move assignment keep each fixed_slist's nodes: they exchange or move the elements (they
+		// exchanged the allocators, and so the nodes).
+		typedef fixed_slist<int, 8, false> BaseOpsFixedSList;
+		BaseOpsFixedSList a, b;
+		a.push_front(2); a.push_front(1);
+		b.push_front(5); b.push_front(4); b.push_front(3);
+		BaseOpsFixedSList::base_type& baseA = a;
+		baseA.swap(b);
+		VERIFY(VerifySequence(a, {3, 4, 5}, "slist::swap") && VerifySequence(b, {1, 2}, "slist::swap") && ElementsInObject(a) && ElementsInObject(b) && a.validate() && b.validate());
+		baseA.swap(b);
+		VERIFY(VerifySequence(a, {1, 2}, "slist::swap") && VerifySequence(b, {3, 4, 5}, "slist::swap") && ElementsInObject(a) && ElementsInObject(b) && a.validate() && b.validate());
+		baseA = eastl::move(static_cast<BaseOpsFixedSList::base_type&>(b));
+		VERIFY(VerifySequence(a, {3, 4, 5}, "slist::operator=(slist&&)") && b.empty() && ElementsInObject(a) && a.validate() && b.validate());
+		static_assert(!noexcept(baseA.swap(b)), "exchanging the elements may throw");
+	}
+
+	{
+		// The moves move each element (so move-only elements work) and leave the source empty.
+		typedef eastl::fixed_slist<eastl::unique_ptr<int>, 4, false> MoveOnlyFixedSList;
+		MoveOnlyFixedSList a;
+		a.push_front(eastl::make_unique<int>(1));
+		a.push_front(eastl::make_unique<int>(2));
+		MoveOnlyFixedSList b(eastl::move(a));
+		VERIFY(a.empty() && (b.size() == 2) && (*b.front() == 2));
+		MoveOnlyFixedSList c;
+		c = eastl::move(b);
+		VERIFY(b.empty() && (c.size() == 2) && (*c.front() == 2));
+		c.swap(a);
+		VERIFY(c.empty() && (a.size() == 2) && (*a.front() == 2));
+		static_assert(noexcept(MoveOnlyFixedSList(eastl::declval<MoveOnlyFixedSList&&>())), "fixed_slist(fixed_slist&&) without overflow must be noexcept");
+		static_assert(noexcept(eastl::declval<MoveOnlyFixedSList&>() = eastl::declval<MoveOnlyFixedSList&&>()), "fixed_slist::operator=(fixed_slist&&) without overflow must be noexcept");
+		static_assert(noexcept(eastl::declval<MoveOnlyFixedSList&>().swap(eastl::declval<MoveOnlyFixedSList&>())), "fixed_slist::swap without overflow must be noexcept");
+		static_assert(!noexcept(eastl::fixed_slist<int, 4, true>(eastl::declval<eastl::fixed_slist<int, 4, true>&&>())), "with overflow, moving may allocate");
+	}
 
 	{
 		fixed_slist<int, 64> list0101;
@@ -203,16 +304,16 @@ int TestFixedSList()
 
 		fixed_slist<TestObject, 16> slist3TO33(3, TestObject(33));
 		fixed_slist<TestObject, 16> toListA(eastl::move(slist3TO33));
-		EATEST_VERIFY((toListA.size() == 3) && (toListA.front().mX == 33) /* && (slist3TO33.size() == 0) fixed_list usually can't honor the move request. */);
+		VERIFY((toListA.size() == 3) && (toListA.front().mX == 33) && (slist3TO33.size() == 0));
 
 		// The following is not as strong a test of this ctor as it could be. A stronger test would be to use IntanceAllocator with different instances.
 		fixed_slist<TestObject, 16, true, MallocAllocator> slist4TO44(4, TestObject(44));
 		fixed_slist<TestObject, 16, true, MallocAllocator> toListB(eastl::move(slist4TO44), MallocAllocator());
-		EATEST_VERIFY((toListB.size() == 4) && (toListB.front().mX == 44) /* && (slist4TO44.size() == 0) fixed_list usually can't honor the move request. */);
+		VERIFY((toListB.size() == 4) && (toListB.front().mX == 44) && (slist4TO44.size() == 0));
 
 		fixed_slist<TestObject, 16, true, MallocAllocator> slist5TO55(5, TestObject(55));
 		toListB = eastl::move(slist5TO55);
-		EATEST_VERIFY((toListB.size() == 5) && (toListB.front().mX == 55) /* && (slist5TO55.size() == 0) fixed_list usually can't honor the move request. */);
+		VERIFY((toListB.size() == 5) && (toListB.front().mX == 55) && (slist5TO55.size() == 0));
 	}
 
 
@@ -290,6 +391,44 @@ int TestFixedSList()
 			VERIFY(c.get_overflow_allocator().mAllocCount == 2); // 1 for above, and 1 for overflowing from 64 to 65.
 			overflowAllocator.deallocate(p, 1);
 		#endif
+	}
+
+
+	{
+		// Another fixed_slist's nodes live in its own buffer, so splice and splice_after between two fixed_slists move
+		// the elements (slist's require equal allocators). The results must be slist's, which relinks the nodes.
+		typedef fixed_slist<int, 8, false> FS; // Without overflow, every node comes from the list's own buffer.
+		typedef slist<int> S;
+
+		auto check = [&](auto op)
+		{
+			FS fa = {0, 1, 2, 3}, fb = {4, 5, 6, 7};
+			S  sa = {0, 1, 2, 3}, sb = {4, 5, 6, 7};
+			op(fa, fb);
+			op(sa, sb);
+			VERIFY((fa.size() == sa.size()) && eastl::equal(fa.begin(), fa.end(), sa.begin()));
+			VERIFY((fb.size() == sb.size()) && eastl::equal(fb.begin(), fb.end(), sb.begin()));
+			VERIFY(fa.validate() && fb.validate());
+		};
+
+		check([](auto& a, auto& b) { a.splice(eastl::next(a.begin()), b); });
+		check([](auto& a, auto& b) { a.splice(eastl::next(a.begin()), b, eastl::next(b.begin())); });
+		check([](auto& a, auto& b) { a.splice(eastl::next(a.begin()), b, eastl::next(b.begin()), eastl::next(b.begin(), 3)); });
+		check([](auto& a, auto& b) { a.splice(a.end(), eastl::move(b), b.begin(), b.end()); });
+		check([](auto& a, auto& b) { a.splice_after(a.begin(), b); });
+		check([](auto& a, auto& b) { a.splice_after(a.begin(), b, eastl::next(b.begin())); });
+		check([](auto& a, auto& b) { a.splice_after(a.begin(), b, b.begin(), eastl::next(b.begin(), 2)); });
+		check([](auto& a, auto& b) { a.splice_after(eastl::next(a.begin(), 3), eastl::move(b), b.begin()); });
+		check([](auto& a, auto&) { a.splice(a.begin(), a, eastl::next(a.begin(), 2)); }); // Within one list.
+
+		typedef fixed_slist<TestObject, 8, false> FT;
+		FT a = {TestObject(0), TestObject(1)};
+		FT b = {TestObject(10), TestObject(11), TestObject(12)};
+		const int64_t copyCount = TestObject::sTOCopyCtorCount;
+		const int64_t moveCount = TestObject::sTOMoveCtorCount;
+		a.splice_after(a.begin(), b);
+		VERIFY((TestObject::sTOMoveCtorCount == moveCount + 3) && (TestObject::sTOCopyCtorCount == copyCount));
+		VERIFY((a == FT{TestObject(0), TestObject(10), TestObject(11), TestObject(12), TestObject(1)}) && b.empty());
 	}
 
 

@@ -95,15 +95,15 @@ namespace eastl
 		pointer mpNode;
 
 	public:
-		IntrusiveSDListIterator();
-		explicit IntrusiveSDListIterator(pointer pNode); // Note that you can also construct an iterator from T via this, since value_type == node_type.
-		IntrusiveSDListIterator(const iterator& x);
+		IntrusiveSDListIterator() EA_NOEXCEPT;
+		explicit IntrusiveSDListIterator(pointer pNode) EA_NOEXCEPT; // Note that you can also construct an iterator from T via this, since value_type == node_type.
+		IntrusiveSDListIterator(const iterator& x) EA_NOEXCEPT;
 
-		reference operator*() const;
-		pointer   operator->() const;
+		reference operator*() const EA_NOEXCEPT;
+		pointer   operator->() const EA_NOEXCEPT;
 
-		this_type& operator++();
-		this_type  operator++(int);
+		this_type& operator++() EA_NOEXCEPT;
+		this_type  operator++(int) EA_NOEXCEPT;
 
 	}; // struct IntrusiveSDListIterator
 
@@ -124,14 +124,14 @@ namespace eastl
 		intrusive_sdlist_node* mpNext;
 
 	public:
-		intrusive_sdlist_base();
+		intrusive_sdlist_base() EA_NOEXCEPT;
 
-		bool      empty() const;            ///< Returns true if the container is empty.
-		size_type size() const;             ///< Returns the number of elements in the list; O(n).
+		bool      empty() const EA_NOEXCEPT;            ///< Returns true if the container is empty.
+		size_type size() const EA_NOEXCEPT;             ///< Returns the number of elements in the list; O(n).
 
-		void      clear();                  ///< Clears the list; O(1). No deallocation occurs.
-		void      pop_front();              ///< Removes an element from the front of the list; O(1). The element must be present, but is not deallocated.
-		void      reverse();                ///< Reverses a list so that front and back are swapped; O(n).
+		void      clear() EA_NOEXCEPT;                  ///< Clears the list; O(1). No deallocation occurs.
+		void      pop_front() EA_NOEXCEPT;              ///< Removes an element from the front of the list; O(1). The element must be present, but is not deallocated.
+		void      reverse() EA_NOEXCEPT;                ///< Reverses a list so that front and back are swapped; O(n).
 
 		//bool    validate() const;         ///< Scans a list for linkage inconsistencies; O(n) time, O(1) space. Returns false if errors are detected, such as loops or branching.
 
@@ -161,51 +161,51 @@ namespace eastl
 		typedef eastl::reverse_iterator<const_iterator>         const_reverse_iterator;
 
 	public:
-		intrusive_sdlist();                       ///< Creates an empty list.
-		intrusive_sdlist(const this_type& x);     ///< Creates an empty list; ignores the argument.
-		this_type& operator=(const this_type& x); ///< Clears the list; ignores the argument.
+		intrusive_sdlist() EA_NOEXCEPT;                       ///< Creates an empty list.
+		intrusive_sdlist(const this_type& x) EA_NOEXCEPT;     ///< Creates an empty list; ignores the argument.
+		this_type& operator=(const this_type& x) EA_NOEXCEPT; ///< Clears the list; ignores the argument.
 
-		iterator         begin();                 ///< Returns an iterator pointing to the first element in the list.
-		const_iterator   begin() const;           ///< Returns a const_iterator pointing to the first element in the list.
-		const_iterator   cbegin() const;          ///< Returns a const_iterator pointing to the first element in the list.
+		iterator         begin() EA_NOEXCEPT;                 ///< Returns an iterator pointing to the first element in the list.
+		const_iterator   begin() const EA_NOEXCEPT;           ///< Returns a const_iterator pointing to the first element in the list.
+		const_iterator   cbegin() const EA_NOEXCEPT;          ///< Returns a const_iterator pointing to the first element in the list.
 
-		iterator         end();                   ///< Returns an iterator pointing one-after the last element in the list.
-		const_iterator   end() const;             ///< Returns a const_iterator pointing one-after the last element in the list.
-		const_iterator   cend() const;            ///< Returns a const_iterator pointing one-after the last element in the list.
+		iterator         end() EA_NOEXCEPT;                   ///< Returns an iterator pointing one-after the last element in the list.
+		const_iterator   end() const EA_NOEXCEPT;             ///< Returns a const_iterator pointing one-after the last element in the list.
+		const_iterator   cend() const EA_NOEXCEPT;            ///< Returns a const_iterator pointing one-after the last element in the list.
 
-		reference        front();                 ///< Returns a reference to the first element. The list must not be empty.
-		const_reference  front() const;           ///< Returns a const reference to the first element. The list must not be empty.
+		reference        front() EA_NOEXCEPT;                 ///< Returns a reference to the first element. The list must not be empty.
+		const_reference  front() const EA_NOEXCEPT;           ///< Returns a const reference to the first element. The list must not be empty.
 
-		void             push_front(value_type& value);                  ///< Adds an element to the front of the list; O(1). The element is not copied. The element must not be in any other list.
-		void             push_back(value_type& value);                   ///< Adds an element to the back of the list; O(N). The element is not copied. The element must not be in any other list.
-		void             pop_back();                                     ///< Removes an element from the back of the list; O(N). The element must be present, but is not deallocated.
+		void             push_front(value_type& value) EA_NOEXCEPT;                  ///< Adds an element to the front of the list; O(1). The element is not copied. The element must not be in any other list.
+		void             push_back(value_type& value) EA_NOEXCEPT;                   ///< Adds an element to the back of the list; O(N). The element is not copied. The element must not be in any other list.
+		void             pop_back() EA_NOEXCEPT;                                     ///< Removes an element from the back of the list; O(N). The element must be present, but is not deallocated.
 
-		bool             contains(const value_type& value) const;        ///< Returns true if the given element is in the list; O(n). Equivalent to (locate(x) != end()).
+		bool             contains(const value_type& value) const EA_NOEXCEPT;        ///< Returns true if the given element is in the list; O(n). Equivalent to (locate(x) != end()).
 
-		iterator         locate(value_type& value);                      ///< Converts a reference to an object in the list back to an iterator, or returns end() if it is not part of the list. O(n)
-		const_iterator   locate(const value_type& value) const;          ///< Converts a const reference to an object in the list back to a const iterator, or returns end() if it is not part of the list. O(n)
+		iterator         locate(value_type& value) EA_NOEXCEPT;                      ///< Converts a reference to an object in the list back to an iterator, or returns end() if it is not part of the list. O(n)
+		const_iterator   locate(const value_type& value) const EA_NOEXCEPT;          ///< Converts a const reference to an object in the list back to a const iterator, or returns end() if it is not part of the list. O(n)
 
-		iterator         insert(iterator position, value_type& value);   ///< Inserts an element before the element pointed to by the iterator. O(1)
-		iterator         erase(iterator position);                       ///< Erases the element pointed to by the iterator. O(1)
-		iterator         erase(iterator first, iterator last);           ///< Erases elements within the iterator range [first, last). O(1).
-		void             swap(intrusive_sdlist& x);                      ///< Swaps the contents of two intrusive lists; O(1).
+		iterator         insert(iterator position, value_type& value) EA_NOEXCEPT;   ///< Inserts an element before the element pointed to by the iterator. O(1)
+		iterator         erase(iterator position) EA_NOEXCEPT;                       ///< Erases the element pointed to by the iterator. O(1)
+		iterator         erase(iterator first, iterator last) EA_NOEXCEPT;           ///< Erases elements within the iterator range [first, last). O(1).
+		void             swap(intrusive_sdlist& x) EA_NOEXCEPT;                      ///< Swaps the contents of two intrusive lists; O(1).
 
-		static void      remove(value_type& value);                      ///< Erases an element from a list; O(1). Note that this is static so you don't need to know which list the element, although it must be in some list.
+		static void      remove(value_type& value) EA_NOEXCEPT;                      ///< Erases an element from a list; O(1). Note that this is static so you don't need to know which list the element, although it must be in some list.
 
-		void  splice(iterator position, value_type& value);              ///< Moves the given element into this list before the element pointed to by position; O(1).
-																		 ///< Required: x must be in some list or have first/next pointers that point it itself.
+		void  splice(iterator position, value_type& value) EA_NOEXCEPT;              ///< Moves the given element into this list before the element pointed to by position; O(1).
+																					 ///< Required: x must be in some list or have first/next pointers that point it itself.
 
-		void  splice(iterator position, this_type& x);                   ///< Moves the contents of a list into this list before the element pointed to by position; O(1).
-																		 ///< Required: &x != this (same as std::list).
+		void  splice(iterator position, this_type& x) EA_NOEXCEPT;                   ///< Moves the contents of a list into this list before the element pointed to by position; O(1).
+																					 ///< Required: &x != this (same as std::list).
 
-		void  splice(iterator position, this_type& x, iterator xPosition);      ///< Moves the given element pointed to i within the list x into the current list before
-																				///< the element pointed to by position; O(1).
+		void  splice(iterator position, this_type& x, iterator xPosition) EA_NOEXCEPT;      ///< Moves the given element pointed to i within the list x into the current list before
+																							///< the element pointed to by position; O(1).
 
-		void  splice(iterator position, this_type& x, iterator first, iterator last);   ///< Moves the range of elements [first, last) from list x into the current list before
-																						///< the element pointed to by position; O(1).
-																						///< Required: position must not be in [first, last). (same as std::list).
-		bool validate() const;
-		int  validate_iterator(const_iterator i) const;
+		void  splice(iterator position, this_type& x, iterator first, iterator last) EA_NOEXCEPT;   ///< Moves the range of elements [first, last) from list x into the current list before
+																									///< the element pointed to by position; O(1).
+																									///< Required: position must not be in [first, last). (same as std::list).
+		bool validate() const EA_NOEXCEPT;
+		int  validate_iterator(const_iterator i) const EA_NOEXCEPT;
 
 	}; // intrusive_sdlist
 
@@ -217,7 +217,7 @@ namespace eastl
 	///////////////////////////////////////////////////////////////////////
 
 	template <typename T, typename Pointer, typename Reference>
-	inline IntrusiveSDListIterator<T, Pointer, Reference>::IntrusiveSDListIterator()
+	inline IntrusiveSDListIterator<T, Pointer, Reference>::IntrusiveSDListIterator() EA_NOEXCEPT
 	{
 		#if EASTL_DEBUG
 			mpNode = NULL;
@@ -225,34 +225,34 @@ namespace eastl
 	}
 
 	template <typename T, typename Pointer, typename Reference>
-	inline IntrusiveSDListIterator<T, Pointer, Reference>::IntrusiveSDListIterator(pointer pNode)
+	inline IntrusiveSDListIterator<T, Pointer, Reference>::IntrusiveSDListIterator(pointer pNode) EA_NOEXCEPT
 		: mpNode(pNode)
 	{
 	}
 
 	template <typename T, typename Pointer, typename Reference>
-	inline IntrusiveSDListIterator<T, Pointer, Reference>::IntrusiveSDListIterator(const iterator& x)
+	inline IntrusiveSDListIterator<T, Pointer, Reference>::IntrusiveSDListIterator(const iterator& x) EA_NOEXCEPT
 		: mpNode(x.mpNode)
 	{
 	}
 
 	template <typename T, typename Pointer, typename Reference>
 	inline typename IntrusiveSDListIterator<T, Pointer, Reference>::reference
-	IntrusiveSDListIterator<T, Pointer, Reference>::operator*() const
+	IntrusiveSDListIterator<T, Pointer, Reference>::operator*() const EA_NOEXCEPT
 	{
 		return *mpNode;
 	}
 
 	template <typename T, typename Pointer, typename Reference>
 	inline typename IntrusiveSDListIterator<T, Pointer, Reference>::pointer
-	IntrusiveSDListIterator<T, Pointer, Reference>::operator->() const
+	IntrusiveSDListIterator<T, Pointer, Reference>::operator->() const EA_NOEXCEPT
 	{
 		return mpNode;
 	}
 
 	template <typename T, typename Pointer, typename Reference>
 	inline typename IntrusiveSDListIterator<T, Pointer, Reference>::this_type&
-	IntrusiveSDListIterator<T, Pointer, Reference>::operator++()
+	IntrusiveSDListIterator<T, Pointer, Reference>::operator++() EA_NOEXCEPT
 	{
 		mpNode = static_cast<node_type*>(mpNode->mpNext);
 		return *this;
@@ -260,7 +260,7 @@ namespace eastl
 
 	template <typename T, typename Pointer, typename Reference>
 	inline typename IntrusiveSDListIterator<T, Pointer, Reference>::this_type
-	IntrusiveSDListIterator<T, Pointer, Reference>::operator++(int)
+	IntrusiveSDListIterator<T, Pointer, Reference>::operator++(int) EA_NOEXCEPT
 	{
 		this_type temp = *this;
 		mpNode = static_cast<node_type*>(mpNode->mpNext);
@@ -272,7 +272,7 @@ namespace eastl
 	// require us to support comparisons between reverse_iterators and const_reverse_iterators.
 	template <typename T, typename PointerA, typename ReferenceA, typename PointerB, typename ReferenceB>
 	inline bool operator==(const IntrusiveSDListIterator<T, PointerA, ReferenceA>& a, 
-						   const IntrusiveSDListIterator<T, PointerB, ReferenceB>& b)
+						   const IntrusiveSDListIterator<T, PointerB, ReferenceB>& b) EA_NOEXCEPT
 	{
 		return a.mpNode == b.mpNode;
 	}
@@ -280,7 +280,7 @@ namespace eastl
 
 	template <typename T, typename PointerA, typename ReferenceA, typename PointerB, typename ReferenceB>
 	inline bool operator!=(const IntrusiveSDListIterator<T, PointerA, ReferenceA>& a, 
-						   const IntrusiveSDListIterator<T, PointerB, ReferenceB>& b)
+						   const IntrusiveSDListIterator<T, PointerB, ReferenceB>& b) EA_NOEXCEPT
 	{
 		return a.mpNode != b.mpNode;
 	}
@@ -290,7 +290,7 @@ namespace eastl
 	// same type. This helps prevent ambiguity errors in the presence of rel_ops.
 	template <typename T, typename Pointer, typename Reference>
 	inline bool operator!=(const IntrusiveSDListIterator<T, Pointer, Reference>& a, 
-						   const IntrusiveSDListIterator<T, Pointer, Reference>& b)
+						   const IntrusiveSDListIterator<T, Pointer, Reference>& b) EA_NOEXCEPT
 	{
 		return a.mpNode != b.mpNode;
 	}
@@ -301,15 +301,15 @@ namespace eastl
 	// intrusive_sdlist_base
 	///////////////////////////////////////////////////////////////////////
 
-	inline intrusive_sdlist_base::intrusive_sdlist_base() 
+	inline intrusive_sdlist_base::intrusive_sdlist_base() EA_NOEXCEPT 
 		{ mpNext = NULL; }
 
 
-	inline bool intrusive_sdlist_base::empty() const
+	inline bool intrusive_sdlist_base::empty() const EA_NOEXCEPT
 		{ return mpNext == NULL; }
 
 
-	inline intrusive_sdlist_base::size_type intrusive_sdlist_base::size() const
+	inline intrusive_sdlist_base::size_type intrusive_sdlist_base::size() const EA_NOEXCEPT
 	{
 		size_type n = 0;
 		for(const intrusive_sdlist_node* pCurrent = mpNext; pCurrent; pCurrent = pCurrent->mpNext)
@@ -318,11 +318,11 @@ namespace eastl
 	}
 
 
-	inline void intrusive_sdlist_base::clear()
+	inline void intrusive_sdlist_base::clear() EA_NOEXCEPT
 		{ mpNext = NULL; } // Note that we don't do anything with the list nodes.
 
 
-	inline void intrusive_sdlist_base::pop_front()
+	inline void intrusive_sdlist_base::pop_front() EA_NOEXCEPT
 	{
 		// To consider: Set mpNext's pointers to NULL in debug builds.
 		mpNext = mpNext->mpNext;
@@ -336,13 +336,13 @@ namespace eastl
 	///////////////////////////////////////////////////////////////////////
 
 	template <typename T>
-	inline intrusive_sdlist<T>::intrusive_sdlist()
+	inline intrusive_sdlist<T>::intrusive_sdlist() EA_NOEXCEPT
 	{
 	}
 
 
 	template <typename T>
-	inline intrusive_sdlist<T>::intrusive_sdlist(const this_type& /*x*/)
+	inline intrusive_sdlist<T>::intrusive_sdlist(const this_type& /*x*/) EA_NOEXCEPT
 	  : intrusive_sdlist_base()
 	{
 		// We intentionally ignore argument x.
@@ -350,54 +350,54 @@ namespace eastl
 
 
 	template <typename T>
-	inline typename intrusive_sdlist<T>::this_type& intrusive_sdlist<T>::operator=(const this_type& /*x*/)
+	inline typename intrusive_sdlist<T>::this_type& intrusive_sdlist<T>::operator=(const this_type& /*x*/) EA_NOEXCEPT
 	{ 
 		return *this; // We intentionally ignore argument x.
 	}
 
 
 	template <typename T>
-	inline typename intrusive_sdlist<T>::iterator intrusive_sdlist<T>::begin()
+	inline typename intrusive_sdlist<T>::iterator intrusive_sdlist<T>::begin() EA_NOEXCEPT
 		{ return iterator(static_cast<T*>(mpNext)); }
 
 
 	template <typename T>
-	inline typename intrusive_sdlist<T>::const_iterator intrusive_sdlist<T>::begin() const
+	inline typename intrusive_sdlist<T>::const_iterator intrusive_sdlist<T>::begin() const EA_NOEXCEPT
 		{ return const_iterator(static_cast<T*>(const_cast<intrusive_sdlist_node*>(mpNext))); }
 
 
 	template <typename T>
-	inline typename intrusive_sdlist<T>::const_iterator intrusive_sdlist<T>::cbegin() const
+	inline typename intrusive_sdlist<T>::const_iterator intrusive_sdlist<T>::cbegin() const EA_NOEXCEPT
 		{ return const_iterator(static_cast<T*>(const_cast<intrusive_sdlist_node*>(mpNext))); }
 
 
 	template <typename T>
-	inline typename intrusive_sdlist<T>::iterator intrusive_sdlist<T>::end()
+	inline typename intrusive_sdlist<T>::iterator intrusive_sdlist<T>::end() EA_NOEXCEPT
 		{ return iterator(static_cast<T*>(NULL)); }
 
 
 	template <typename T>
-	inline typename intrusive_sdlist<T>::const_iterator intrusive_sdlist<T>::end() const
+	inline typename intrusive_sdlist<T>::const_iterator intrusive_sdlist<T>::end() const EA_NOEXCEPT
 		{ return const_iterator(static_cast<const T*>(NULL)); }
 
 
 	template <typename T>
-	inline typename intrusive_sdlist<T>::const_iterator intrusive_sdlist<T>::cend() const
+	inline typename intrusive_sdlist<T>::const_iterator intrusive_sdlist<T>::cend() const EA_NOEXCEPT
 		{ return const_iterator(static_cast<const T*>(NULL)); }
 
 
 	template <typename T>
-	inline typename intrusive_sdlist<T>::reference intrusive_sdlist<T>::front()
+	inline typename intrusive_sdlist<T>::reference intrusive_sdlist<T>::front() EA_NOEXCEPT
 		{ return *static_cast<T*>(mpNext); }
 
 
 	template <typename T>
-	inline typename intrusive_sdlist<T>::const_reference intrusive_sdlist<T>::front() const
+	inline typename intrusive_sdlist<T>::const_reference intrusive_sdlist<T>::front() const EA_NOEXCEPT
 		{ return *static_cast<const T*>(mpNext); }
 
 
 	template <typename T>
-	inline void intrusive_sdlist<T>::push_front(value_type& value)
+	inline void intrusive_sdlist<T>::push_front(value_type& value) EA_NOEXCEPT
 	{
 		value.mpNext = mpNext;
 		value.mppPrevNext = &mpNext;
@@ -408,7 +408,7 @@ namespace eastl
 
 
 	template <typename T>
-	inline void intrusive_sdlist<T>::push_back(value_type& value)
+	inline void intrusive_sdlist<T>::push_back(value_type& value) EA_NOEXCEPT
 	{
 		intrusive_sdlist_node*  pNext      =  mpNext;
 		intrusive_sdlist_node** ppPrevNext = &mpNext;
@@ -426,7 +426,7 @@ namespace eastl
 
 
 	template <typename T>
-	inline void intrusive_sdlist<T>::pop_back()
+	inline void intrusive_sdlist<T>::pop_back() EA_NOEXCEPT
 	{
 		node_type* pCurrent = static_cast<node_type*>(mpNext);
 
@@ -437,7 +437,7 @@ namespace eastl
 	}
 
 	template <typename T>
-	inline bool intrusive_sdlist<T>::contains(const value_type& value) const
+	inline bool intrusive_sdlist<T>::contains(const value_type& value) const EA_NOEXCEPT
 	{
 		const intrusive_sdlist_node* pCurrent;
 
@@ -452,7 +452,7 @@ namespace eastl
 
 
 	template <typename T>
-	inline typename intrusive_sdlist<T>::iterator intrusive_sdlist<T>::locate(value_type& value)
+	inline typename intrusive_sdlist<T>::iterator intrusive_sdlist<T>::locate(value_type& value) EA_NOEXCEPT
 	{
 		intrusive_sdlist_node* pCurrent;
 
@@ -467,7 +467,7 @@ namespace eastl
 
 
 	template <typename T>
-	inline typename intrusive_sdlist<T>::const_iterator intrusive_sdlist<T>::locate(const T& value) const
+	inline typename intrusive_sdlist<T>::const_iterator intrusive_sdlist<T>::locate(const T& value) const EA_NOEXCEPT
 	{
 		const intrusive_sdlist_node* pCurrent;
 
@@ -483,7 +483,7 @@ namespace eastl
 
 	template <typename T>
 	inline typename intrusive_sdlist<T>::iterator
-	intrusive_sdlist<T>::insert(iterator position, value_type& value)
+	intrusive_sdlist<T>::insert(iterator position, value_type& value) EA_NOEXCEPT
 	{
 		value.mppPrevNext            = position.mpNode->mppPrevNext;
 		value.mpNext                 = position.mpNode;
@@ -496,7 +496,7 @@ namespace eastl
 
 	template <typename T>
 	inline typename intrusive_sdlist<T>::iterator
-	intrusive_sdlist<T>::erase(iterator position)
+	intrusive_sdlist<T>::erase(iterator position) EA_NOEXCEPT
 	{
 	   *position.mpNode->mppPrevNext         = position.mpNode->mpNext;
 		position.mpNode->mpNext->mppPrevNext = position.mpNode->mppPrevNext;
@@ -507,7 +507,7 @@ namespace eastl
 
 	template <typename T>
 	inline typename intrusive_sdlist<T>::iterator
-	intrusive_sdlist<T>::erase(iterator first, iterator last)
+	intrusive_sdlist<T>::erase(iterator first, iterator last) EA_NOEXCEPT
 	{
 		if(first.mpNode) // If not erasing the end...
 		{
@@ -522,7 +522,7 @@ namespace eastl
 
 
 	template <typename T>
-	inline void intrusive_sdlist<T>::remove(value_type& value)
+	inline void intrusive_sdlist<T>::remove(value_type& value) EA_NOEXCEPT
 	{
 		*value.mppPrevNext = value.mpNext;
 		if(value.mpNext)
@@ -531,7 +531,7 @@ namespace eastl
 
 
 	template <typename T>
-	void intrusive_sdlist<T>::swap(intrusive_sdlist& x)
+	void intrusive_sdlist<T>::swap(intrusive_sdlist& x) EA_NOEXCEPT
 	{
 		// swap anchors
 		intrusive_sdlist_node* const temp(mpNext);
@@ -552,42 +552,42 @@ namespace eastl
 	// To do: Complete these splice functions. Might want to look at intrusive_sdlist for help.
 
 	template <typename T>
-	void intrusive_sdlist<T>::splice(iterator /*position*/, value_type& /*value*/)
+	void intrusive_sdlist<T>::splice(iterator /*position*/, value_type& /*value*/) EA_NOEXCEPT
 	{
 		EASTL_ASSERT(false); // If you need this working, ask Paul Pedriana or submit a working version for inclusion.
 	}
 
 
 	template <typename T>
-	void intrusive_sdlist<T>::splice(iterator /*position*/, intrusive_sdlist& /*x*/)
+	void intrusive_sdlist<T>::splice(iterator /*position*/, intrusive_sdlist& /*x*/) EA_NOEXCEPT
 	{
 		EASTL_ASSERT(false); // If you need this working, ask Paul Pedriana or submit a working version for inclusion.
 	}
 
 
 	template <typename T>
-	void intrusive_sdlist<T>::splice(iterator /*position*/, intrusive_sdlist& /*x*/, iterator /*xPosition*/)
+	void intrusive_sdlist<T>::splice(iterator /*position*/, intrusive_sdlist& /*x*/, iterator /*xPosition*/) EA_NOEXCEPT
 	{
 		EASTL_ASSERT(false); // If you need this working, ask Paul Pedriana or submit a working version for inclusion.
 	}
 
 
 	template <typename T>
-	void intrusive_sdlist<T>::splice(iterator /*position*/, intrusive_sdlist& /*x*/, iterator /*first*/, iterator /*last*/)
+	void intrusive_sdlist<T>::splice(iterator /*position*/, intrusive_sdlist& /*x*/, iterator /*first*/, iterator /*last*/) EA_NOEXCEPT
 	{
 		EASTL_ASSERT(false); // If you need this working, ask Paul Pedriana or submit a working version for inclusion.
 	}
 
 
 	template <typename T>
-	inline bool intrusive_sdlist<T>::validate() const
+	inline bool intrusive_sdlist<T>::validate() const EA_NOEXCEPT
 	{
 		return true; // To do.
 	}
 
 
 	template <typename T>
-	inline int intrusive_sdlist<T>::validate_iterator(const_iterator i) const
+	inline int intrusive_sdlist<T>::validate_iterator(const_iterator i) const EA_NOEXCEPT
 	{
 		// To do: Come up with a more efficient mechanism of doing this.
 
@@ -658,7 +658,7 @@ namespace eastl
 	}
 
 	template <typename T>
-	void swap(intrusive_sdlist<T>& a, intrusive_sdlist<T>& b)
+	void swap(intrusive_sdlist<T>& a, intrusive_sdlist<T>& b) EA_NOEXCEPT
 	{
 		a.swap(b);
 	}

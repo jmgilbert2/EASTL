@@ -67,13 +67,13 @@ namespace eastl
 	{
 	public:
 		typedef eastl_size_t size_type;
-		bitvector_reference(Element* ptr, eastl_size_t i);
-		bitvector_reference(const bitvector_reference& other);
+		bitvector_reference(Element* ptr, eastl_size_t i) EA_NOEXCEPT;
+		bitvector_reference(const bitvector_reference& other) EA_NOEXCEPT;
 
-		bitvector_reference& operator=(bool value);
-		bitvector_reference& operator=(const bitvector_reference& rhs);
+		bitvector_reference& operator=(bool value) EA_NOEXCEPT;
+		bitvector_reference& operator=(const bitvector_reference& rhs) EA_NOEXCEPT;
 
-		operator bool() const // Defined here because some compilers fail otherwise.
+		operator bool() const EA_NOEXCEPT // Defined here because some compilers fail otherwise.
 			{ return (*mpBitWord & (Element(1) << mnBitIndex)) != 0; }
 
 	protected:
@@ -82,8 +82,8 @@ namespace eastl
 		Element*  mpBitWord;
 		size_type mnBitIndex;
 
-		bitvector_reference() {}
-		void CopyFrom(const bitvector_reference& rhs);
+		bitvector_reference() EA_NOEXCEPT {}
+		void CopyFrom(const bitvector_reference& rhs) EA_NOEXCEPT;
 	};
 
 
@@ -111,43 +111,43 @@ namespace eastl
 		};
 
 	public:
-		bool operator*() const;
-		bool operator[](difference_type n) const;
+		bool operator*() const EA_NOEXCEPT;
+		bool operator[](difference_type n) const EA_NOEXCEPT;
 
-		bitvector_const_iterator();
-		bitvector_const_iterator(const element_type* p, eastl_size_t i);
-		bitvector_const_iterator(const reference_type& referenceType);
-		bitvector_const_iterator(const bitvector_const_iterator& other);
+		bitvector_const_iterator() EA_NOEXCEPT;
+		bitvector_const_iterator(const element_type* p, eastl_size_t i) EA_NOEXCEPT;
+		bitvector_const_iterator(const reference_type& referenceType) EA_NOEXCEPT;
+		bitvector_const_iterator(const bitvector_const_iterator& other) EA_NOEXCEPT;
 
-		bitvector_const_iterator& operator++();
-		bitvector_const_iterator  operator++(int);
-		bitvector_const_iterator& operator--();
-		bitvector_const_iterator  operator--(int);
+		bitvector_const_iterator& operator++() EA_NOEXCEPT;
+		bitvector_const_iterator  operator++(int) EA_NOEXCEPT;
+		bitvector_const_iterator& operator--() EA_NOEXCEPT;
+		bitvector_const_iterator  operator--(int) EA_NOEXCEPT;
 
-		bitvector_const_iterator& operator+=(difference_type dist);
-		bitvector_const_iterator& operator-=(difference_type dist);
-		bitvector_const_iterator  operator+ (difference_type dist) const;
-		bitvector_const_iterator  operator- (difference_type dist) const;
+		bitvector_const_iterator& operator+=(difference_type dist) EA_NOEXCEPT;
+		bitvector_const_iterator& operator-=(difference_type dist) EA_NOEXCEPT;
+		bitvector_const_iterator  operator+ (difference_type dist) const EA_NOEXCEPT;
+		bitvector_const_iterator  operator- (difference_type dist) const EA_NOEXCEPT;
 
-		difference_type operator-(const this_type& rhs) const;
+		difference_type operator-(const this_type& rhs) const EA_NOEXCEPT;
 
-		bitvector_const_iterator& operator= (const this_type& rhs);
+		bitvector_const_iterator& operator= (const this_type& rhs) EA_NOEXCEPT;
 
-		bool operator==(const this_type& rhs) const;
-		bool operator!=(const this_type& rhs) const;
+		bool operator==(const this_type& rhs) const EA_NOEXCEPT;
+		bool operator!=(const this_type& rhs) const EA_NOEXCEPT;
 
-		bool operator< (const this_type& rhs) const;
-		bool operator<=(const this_type& rhs) const;
-		bool operator> (const this_type& rhs) const;
-		bool operator>=(const this_type& rhs) const;
+		bool operator< (const this_type& rhs) const EA_NOEXCEPT;
+		bool operator<=(const this_type& rhs) const EA_NOEXCEPT;
+		bool operator> (const this_type& rhs) const EA_NOEXCEPT;
+		bool operator>=(const this_type& rhs) const EA_NOEXCEPT;
 
-		int validate(const element_type* pStart, const element_type* pEnd, eastl_size_t nExtraBits) const;
+		int validate(const element_type* pStart, const element_type* pEnd, eastl_size_t nExtraBits) const EA_NOEXCEPT;
 
 	protected:
 		template <typename, typename, typename>
 		friend class bitvector;
 
-		reference_type& get_reference_type() { return mReference; }
+		reference_type& get_reference_type() EA_NOEXCEPT { return mReference; }
 	};
 
 
@@ -167,26 +167,26 @@ namespace eastl
 		typedef element_type&                            reference;         // This is not right. It needs to be someting that acts as a pointer to a bit.
 
 	public:
-		reference_type operator*() const;
-		reference_type operator[](difference_type n) const;
+		reference_type operator*() const EA_NOEXCEPT;
+		reference_type operator[](difference_type n) const EA_NOEXCEPT;
 
-		bitvector_iterator();
-		bitvector_iterator(element_type* p, eastl_size_t i);
-		bitvector_iterator(reference_type& referenceType);
+		bitvector_iterator() EA_NOEXCEPT;
+		bitvector_iterator(element_type* p, eastl_size_t i) EA_NOEXCEPT;
+		bitvector_iterator(reference_type& referenceType) EA_NOEXCEPT;
 
-		bitvector_iterator& operator++()    { base_type::operator++(); return *this; }
-		bitvector_iterator& operator--()    { base_type::operator--(); return *this; }
-		bitvector_iterator  operator++(int);
-		bitvector_iterator  operator--(int);
+		bitvector_iterator& operator++() EA_NOEXCEPT    { base_type::operator++(); return *this; }
+		bitvector_iterator& operator--() EA_NOEXCEPT    { base_type::operator--(); return *this; }
+		bitvector_iterator  operator++(int) EA_NOEXCEPT;
+		bitvector_iterator  operator--(int) EA_NOEXCEPT;
 
-		bitvector_iterator& operator+=(difference_type dist) { base_type::operator+=(dist); return *this; }
-		bitvector_iterator& operator-=(difference_type dist) { base_type::operator-=(dist); return *this; }
-		bitvector_iterator  operator+ (difference_type dist) const;
-		bitvector_iterator  operator- (difference_type dist) const;
+		bitvector_iterator& operator+=(difference_type dist) EA_NOEXCEPT { base_type::operator+=(dist); return *this; }
+		bitvector_iterator& operator-=(difference_type dist) EA_NOEXCEPT { base_type::operator-=(dist); return *this; }
+		bitvector_iterator  operator+ (difference_type dist) const EA_NOEXCEPT;
+		bitvector_iterator  operator- (difference_type dist) const EA_NOEXCEPT;
 
 		// We need this here because we are overloading operator-, so for some reason the
 		// other overload of the function can't be found unless it's explicitly specified.
-		difference_type operator-(const base_type& rhs) const { return base_type::operator-(rhs); }
+		difference_type operator-(const base_type& rhs) const EA_NOEXCEPT { return base_type::operator-(rhs); }
 	};
 
 
@@ -242,15 +242,15 @@ namespace eastl
 		size_type      mFreeBitCount;      // Unused bits in the last word of mContainer.
 
 	public:
-		bitvector();
-		explicit bitvector(const allocator_type& allocator);
+		bitvector() EA_NOEXCEPT_IF(eastl::is_nothrow_default_constructible<container_type>::value);
+		explicit bitvector(const allocator_type& allocator) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<container_type, const allocator_type&>::value));
 		explicit bitvector(size_type n, const allocator_type& allocator = EASTL_BITVECTOR_DEFAULT_ALLOCATOR);
 		bitvector(size_type n, value_type value, const allocator_type& allocator = EASTL_BITVECTOR_DEFAULT_ALLOCATOR);
 
 		template <typename InputIterator>
 		bitvector(InputIterator first, InputIterator last);
 
-		void swap(this_type& x);
+		void swap(this_type& x) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<container_type&>().swap(eastl::declval<container_type&>())));
 
 		template <typename InputIterator>
 		void assign(InputIterator first, InputIterator last);
@@ -282,21 +282,21 @@ namespace eastl
 
 		void push_back();
 		void push_back(value_type value);
-		void pop_back();
+		void pop_back() EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<container_type&>().pop_back()));
 
-		reference       front();
-		const_reference front() const;
-		reference       back();
-		const_reference back() const;
+		reference       front() EA_NOEXCEPT;
+		const_reference front() const EA_NOEXCEPT;
+		reference       back() EA_NOEXCEPT;
+		const_reference back() const EA_NOEXCEPT;
 
-		bool            test(size_type n, bool defaultValue) const; // Returns true if the bit index is < size() and set. Returns defaultValue if the bit is >= size().
-		void            set(size_type n, bool value);               // Resizes the container to accomodate n if necessary. 
+		bool            test(size_type n, bool defaultValue) const EA_NOEXCEPT; // Returns true if the bit index is < size() and set. Returns defaultValue if the bit is >= size().
+		void            set(size_type n, bool value);                           // Resizes the container to accomodate n if necessary. 
 
 		reference       at(size_type n);                    // throws an out_of_range exception if n is invalid.
 		const_reference at(size_type n) const;
 
-		reference       operator[](size_type n);            // behavior is undefined if n is invalid.
-		const_reference operator[](size_type n) const;
+		reference       operator[](size_type n) EA_NOEXCEPT;            // behavior is undefined if n is invalid.
+		const_reference operator[](size_type n) const EA_NOEXCEPT;
 
 		/*
 		Work in progress:
@@ -320,23 +320,24 @@ namespace eastl
 		// template <typename InputIterator> Not yet implemented. See below for disabled definition.
 		// void insert(const_iterator position, InputIterator first, InputIterator last);
 
-		iterator erase(const_iterator position);
-		iterator erase(const_iterator first, const_iterator last);
+		// erase only drops words from the container's end, with its erase: unlike resize, that can't allocate.
+		iterator erase(const_iterator position) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<container_type&>().erase(eastl::declval<typename container_type::iterator>(), eastl::declval<typename container_type::iterator>())));
+		iterator erase(const_iterator first, const_iterator last) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<container_type&>().erase(eastl::declval<typename container_type::iterator>(), eastl::declval<typename container_type::iterator>())));
 
-		reverse_iterator erase(const_reverse_iterator position);
-		reverse_iterator erase(const_reverse_iterator first, const_reverse_iterator last);
+		reverse_iterator erase(const_reverse_iterator position) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<container_type&>().erase(eastl::declval<typename container_type::iterator>(), eastl::declval<typename container_type::iterator>())));
+		reverse_iterator erase(const_reverse_iterator first, const_reverse_iterator last) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<container_type&>().erase(eastl::declval<typename container_type::iterator>(), eastl::declval<typename container_type::iterator>())));
 
-		void clear();
-		void reset_lose_memory(); // This is a unilateral reset to an initially empty state. No destructors are called, no deallocation occurs.
+		void clear() EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<container_type&>().clear()));
+		void reset_lose_memory() EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<container_type&>().reset_lose_memory())); // This is a unilateral reset to an initially empty state. No destructors are called, no deallocation occurs.
 
-		container_type&       get_container();
-		const container_type& get_container() const;
+		container_type&       get_container() EA_NOEXCEPT;
+		const container_type& get_container() const EA_NOEXCEPT;
 
-		bool validate() const;
-		int  validate_iterator(const_iterator i) const;
+		bool validate() const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<const container_type&>().validate()));
+		int  validate_iterator(const_iterator i) const EA_NOEXCEPT;
 
-		bool any() const;
-		bool all() const;
+		bool any() const EA_NOEXCEPT;
+		bool all() const EA_NOEXCEPT;
 	};
 
 
@@ -347,7 +348,7 @@ namespace eastl
 	///////////////////////////////////////////////////////////////////////
 
 	template <typename Element>
-	bitvector_reference<Element>::bitvector_reference(Element* p, eastl_size_t i)
+	bitvector_reference<Element>::bitvector_reference(Element* p, eastl_size_t i) EA_NOEXCEPT
 	  : mpBitWord(p), 
 		mnBitIndex(i)
 	{
@@ -355,7 +356,7 @@ namespace eastl
 
 
 	template <typename Element>
-	bitvector_reference<Element>::bitvector_reference(const bitvector_reference& other)
+	bitvector_reference<Element>::bitvector_reference(const bitvector_reference& other) EA_NOEXCEPT
 	  : mpBitWord(other.mpBitWord), 
 		mnBitIndex(other.mnBitIndex)
 	{
@@ -364,7 +365,7 @@ namespace eastl
 
 	template <typename Element>
 	bitvector_reference<Element>&
-	bitvector_reference<Element>::operator=(bool value)
+	bitvector_reference<Element>::operator=(bool value) EA_NOEXCEPT
 	{
 		const Element mask = (Element)(Element(1) << mnBitIndex);
 
@@ -379,14 +380,14 @@ namespace eastl
 
 	template <typename Element>
 	bitvector_reference<Element>&
-	bitvector_reference<Element>::operator=(const bitvector_reference& rhs)
+	bitvector_reference<Element>::operator=(const bitvector_reference& rhs) EA_NOEXCEPT
 	{
 		return (*this = (bool)rhs);
 	}
 
 
 	template <typename Element>
-	void bitvector_reference<Element>::CopyFrom(const bitvector_reference& rhs)
+	void bitvector_reference<Element>::CopyFrom(const bitvector_reference& rhs) EA_NOEXCEPT
 	{
 		mpBitWord  = rhs.mpBitWord;
 		mnBitIndex = rhs.mnBitIndex;
@@ -400,28 +401,28 @@ namespace eastl
 	///////////////////////////////////////////////////////////////////////
 
 	template <typename Element>
-	bitvector_const_iterator<Element>::bitvector_const_iterator()
+	bitvector_const_iterator<Element>::bitvector_const_iterator() EA_NOEXCEPT
 		: mReference(0, 0)
 	{
 	}
 
 
 	template <typename Element>
-	bitvector_const_iterator<Element>::bitvector_const_iterator(const Element* p, eastl_size_t i)
+	bitvector_const_iterator<Element>::bitvector_const_iterator(const Element* p, eastl_size_t i) EA_NOEXCEPT
 		: mReference(const_cast<Element*>(p), i) // const_cast is safe here because we never let mReference leak and we don't modify it.
 	{
 	}
 
 
 	template <typename Element>
-	bitvector_const_iterator<Element>::bitvector_const_iterator(const reference_type& reference)
+	bitvector_const_iterator<Element>::bitvector_const_iterator(const reference_type& reference) EA_NOEXCEPT
 		: mReference(reference)
 	{
 	}
 
 
 	template <typename Element>
-	bitvector_const_iterator<Element>::bitvector_const_iterator(const bitvector_const_iterator& other)
+	bitvector_const_iterator<Element>::bitvector_const_iterator(const bitvector_const_iterator& other) EA_NOEXCEPT
 		: mReference(other.mReference)
 	{
 	}
@@ -429,7 +430,7 @@ namespace eastl
 
 	template <typename Element>
 	bitvector_const_iterator<Element>&
-	bitvector_const_iterator<Element>::operator++()
+	bitvector_const_iterator<Element>::operator++() EA_NOEXCEPT
 	{
 		++mReference.mnBitIndex;
 
@@ -445,7 +446,7 @@ namespace eastl
 
 	template <typename Element>
 	bitvector_const_iterator<Element>&
-	bitvector_const_iterator<Element>::operator--()
+	bitvector_const_iterator<Element>::operator--() EA_NOEXCEPT
 	{
 		if(mReference.mnBitIndex == 0)
 		{
@@ -460,7 +461,7 @@ namespace eastl
 
 	template <typename Element>
 	bitvector_const_iterator<Element>
-	bitvector_const_iterator<Element>::operator++(int)
+	bitvector_const_iterator<Element>::operator++(int) EA_NOEXCEPT
 	{
 		bitvector_const_iterator copy(*this);
 		++*this;
@@ -470,7 +471,7 @@ namespace eastl
 
 	template <typename Element>
 	bitvector_const_iterator<Element>
-	bitvector_const_iterator<Element>::operator--(int)
+	bitvector_const_iterator<Element>::operator--(int) EA_NOEXCEPT
 	{
 		bitvector_const_iterator copy(*this);
 		--*this;
@@ -480,7 +481,7 @@ namespace eastl
 
 	template <typename Element>
 	bitvector_const_iterator<Element>&
-	bitvector_const_iterator<Element>::operator+=(difference_type n)
+	bitvector_const_iterator<Element>::operator+=(difference_type n) EA_NOEXCEPT
 	{
 		n += mReference.mnBitIndex;
 
@@ -513,7 +514,7 @@ namespace eastl
 
 	template <typename Element>
 	bitvector_const_iterator<Element>&
-	bitvector_const_iterator<Element>::operator-=(difference_type n)
+	bitvector_const_iterator<Element>::operator-=(difference_type n) EA_NOEXCEPT
 	{
 		return (*this += -n);
 	}
@@ -521,7 +522,7 @@ namespace eastl
 
 	template <typename Element>
 	bitvector_const_iterator<Element>
-	bitvector_const_iterator<Element>::operator+(difference_type n) const
+	bitvector_const_iterator<Element>::operator+(difference_type n) const EA_NOEXCEPT
 	{
 		bitvector_const_iterator copy(*this);
 		copy += n;
@@ -531,7 +532,7 @@ namespace eastl
 	
 	template <typename Element>
 	bitvector_const_iterator<Element>
-	bitvector_const_iterator<Element>::operator-(difference_type n) const
+	bitvector_const_iterator<Element>::operator-(difference_type n) const EA_NOEXCEPT
 	{
 		bitvector_const_iterator copy(*this);
 		copy -= n;
@@ -541,28 +542,28 @@ namespace eastl
 
 	template <typename Element>
 	typename bitvector_const_iterator<Element>::difference_type
-	bitvector_const_iterator<Element>::operator-(const this_type& rhs) const
+	bitvector_const_iterator<Element>::operator-(const this_type& rhs) const EA_NOEXCEPT
 	{
 		return ((mReference.mpBitWord - rhs.mReference.mpBitWord) * kBitCount) + mReference.mnBitIndex - rhs.mReference.mnBitIndex;
 	}
 
 
 	template <typename Element>
-	bool bitvector_const_iterator<Element>::operator==(const this_type& rhs) const
+	bool bitvector_const_iterator<Element>::operator==(const this_type& rhs) const EA_NOEXCEPT
 	{
 		return (mReference.mpBitWord == rhs.mReference.mpBitWord) && (mReference.mnBitIndex == rhs.mReference.mnBitIndex);
 	}
 
 
 	template <typename Element>
-	bool bitvector_const_iterator<Element>::operator!=(const this_type& rhs) const
+	bool bitvector_const_iterator<Element>::operator!=(const this_type& rhs) const EA_NOEXCEPT
 	{
 		return !(*this == rhs);
 	}
 
 
 	template <typename Element>
-	bool bitvector_const_iterator<Element>::operator<(const this_type& rhs) const
+	bool bitvector_const_iterator<Element>::operator<(const this_type& rhs) const EA_NOEXCEPT
 	{
 		return (mReference.mpBitWord < rhs.mReference.mpBitWord) || 
 			   ((mReference.mpBitWord == rhs.mReference.mpBitWord) && (mReference.mnBitIndex < rhs.mReference.mnBitIndex));
@@ -570,7 +571,7 @@ namespace eastl
 
 
 	template <typename Element>
-	bool bitvector_const_iterator<Element>::operator<=(const this_type& rhs) const
+	bool bitvector_const_iterator<Element>::operator<=(const this_type& rhs) const EA_NOEXCEPT
 	{
 		return (mReference.mpBitWord < rhs.mReference.mpBitWord) || 
 			   ((mReference.mpBitWord == rhs.mReference.mpBitWord) && (mReference.mnBitIndex <= rhs.mReference.mnBitIndex));
@@ -578,35 +579,35 @@ namespace eastl
 
 
 	template <typename Element>
-	bool bitvector_const_iterator<Element>::operator>(const this_type& rhs) const
+	bool bitvector_const_iterator<Element>::operator>(const this_type& rhs) const EA_NOEXCEPT
 	{
 		return !(*this <= rhs);
 	}
 
 
 	template <typename Element>
-	bool bitvector_const_iterator<Element>::operator>=(const this_type& rhs) const
+	bool bitvector_const_iterator<Element>::operator>=(const this_type& rhs) const EA_NOEXCEPT
 	{
 		return !(*this < rhs);
 	}
 
 
 	template <typename Element>
-	bool bitvector_const_iterator<Element>::operator*() const
+	bool bitvector_const_iterator<Element>::operator*() const EA_NOEXCEPT
 	{
 		return mReference;
 	}
 
 
 	template <typename Element>
-	bool bitvector_const_iterator<Element>::operator[](difference_type n) const
+	bool bitvector_const_iterator<Element>::operator[](difference_type n) const EA_NOEXCEPT
 	{
 		return *(*this + n);
 	}
 
 
 	template <typename Element>
-	bitvector_const_iterator<Element>& bitvector_const_iterator<Element>::operator= (const this_type& rhs)
+	bitvector_const_iterator<Element>& bitvector_const_iterator<Element>::operator= (const this_type& rhs) EA_NOEXCEPT
 	{
 		mReference.CopyFrom(rhs.mReference);
 		return *this;
@@ -614,7 +615,7 @@ namespace eastl
 
 
 	template <typename Element>
-	int bitvector_const_iterator<Element>::validate(const Element* pStart, const Element* pEnd, eastl_size_t nExtraBits) const
+	int bitvector_const_iterator<Element>::validate(const Element* pStart, const Element* pEnd, eastl_size_t nExtraBits) const EA_NOEXCEPT
 	{
 		const Element* const pCurrent = mReference.mpBitWord;
 
@@ -622,7 +623,7 @@ namespace eastl
 		{
 			if(nExtraBits == 0)
 			{
-				if(pCurrent == pEnd && mReference)
+				if(pCurrent == pEnd && mReference.mnBitIndex == 0)
 					return eastl::isf_valid | eastl::isf_current;
 				else if(pCurrent < pEnd)
 					return eastl::isf_valid | eastl::isf_current | eastl::isf_can_dereference;
@@ -653,20 +654,20 @@ namespace eastl
 	///////////////////////////////////////////////////////////////////////
 
 	template <typename Element>
-	bitvector_iterator<Element>::bitvector_iterator()
+	bitvector_iterator<Element>::bitvector_iterator() EA_NOEXCEPT
 		: base_type()
 	{
 	}
 
 	template <typename Element>
-	bitvector_iterator<Element>::bitvector_iterator(Element* p, eastl_size_t i)
+	bitvector_iterator<Element>::bitvector_iterator(Element* p, eastl_size_t i) EA_NOEXCEPT
 		: base_type(p, i)
 	{
 	}
 
 
 	template <typename Element>
-	bitvector_iterator<Element>::bitvector_iterator(reference_type& reference)
+	bitvector_iterator<Element>::bitvector_iterator(reference_type& reference) EA_NOEXCEPT
 		: base_type(reference)
 	{
 	}
@@ -674,7 +675,7 @@ namespace eastl
 
 	template <typename Element>
 	typename bitvector_iterator<Element>::reference_type
-	bitvector_iterator<Element>::operator*() const
+	bitvector_iterator<Element>::operator*() const EA_NOEXCEPT
 	{
 		return base_type::mReference;
 	}
@@ -682,7 +683,7 @@ namespace eastl
 
 	template <typename Element>
 	typename bitvector_iterator<Element>::reference_type
-	bitvector_iterator<Element>::operator[](difference_type n) const
+	bitvector_iterator<Element>::operator[](difference_type n) const EA_NOEXCEPT
 	{
 		return *(*this + n);
 	}
@@ -691,7 +692,7 @@ namespace eastl
 	template <typename Element>
 	void MoveBits(bitvector_iterator<Element> start, 
 				  bitvector_iterator<Element> end, 
-				  bitvector_iterator<Element> dest)
+				  bitvector_iterator<Element> dest) EA_NOEXCEPT
 	{
 		// Slow implemenation; could optimize by moving a word at a time.
 		if(dest <= start)
@@ -720,7 +721,7 @@ namespace eastl
 
 	template <typename Element>
 	bitvector_iterator<Element>
-	bitvector_iterator<Element>::operator++(int)
+	bitvector_iterator<Element>::operator++(int) EA_NOEXCEPT
 	{
 		bitvector_iterator copy(*this);
 		++*this;
@@ -730,7 +731,7 @@ namespace eastl
 
 	template <typename Element>
 	bitvector_iterator<Element>
-	bitvector_iterator<Element>::operator--(int)
+	bitvector_iterator<Element>::operator--(int) EA_NOEXCEPT
 	{
 		bitvector_iterator copy(*this);
 		--*this;
@@ -740,7 +741,7 @@ namespace eastl
 
 	template <typename Element>
 	bitvector_iterator<Element>
-	bitvector_iterator<Element>::operator+(difference_type n) const
+	bitvector_iterator<Element>::operator+(difference_type n) const EA_NOEXCEPT
 	{
 		bitvector_iterator copy(*this);
 		copy += n;
@@ -750,7 +751,7 @@ namespace eastl
 	
 	template <typename Element>
 	bitvector_iterator<Element>
-	bitvector_iterator<Element>::operator-(difference_type n) const
+	bitvector_iterator<Element>::operator-(difference_type n) const EA_NOEXCEPT
 	{
 		bitvector_iterator copy(*this);
 		copy -= n;
@@ -912,7 +913,7 @@ namespace eastl
 
 	template <typename Allocator, typename Element, typename Container>
 	typename bitvector<Allocator, Element, Container>::reference
-	bitvector<Allocator, Element, Container>::front()
+	bitvector<Allocator, Element, Container>::front() EA_NOEXCEPT
 	{
 		EASTL_ASSERT(!empty());
 		return reference(&mContainer[0], 0);
@@ -921,7 +922,7 @@ namespace eastl
 
 	template <typename Allocator, typename Element, typename Container>
 	typename bitvector<Allocator, Element, Container>::const_reference
-	bitvector<Allocator, Element, Container>::front() const
+	bitvector<Allocator, Element, Container>::front() const EA_NOEXCEPT
 	{
 		EASTL_ASSERT(!empty());
 
@@ -932,7 +933,7 @@ namespace eastl
 
 	template <typename Allocator, typename Element, typename Container>
 	typename bitvector<Allocator, Element, Container>::reference
-	bitvector<Allocator, Element, Container>::back()
+	bitvector<Allocator, Element, Container>::back() EA_NOEXCEPT
 	{
 		EASTL_ASSERT(!empty());
 		return *(--end());
@@ -941,7 +942,7 @@ namespace eastl
 
 	template <typename Allocator, typename Element, typename Container>
 	typename bitvector<Allocator, Element, Container>::const_reference
-	bitvector<Allocator, Element, Container>::back() const
+	bitvector<Allocator, Element, Container>::back() const EA_NOEXCEPT
 	{
 		EASTL_ASSERT(!empty());
 		return *(--end());
@@ -970,7 +971,7 @@ namespace eastl
 	
 
 	template <typename Allocator, typename Element, typename Container>
-	void bitvector<Allocator, Element, Container>::pop_back()
+	void bitvector<Allocator, Element, Container>::pop_back() EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<container_type&>().pop_back()))
 	{
 		EASTL_ASSERT(!empty());
 
@@ -1033,7 +1034,7 @@ namespace eastl
 
 
 	template <typename Allocator, typename Element, typename Container>
-	bool bitvector<Allocator, Element, Container>::test(size_type n, bool defaultValue) const
+	bool bitvector<Allocator, Element, Container>::test(size_type n, bool defaultValue) const EA_NOEXCEPT
 	{
 		if(n < size())
 			return *(begin() + (difference_type)n);
@@ -1090,7 +1091,7 @@ namespace eastl
 
 	template <typename Allocator, typename Element, typename Container>
 	typename bitvector<Allocator, Element, Container>::reference
-	bitvector<Allocator, Element, Container>::operator[](size_type n)
+	bitvector<Allocator, Element, Container>::operator[](size_type n) EA_NOEXCEPT
 	{
 		return *(begin() + (difference_type)n);
 	}
@@ -1098,7 +1099,7 @@ namespace eastl
 
 	template <typename Allocator, typename Element, typename Container>
 	typename bitvector<Allocator, Element, Container>::const_reference
-	bitvector<Allocator, Element, Container>::operator[](size_type n) const
+	bitvector<Allocator, Element, Container>::operator[](size_type n) const EA_NOEXCEPT
 	{
 		return *(begin() + (difference_type)n);
 	}
@@ -1128,7 +1129,7 @@ namespace eastl
 
 	template <typename Allocator, typename Element, typename Container>
 	inline typename bitvector<Allocator, Element, Container>::container_type&
-	bitvector<Allocator, Element, Container>::get_container()
+	bitvector<Allocator, Element, Container>::get_container() EA_NOEXCEPT
 	{
 		return mContainer;
 	}
@@ -1136,14 +1137,14 @@ namespace eastl
 
 	template <typename Allocator, typename Element, typename Container>
 	inline const typename bitvector<Allocator, Element, Container>::container_type&
-	bitvector<Allocator, Element, Container>::get_container() const
+	bitvector<Allocator, Element, Container>::get_container() const EA_NOEXCEPT
 	{
 		return mContainer;
 	}
 
 
 	template <typename Allocator, typename Element, typename Container>
-	bool bitvector<Allocator, Element, Container>::validate() const
+	bool bitvector<Allocator, Element, Container>::validate() const EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<const container_type&>().validate()))
 	{
 		if(!mContainer.validate())
 			return false;
@@ -1156,7 +1157,7 @@ namespace eastl
 
 
 	template <typename Allocator, typename Element, typename Container>
-	int bitvector<Allocator, Element, Container>::validate_iterator(const_iterator i) const
+	int bitvector<Allocator, Element, Container>::validate_iterator(const_iterator i) const EA_NOEXCEPT
 	{
 		return i.validate(mContainer.begin(), mContainer.end(), mFreeBitCount);
 	}
@@ -1259,7 +1260,7 @@ namespace eastl
 
 	template <typename Allocator, typename Element, typename Container>
 	typename bitvector<Allocator, Element, Container>::iterator
-	bitvector<Allocator, Element, Container>::erase(const_iterator position)
+	bitvector<Allocator, Element, Container>::erase(const_iterator position) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<container_type&>().erase(eastl::declval<typename container_type::iterator>(), eastl::declval<typename container_type::iterator>())))
 	{
 		iterator iPosition(position.get_reference_type()); // This is just a non-const version of position.
 
@@ -1269,7 +1270,10 @@ namespace eastl
 		#endif
 
 		MoveBits(++iterator(iPosition), end(), iPosition);
-		resize(size() - 1);
+		const size_type newSize   = size() - 1;
+		const size_type wordCount = (newSize + kBitCount - 1) / kBitCount;
+		mContainer.erase(mContainer.begin() + wordCount, mContainer.end());
+		mFreeBitCount = (wordCount * kBitCount) - newSize;
 
 		// Verify that no reallocation occurred.
 		EASTL_ASSERT(validate_iterator(iPosition) & eastl::isf_valid);
@@ -1279,7 +1283,7 @@ namespace eastl
 
 	template <typename Allocator, typename Element, typename Container>
 	typename bitvector<Allocator, Element, Container>::iterator
-	bitvector<Allocator, Element, Container>::erase(const_iterator first, const_iterator last)
+	bitvector<Allocator, Element, Container>::erase(const_iterator first, const_iterator last) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<container_type&>().erase(eastl::declval<typename container_type::iterator>(), eastl::declval<typename container_type::iterator>())))
 	{
 		iterator iFirst(first.get_reference_type()); // This is just a non-const version of first.
 		iterator iLast(last.get_reference_type());   // This is just a non-const version of last.
@@ -1298,7 +1302,10 @@ namespace eastl
 
 			const size_type eraseCount = (size_type)(iLast - iFirst);
 			MoveBits(iLast, end(), iFirst);
-			resize(size() - eraseCount);
+			const size_type newSize   = size() - eraseCount;
+			const size_type wordCount = (newSize + kBitCount - 1) / kBitCount;
+			mContainer.erase(mContainer.begin() + wordCount, mContainer.end());
+			mFreeBitCount = (wordCount * kBitCount) - newSize;
 
 			// Verify that no reallocation occurred.
 			#if EASTL_ASSERT_ENABLED
@@ -1313,7 +1320,7 @@ namespace eastl
 
 	template <typename Allocator, typename Element, typename Container>
 	typename bitvector<Allocator, Element, Container>::reverse_iterator
-	bitvector<Allocator, Element, Container>::erase(const_reverse_iterator position)
+	bitvector<Allocator, Element, Container>::erase(const_reverse_iterator position) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<container_type&>().erase(eastl::declval<typename container_type::iterator>(), eastl::declval<typename container_type::iterator>())))
 	{
 		return reverse_iterator(erase((++position).base()));
 	}
@@ -1321,7 +1328,7 @@ namespace eastl
 
 	template <typename Allocator, typename Element, typename Container>
 	typename bitvector<Allocator, Element, Container>::reverse_iterator
-	bitvector<Allocator, Element, Container>::erase(const_reverse_iterator first, const_reverse_iterator last)
+	bitvector<Allocator, Element, Container>::erase(const_reverse_iterator first, const_reverse_iterator last) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<container_type&>().erase(eastl::declval<typename container_type::iterator>(), eastl::declval<typename container_type::iterator>())))
 	{
 		// Version which erases in order from first to last.
 		// difference_type i(first.base() - last.base());
@@ -1335,7 +1342,7 @@ namespace eastl
 
 
 	template <typename Allocator, typename Element, typename Container>
-	void bitvector<Allocator, Element, Container>::swap(this_type& rhs)
+	void bitvector<Allocator, Element, Container>::swap(this_type& rhs) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<container_type&>().swap(eastl::declval<container_type&>())))
 	{
 		mContainer.swap(rhs.mContainer);
 		eastl::swap(mFreeBitCount, rhs.mFreeBitCount);
@@ -1343,7 +1350,7 @@ namespace eastl
 
 
 	template <typename Allocator, typename Element, typename Container>
-	void bitvector<Allocator, Element, Container>::reset_lose_memory()
+	void bitvector<Allocator, Element, Container>::reset_lose_memory() EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<container_type&>().reset_lose_memory()))
 	{
 		mContainer.reset_lose_memory(); // intentional memory leak.
 		mFreeBitCount = 0;
@@ -1351,7 +1358,7 @@ namespace eastl
 
 
 	template <typename Allocator, typename Element, typename Container>
-	void bitvector<Allocator, Element, Container>::clear()
+	void bitvector<Allocator, Element, Container>::clear() EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(eastl::declval<container_type&>().clear()))
 	{
 		mContainer.clear();
 		mFreeBitCount = 0;
@@ -1359,7 +1366,7 @@ namespace eastl
 
 
 	template <typename Allocator, typename Element, typename Container>
-	bitvector<Allocator, Element, Container>::bitvector()
+	bitvector<Allocator, Element, Container>::bitvector() EA_NOEXCEPT_IF(eastl::is_nothrow_default_constructible<container_type>::value)
 	  : mContainer(), 
 		mFreeBitCount(0)
 	{
@@ -1367,7 +1374,7 @@ namespace eastl
 
 
 	template <typename Allocator, typename Element, typename Container>
-	bitvector<Allocator, Element, Container>::bitvector(const allocator_type& allocator)
+	bitvector<Allocator, Element, Container>::bitvector(const allocator_type& allocator) EA_NOEXCEPT_IF((eastl::is_nothrow_constructible<container_type, const allocator_type&>::value))
 	  : mContainer(allocator), 
 		mFreeBitCount(0)
 	{
@@ -1406,7 +1413,7 @@ namespace eastl
 	}
 
 	template <typename Allocator, typename Element, typename Container>
-	bool bitvector<Allocator, Element, Container>::any() const
+	bool bitvector<Allocator, Element, Container>::any() const EA_NOEXCEPT
 	{
 		if (mContainer.size() == 0) 
 			return false;
@@ -1421,7 +1428,7 @@ namespace eastl
 	}
 
 	template <typename Allocator, typename Element, typename Container>
-	bool bitvector<Allocator, Element, Container>::all() const
+	bool bitvector<Allocator, Element, Container>::all() const EA_NOEXCEPT
 	{
 		if (mContainer.size() == 0) 
 			return true;
@@ -1494,7 +1501,7 @@ namespace eastl
 
 	template <typename Allocator, typename Element, typename Container>
 	inline void swap(bitvector<Allocator, Element, Container>& a,
-					 bitvector<Allocator, Element, Container>& b)
+					 bitvector<Allocator, Element, Container>& b) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(a.swap(b)))
 	{
 		a.swap(b);
 	}

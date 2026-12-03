@@ -168,32 +168,32 @@ namespace eastl
 		base_node_type* mpNode;
 
 	public:
-		rbtree_iterator();
-		explicit rbtree_iterator(const base_node_type* pNode);
+		rbtree_iterator() EA_NOEXCEPT;
+		explicit rbtree_iterator(const base_node_type* pNode) EA_NOEXCEPT;
 		// Note: this isn't always a copy constructor, iterator is not always equal to this_type
-		rbtree_iterator(const iterator& x);
+		rbtree_iterator(const iterator& x) EA_NOEXCEPT;
 		// Note: this isn't always a copy assignment operator, iterator is not always equal to this_type
-		rbtree_iterator& operator=(const iterator& x);
+		rbtree_iterator& operator=(const iterator& x) EA_NOEXCEPT;
 
 		// Calling these on the end() of a tree invokes undefined behavior.
-		reference operator*() const;
-		pointer   operator->() const;
+		reference operator*() const EA_NOEXCEPT;
+		pointer   operator->() const EA_NOEXCEPT;
 
-		rbtree_iterator& operator++();
-		rbtree_iterator  operator++(int);
+		rbtree_iterator& operator++() EA_NOEXCEPT;
+		rbtree_iterator  operator++(int) EA_NOEXCEPT;
 
-		rbtree_iterator& operator--();
-		rbtree_iterator  operator--(int);
+		rbtree_iterator& operator--() EA_NOEXCEPT;
+		rbtree_iterator  operator--(int) EA_NOEXCEPT;
 	private:
 
 		template<class U, class PtrA, class RefA, class PtrB, class RefB>
-		friend bool operator==(const rbtree_iterator<U, PtrA, RefA>&, const rbtree_iterator<U, PtrB, RefB>&);
+		friend bool operator==(const rbtree_iterator<U, PtrA, RefA>&, const rbtree_iterator<U, PtrB, RefB>&) EA_NOEXCEPT;
 
 		template<class U, class PtrA, class RefA, class PtrB, class RefB>
-		friend bool operator!=(const rbtree_iterator<U, PtrA, RefA>&, const rbtree_iterator<U, PtrB, RefB>&);
+		friend bool operator!=(const rbtree_iterator<U, PtrA, RefA>&, const rbtree_iterator<U, PtrB, RefB>&) EA_NOEXCEPT;
 
 		template<class U, class PtrA, class RefA>
-		friend bool operator!=(const rbtree_iterator<U, PtrA, RefA>&, const rbtree_iterator<U, PtrA, RefA>&);
+		friend bool operator!=(const rbtree_iterator<U, PtrA, RefA>&, const rbtree_iterator<U, PtrA, RefA>&) EA_NOEXCEPT;
 
 		// rbtree uses mpNode.
 		template <class Key, class Value, class Compare, class Allocator,
@@ -470,11 +470,11 @@ namespace eastl
 
 	public:
 		// ctor/dtor
-		rbtree();
-		rbtree(const allocator_type& allocator);
-		rbtree(const Compare& compare, const allocator_type& allocator = EASTL_RBTREE_DEFAULT_ALLOCATOR);
+		rbtree() EA_NOEXCEPT_IF(eastl::is_nothrow_default_constructible<key_compare>::value && EA_NOEXCEPT_EXPR(EASTL_RBTREE_DEFAULT_ALLOCATOR));
+		rbtree(const allocator_type& allocator) EA_NOEXCEPT_IF(eastl::is_nothrow_default_constructible<key_compare>::value);
+		rbtree(const Compare& compare, const allocator_type& allocator = EASTL_RBTREE_DEFAULT_ALLOCATOR) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<key_compare>::value);
 		rbtree(const this_type& x);
-		rbtree(this_type&& x);
+		rbtree(this_type&& x) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<key_compare>::value && EA_NOEXCEPT_EXPR(eastl::declval<this_type&>().swap(eastl::declval<this_type&>())));
 		rbtree(this_type&& x, const allocator_type& allocator);
 
 		template <typename InputIterator>
@@ -493,9 +493,9 @@ namespace eastl
 
 		this_type& operator=(const this_type& x);
 		this_type& operator=(std::initializer_list<value_type> ilist);
-		this_type& operator=(this_type&& x);
+		this_type& operator=(this_type&& x) EA_NOEXCEPT_IF((eastl::is_nothrow_swappable_v<Compare> && !EASTL_RBTREE_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR && internal::allocator_propagates<Allocator>::value)); // EASTL behaves as if propagate_on_container_move_assignment were true (see swap).
 
-		void swap(this_type& x);
+		void swap(this_type& x) EA_NOEXCEPT_IF((eastl::is_nothrow_swappable_v<Compare> && !EASTL_RBTREE_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR && internal::allocator_propagates<Allocator>::value)); // EASTL behaves as if propagate_on_container_swap were true: the allocator is swapped along with the storage (a fixed map's or set's elements are exchanged instead).
 
 	public: 
 		// iterators
@@ -568,11 +568,11 @@ namespace eastl
 		iterator								insert_or_assign(const_iterator hint, KX&& k, M&& obj) { return DoInsertOrAssign(hint, eastl::forward<KX>(k), eastl::forward<M>(obj)); }
 
 		template <typename Iter = iterator, typename eastl::enable_if<!eastl::is_same_v<Iter, const_iterator>, int>::type = 0>
-		iterator         erase(iterator position) { return erase(const_iterator(position)); }
-		iterator         erase(const_iterator position);
-		iterator         erase(const_iterator first, const_iterator last);
-		reverse_iterator erase(const_reverse_iterator position);
-		reverse_iterator erase(const_reverse_iterator first, const_reverse_iterator last);
+		iterator         erase(iterator position) EA_NOEXCEPT { return erase(const_iterator(position)); }
+		iterator         erase(const_iterator position) EA_NOEXCEPT;
+		iterator         erase(const_iterator first, const_iterator last) EA_NOEXCEPT;
+		reverse_iterator erase(const_reverse_iterator position) EA_NOEXCEPT;
+		reverse_iterator erase(const_reverse_iterator first, const_reverse_iterator last) EA_NOEXCEPT;
 
 		// For some reason, multiple STL versions make a specialization 
 		// for erasing an array of key_types. I'm pretty sure we don't
@@ -582,8 +582,8 @@ namespace eastl
 		// a return value would be nearly meaningless.
 		void erase(const key_type* first, const key_type* last);
 
-		void clear();
-		void reset_lose_memory(); // This is a unilateral reset to an initially empty state. No destructors are called, no deallocation occurs.
+		void clear() EA_NOEXCEPT;
+		void reset_lose_memory() EA_NOEXCEPT; // This is a unilateral reset to an initially empty state. No destructors are called, no deallocation occurs.
 
 		iterator       find(const key_type& key) { return DoFind(key); }
 		const_iterator find(const key_type& key) const { return DoFind(key); }
@@ -628,8 +628,8 @@ namespace eastl
 		template<typename KX, typename Cmp = Compare, eastl::enable_if_t<eastl::detail::is_transparent_comparison_v<Cmp>, bool> = true>
 		const_iterator upper_bound(const KX& key) const { return DoUpperBound(key); }
 
-		bool validate() const;
-		int  validate_iterator(const_iterator i) const;
+		bool validate() const; // Calls the comparator.
+		int  validate_iterator(const_iterator i) const EA_NOEXCEPT;
 
 	protected:
 		node_type* DoAllocateNode();
@@ -641,10 +641,18 @@ namespace eastl
 		node_type* DoCreateNode(Args&&... args);
 		node_type* DoCreateNode(const value_type& value);
 		node_type* DoCreateNode(value_type&& value);
-		node_type* DoCreateNode(const node_type* pNodeSource, rbtree_node_base* pNodeParent);
+		node_type* DoCreateNode(const node_type* pNodeSource, rbtree_node_base* pNodeParent, false_type); // Copies the source node's value.
+		node_type* DoCreateNode(const node_type* pNodeSource, rbtree_node_base* pNodeParent, true_type);  // Moves it (see DoMoveElements).
 
+		template <bool bMoveValues = false>
 		rbtree_node_base* DoCopySubtree(const node_type* pNodeSource, rbtree_node_base* pNodeDest);
 		void       DoNukeSubtree(rbtree_node_base* pNode);
+		bool       DoSwapElements(this_type& x, true_type) EA_NOEXCEPT;
+		bool       DoSwapElements(this_type& x, false_type);
+
+		// operator=(const this_type&), but each element is moved into a new node of the same tree shape (so nothing is
+		// compared), and x is cleared. For the fixed containers, whose nodes can't move between objects.
+		void       DoMoveElements(this_type& x);
 
 		template <class... Args>
 		eastl::pair<iterator, bool> DoInsertValue(true_type, Args&&... args);
@@ -740,22 +748,22 @@ namespace eastl
 	///////////////////////////////////////////////////////////////////////
 
 	template <typename T, typename Pointer, typename Reference>
-	rbtree_iterator<T, Pointer, Reference>::rbtree_iterator()
+	rbtree_iterator<T, Pointer, Reference>::rbtree_iterator() EA_NOEXCEPT
 		: mpNode(NULL) { }
 
 
 	template <typename T, typename Pointer, typename Reference>
-	rbtree_iterator<T, Pointer, Reference>::rbtree_iterator(const base_node_type* pNode)
+	rbtree_iterator<T, Pointer, Reference>::rbtree_iterator(const base_node_type* pNode) EA_NOEXCEPT
 		: mpNode(const_cast<base_node_type*>(pNode)) { }
 
 
 	template <typename T, typename Pointer, typename Reference>
-	rbtree_iterator<T, Pointer, Reference>::rbtree_iterator(const iterator& x)
+	rbtree_iterator<T, Pointer, Reference>::rbtree_iterator(const iterator& x) EA_NOEXCEPT
 		: mpNode(x.mpNode) { }
 
 	template <typename T, typename Pointer, typename Reference>
 	typename rbtree_iterator<T, Pointer, Reference>::this_type&
-	rbtree_iterator<T, Pointer, Reference>::operator=(const iterator& x)
+	rbtree_iterator<T, Pointer, Reference>::operator=(const iterator& x) EA_NOEXCEPT
 	{
 		mpNode = x.mpNode;
 		return *this;
@@ -763,7 +771,7 @@ namespace eastl
 
 	template <typename T, typename Pointer, typename Reference>
 	typename rbtree_iterator<T, Pointer, Reference>::reference
-	rbtree_iterator<T, Pointer, Reference>::operator*() const
+	rbtree_iterator<T, Pointer, Reference>::operator*() const EA_NOEXCEPT
 	{
 		return static_cast<node_type*>(mpNode)->mValue;
 	}
@@ -771,7 +779,7 @@ namespace eastl
 
 	template <typename T, typename Pointer, typename Reference>
 	typename rbtree_iterator<T, Pointer, Reference>::pointer
-	rbtree_iterator<T, Pointer, Reference>::operator->() const
+	rbtree_iterator<T, Pointer, Reference>::operator->() const EA_NOEXCEPT
 	{
 		return &static_cast<node_type*>(mpNode)->mValue;
 	}
@@ -779,7 +787,7 @@ namespace eastl
 
 	template <typename T, typename Pointer, typename Reference>
 	typename rbtree_iterator<T, Pointer, Reference>::this_type&
-	rbtree_iterator<T, Pointer, Reference>::operator++()
+	rbtree_iterator<T, Pointer, Reference>::operator++() EA_NOEXCEPT
 	{
 		mpNode = RBTreeIncrement(mpNode);
 		return *this;
@@ -788,7 +796,7 @@ namespace eastl
 
 	template <typename T, typename Pointer, typename Reference>
 	typename rbtree_iterator<T, Pointer, Reference>::this_type
-	rbtree_iterator<T, Pointer, Reference>::operator++(int)
+	rbtree_iterator<T, Pointer, Reference>::operator++(int) EA_NOEXCEPT
 	{
 		this_type temp(*this);
 		mpNode = RBTreeIncrement(mpNode);
@@ -798,7 +806,7 @@ namespace eastl
 
 	template <typename T, typename Pointer, typename Reference>
 	typename rbtree_iterator<T, Pointer, Reference>::this_type&
-	rbtree_iterator<T, Pointer, Reference>::operator--()
+	rbtree_iterator<T, Pointer, Reference>::operator--() EA_NOEXCEPT
 	{
 		mpNode = RBTreeDecrement(mpNode);
 		return *this;
@@ -807,7 +815,7 @@ namespace eastl
 
 	template <typename T, typename Pointer, typename Reference>
 	typename rbtree_iterator<T, Pointer, Reference>::this_type
-	rbtree_iterator<T, Pointer, Reference>::operator--(int)
+	rbtree_iterator<T, Pointer, Reference>::operator--(int) EA_NOEXCEPT
 	{
 		this_type temp(*this);
 		mpNode = RBTreeDecrement(mpNode);
@@ -820,7 +828,7 @@ namespace eastl
 	// require us to support comparisons between reverse_iterators and const_reverse_iterators.
 	template <typename T, typename PointerA, typename ReferenceA, typename PointerB, typename ReferenceB>
 	inline bool operator==(const rbtree_iterator<T, PointerA, ReferenceA>& a, 
-						   const rbtree_iterator<T, PointerB, ReferenceB>& b)
+						   const rbtree_iterator<T, PointerB, ReferenceB>& b) EA_NOEXCEPT
 	{
 		return a.mpNode == b.mpNode;
 	}
@@ -828,7 +836,7 @@ namespace eastl
 
 	template <typename T, typename PointerA, typename ReferenceA, typename PointerB, typename ReferenceB>
 	inline bool operator!=(const rbtree_iterator<T, PointerA, ReferenceA>& a, 
-						   const rbtree_iterator<T, PointerB, ReferenceB>& b)
+						   const rbtree_iterator<T, PointerB, ReferenceB>& b) EA_NOEXCEPT
 	{
 		return a.mpNode != b.mpNode;
 	}
@@ -838,7 +846,7 @@ namespace eastl
 	// same type. This helps prevent ambiguity errors in the presence of rel_ops.
 	template <typename T, typename Pointer, typename Reference>
 	inline bool operator!=(const rbtree_iterator<T, Pointer, Reference>& a, 
-						   const rbtree_iterator<T, Pointer, Reference>& b)
+						   const rbtree_iterator<T, Pointer, Reference>& b) EA_NOEXCEPT
 	{
 		return a.mpNode != b.mpNode;
 	}
@@ -851,7 +859,7 @@ namespace eastl
 	///////////////////////////////////////////////////////////////////////
 
 	template <typename K, typename V, typename C, typename A, typename E, bool bM, bool bU>
-	inline rbtree<K, V, C, A, E, bM, bU>::rbtree()
+	inline rbtree<K, V, C, A, E, bM, bU>::rbtree() EA_NOEXCEPT_IF(eastl::is_nothrow_default_constructible<key_compare>::value && EA_NOEXCEPT_EXPR(EASTL_RBTREE_DEFAULT_ALLOCATOR))
 		: mAnchor(),
 		  mnSize(0),
 		  mAllocator(EASTL_RBTREE_DEFAULT_NAME)
@@ -861,7 +869,7 @@ namespace eastl
 
 
 	template <typename K, typename V, typename C, typename A, typename E, bool bM, bool bU>
-	inline rbtree<K, V, C, A, E, bM, bU>::rbtree(const allocator_type& allocator)
+	inline rbtree<K, V, C, A, E, bM, bU>::rbtree(const allocator_type& allocator) EA_NOEXCEPT_IF(eastl::is_nothrow_default_constructible<key_compare>::value)
 		: mAnchor(),
 		  mnSize(0),
 		  mAllocator(allocator)
@@ -871,7 +879,7 @@ namespace eastl
 
 
 	template <typename K, typename V, typename C, typename A, typename E, bool bM, bool bU>
-	inline rbtree<K, V, C, A, E, bM, bU>::rbtree(const C& compare, const allocator_type& allocator)
+	inline rbtree<K, V, C, A, E, bM, bU>::rbtree(const C& compare, const allocator_type& allocator) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<key_compare>::value)
 		: base_type(compare),
 		  mAnchor(),
 		  mnSize(0),
@@ -901,7 +909,7 @@ namespace eastl
 
 
 	template <typename K, typename V, typename C, typename A, typename E, bool bM, bool bU>
-	inline rbtree<K, V, C, A, E, bM, bU>::rbtree(this_type&& x)
+	inline rbtree<K, V, C, A, E, bM, bU>::rbtree(this_type&& x) EA_NOEXCEPT_IF(eastl::is_nothrow_copy_constructible<key_compare>::value && EA_NOEXCEPT_EXPR(eastl::declval<this_type&>().swap(eastl::declval<this_type&>())))
 		: base_type(x.get_compare()),
 		  mAnchor(),
 		  mnSize(0),
@@ -1094,7 +1102,7 @@ namespace eastl
 
 	template <typename K, typename V, typename C, typename A, typename E, bool bM, bool bU>
 	inline typename rbtree<K, V, C, A, E, bM, bU>::this_type&
-	rbtree<K, V, C, A, E, bM, bU>::operator=(this_type&& x)
+	rbtree<K, V, C, A, E, bM, bU>::operator=(this_type&& x) EA_NOEXCEPT_IF((eastl::is_nothrow_swappable_v<C> && !EASTL_RBTREE_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR && internal::allocator_propagates<A>::value))
 	{
 		if(this != &x)
 		{
@@ -1120,8 +1128,11 @@ namespace eastl
 
 
 	template <typename K, typename V, typename C, typename A, typename E, bool bM, bool bU>
-	void rbtree<K, V, C, A, E, bM, bU>::swap(this_type& x)
+	void rbtree<K, V, C, A, E, bM, bU>::swap(this_type& x) EA_NOEXCEPT_IF((eastl::is_nothrow_swappable_v<C> && !EASTL_RBTREE_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR && internal::allocator_propagates<A>::value))
 	{
+		if(DoSwapElements(x, integral_constant<bool, internal::allocator_propagates<A>::value>()))
+			return;
+
 	#if EASTL_RBTREE_LEGACY_SWAP_BEHAVIOUR_REQUIRES_COPY_CTOR
 		if(mAllocator == x.mAllocator) // If allocators are equivalent...
 	#endif
@@ -1186,6 +1197,62 @@ namespace eastl
 			x     = temp;
 		}
 	#endif
+	}
+
+
+	template <typename K, typename V, typename C, typename A, typename E, bool bM, bool bU>
+	inline bool rbtree<K, V, C, A, E, bM, bU>::DoSwapElements(this_type&, true_type) EA_NOEXCEPT
+	{
+		return false; // The allocators propagate: swap exchanges them along with the nodes.
+	}
+
+
+	template <typename K, typename V, typename C, typename A, typename E, bool bM, bool bU>
+	bool rbtree<K, V, C, A, E, bM, bU>::DoSwapElements(this_type& x, false_type)
+	{
+		if(mAllocator == x.mAllocator)
+			return false;
+
+		// A fixed map's or set's memory is part of it, so the elements are exchanged instead: ours wait in a temporary
+		// buffer while we take x's elements and its comparator, then go to x.
+		const size_type n = mnSize;
+		EASTLAllocatorType bufferAllocator(*EASTLAllocatorDefault(), EASTL_TEMP_DEFAULT_NAME);
+		value_type* const pBuffer = n ? static_cast<value_type*>(bufferAllocator.allocate(n * sizeof(value_type), EASTL_ALIGN_OF(value_type), 0)) : nullptr;
+		value_type* pBufferEnd = pBuffer;
+
+		#if EASTL_EXCEPTIONS_ENABLED
+			try
+			{
+		#endif
+				// The values aren't const (only the iterators may make them so), and the containers are cleared right after.
+				for(iterator it(begin()), itEnd(end()); it != itEnd; ++it, ++pBufferEnd)
+					::new((void*)pBufferEnd) value_type(eastl::move(const_cast<value_type&>(*it)));
+				clear();
+
+				using eastl::swap; // The comparator is swapped via argument-dependent lookup, as in the standard containers.
+				swap(get_compare(), x.get_compare());
+
+				for(iterator it(x.begin()), itEnd(x.end()); it != itEnd; ++it)
+					insert(end(), eastl::move(const_cast<value_type&>(*it)));
+				x.clear();
+
+				for(value_type* p = pBuffer; p != pBufferEnd; ++p)
+					x.insert(x.end(), eastl::move(*p));
+		#if EASTL_EXCEPTIONS_ENABLED
+			}
+			catch(...)
+			{
+				eastl::destruct(pBuffer, pBufferEnd);
+				if(pBuffer)
+					bufferAllocator.deallocate(pBuffer, n * sizeof(value_type));
+				throw;
+			}
+		#endif
+
+		eastl::destruct(pBuffer, pBufferEnd);
+		if(pBuffer)
+			bufferAllocator.deallocate(pBuffer, n * sizeof(value_type));
+		return true;
 	}
 
 
@@ -1777,7 +1844,7 @@ namespace eastl
 
 
 	template <typename K, typename V, typename C, typename A, typename E, bool bM, bool bU>
-	inline void rbtree<K, V, C, A, E, bM, bU>::clear()
+	inline void rbtree<K, V, C, A, E, bM, bU>::clear() EA_NOEXCEPT
 	{
 		// Erase the entire tree. DoNukeSubtree is not a 
 		// conventional erase function, as it does no rebalancing.
@@ -1787,7 +1854,7 @@ namespace eastl
 
 
 	template <typename K, typename V, typename C, typename A, typename E, bool bM, bool bU>
-	inline void rbtree<K, V, C, A, E, bM, bU>::reset_lose_memory()
+	inline void rbtree<K, V, C, A, E, bM, bU>::reset_lose_memory() EA_NOEXCEPT
 	{
 		// The reset_lose_memory function is a special extension function which unilaterally 
 		// resets the container to an empty state without freeing the memory of 
@@ -1803,7 +1870,7 @@ namespace eastl
 
 	template <typename K, typename V, typename C, typename A, typename E, bool bM, bool bU>
 	inline typename rbtree<K, V, C, A, E, bM, bU>::iterator
-	rbtree<K, V, C, A, E, bM, bU>::erase(const_iterator position)
+	rbtree<K, V, C, A, E, bM, bU>::erase(const_iterator position) EA_NOEXCEPT
 	{
 		const iterator iErase(position.mpNode);
 		--mnSize; // Interleave this between the two references to itNext. We expect no exceptions to occur during the code below.
@@ -1816,7 +1883,7 @@ namespace eastl
 
 	template <typename K, typename V, typename C, typename A, typename E, bool bM, bool bU>
 	typename rbtree<K, V, C, A, E, bM, bU>::iterator
-	rbtree<K, V, C, A, E, bM, bU>::erase(const_iterator first, const_iterator last)
+	rbtree<K, V, C, A, E, bM, bU>::erase(const_iterator first, const_iterator last) EA_NOEXCEPT
 	{
 		// We expect that if the user means to clear the container, they will call clear.
 		if(EASTL_LIKELY((first.mpNode != mAnchor.mpNodeLeft) || (last.mpNode != &mAnchor))) // If (first != begin or last != end) ...
@@ -1847,7 +1914,7 @@ namespace eastl
 
 	template <typename K, typename V, typename C, typename A, typename E, bool bM, bool bU>
 	inline typename rbtree<K, V, C, A, E, bM, bU>::reverse_iterator
-	rbtree<K, V, C, A, E, bM, bU>::erase(const_reverse_iterator position)
+	rbtree<K, V, C, A, E, bM, bU>::erase(const_reverse_iterator position) EA_NOEXCEPT
 	{
 		return reverse_iterator(erase((++position).base()));
 	}
@@ -1855,7 +1922,7 @@ namespace eastl
 
 	template <typename K, typename V, typename C, typename A, typename E, bool bM, bool bU>
 	typename rbtree<K, V, C, A, E, bM, bU>::reverse_iterator
-	rbtree<K, V, C, A, E, bM, bU>::erase(const_reverse_iterator first, const_reverse_iterator last)
+	rbtree<K, V, C, A, E, bM, bU>::erase(const_reverse_iterator first, const_reverse_iterator last) EA_NOEXCEPT
 	{
 		// Version which erases in order from first to last.
 		// difference_type i(first.base() - last.base());
@@ -2119,7 +2186,7 @@ namespace eastl
 
 
 	template <typename K, typename V, typename C, typename A, typename E, bool bM, bool bU>
-	inline int rbtree<K, V, C, A, E, bM, bU>::validate_iterator(const_iterator i) const
+	inline int rbtree<K, V, C, A, E, bM, bU>::validate_iterator(const_iterator i) const EA_NOEXCEPT
 	{
 		// To do: Come up with a more efficient mechanism of doing this.
 
@@ -2295,7 +2362,7 @@ namespace eastl
 
 	template <typename K, typename V, typename C, typename A, typename E, bool bM, bool bU>
 	typename rbtree<K, V, C, A, E, bM, bU>::node_type*
-	rbtree<K, V, C, A, E, bM, bU>::DoCreateNode(const node_type* pNodeSource, rbtree_node_base* pNodeParent)
+	rbtree<K, V, C, A, E, bM, bU>::DoCreateNode(const node_type* pNodeSource, rbtree_node_base* pNodeParent, false_type)
 	{
 		node_type* const pNode = DoCreateNode(pNodeSource->mValue);
 
@@ -2309,10 +2376,28 @@ namespace eastl
 
 
 	template <typename K, typename V, typename C, typename A, typename E, bool bM, bool bU>
+	typename rbtree<K, V, C, A, E, bM, bU>::node_type*
+	rbtree<K, V, C, A, E, bM, bU>::DoCreateNode(const node_type* pNodeSource, rbtree_node_base* pNodeParent, true_type)
+	{
+		// The source node's value isn't const (only the source tree's iterators make it so), and DoMoveElements clears the
+		// source tree right after, without comparing anything.
+		node_type* const pNode = DoCreateNode(eastl::move(const_cast<node_type*>(pNodeSource)->mValue));
+
+		pNode->mpNodeRight  = NULL;
+		pNode->mpNodeLeft   = NULL;
+		pNode->mpNodeParent = pNodeParent;
+		pNode->mColor       = pNodeSource->mColor;
+
+		return pNode;
+	}
+
+
+	template <typename K, typename V, typename C, typename A, typename E, bool bM, bool bU>
+	template <bool bMoveValues>
 	rbtree_node_base*
 	rbtree<K, V, C, A, E, bM, bU>::DoCopySubtree(const node_type* pNodeSource, rbtree_node_base* pNodeDest)
 	{
-		node_type* const pNewNodeRoot = DoCreateNode(pNodeSource, pNodeDest);
+		node_type* const pNewNodeRoot = DoCreateNode(pNodeSource, pNodeDest, integral_constant<bool, bMoveValues>());
 
 		#if EASTL_EXCEPTIONS_ENABLED
 			try
@@ -2320,7 +2405,7 @@ namespace eastl
 		#endif
 				// Copy the right side of the tree recursively.
 				if(pNodeSource->mpNodeRight)
-					pNewNodeRoot->mpNodeRight = DoCopySubtree(static_cast<const node_type*>(pNodeSource->mpNodeRight), pNewNodeRoot);
+					pNewNodeRoot->mpNodeRight = DoCopySubtree<bMoveValues>(static_cast<const node_type*>(pNodeSource->mpNodeRight), pNewNodeRoot);
 
 				rbtree_node_base* pNewNodeLeft;
 
@@ -2328,13 +2413,13 @@ namespace eastl
 					pNodeSource;
 					pNodeSource = static_cast<const node_type*>(pNodeSource->mpNodeLeft), pNodeDest = pNewNodeLeft)
 				{
-					pNewNodeLeft = DoCreateNode(pNodeSource, pNodeDest);
+					pNewNodeLeft = DoCreateNode(pNodeSource, pNodeDest, integral_constant<bool, bMoveValues>());
 
 					pNodeDest->mpNodeLeft = pNewNodeLeft;
 
 					// Copy the right side of the tree recursively.
 					if(pNodeSource->mpNodeRight)
-						pNewNodeLeft->mpNodeRight = DoCopySubtree(static_cast<const node_type*>(pNodeSource->mpNodeRight), pNewNodeLeft);
+						pNewNodeLeft->mpNodeRight = DoCopySubtree<bMoveValues>(static_cast<const node_type*>(pNodeSource->mpNodeRight), pNewNodeLeft);
 				}
 		#if EASTL_EXCEPTIONS_ENABLED
 			}
@@ -2346,6 +2431,32 @@ namespace eastl
 		#endif
 
 		return pNewNodeRoot;
+	}
+
+
+	template <typename K, typename V, typename C, typename A, typename E, bool bM, bool bU>
+	void rbtree<K, V, C, A, E, bM, bU>::DoMoveElements(this_type& x)
+	{
+		if(this != &x)
+		{
+			clear();
+
+			#if EASTL_ALLOCATOR_COPY_ENABLED
+				mAllocator = x.mAllocator;
+			#endif
+
+			get_compare() = x.get_compare();
+
+			if(x.mAnchor.mpNodeParent) // mAnchor.mpNodeParent is the rb_tree root node.
+			{
+				mAnchor.mpNodeParent = DoCopySubtree<true>((const node_type*)x.mAnchor.mpNodeParent, &mAnchor);
+				mAnchor.mpNodeRight  = RBTreeGetMaxChild(mAnchor.mpNodeParent);
+				mAnchor.mpNodeLeft   = RBTreeGetMinChild(mAnchor.mpNodeParent);
+				mnSize               = x.mnSize;
+			}
+
+			x.clear();
+		}
 	}
 
 
@@ -2417,7 +2528,7 @@ namespace eastl
 
 
 	template <typename K, typename V, typename A, typename C, typename E, bool bM, bool bU>
-	inline void swap(rbtree<K, V, C, A, E, bM, bU>& a, rbtree<K, V, C, A, E, bM, bU>& b)
+	inline void swap(rbtree<K, V, C, A, E, bM, bU>& a, rbtree<K, V, C, A, E, bM, bU>& b) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(a.swap(b)))
 	{
 		a.swap(b);
 	}

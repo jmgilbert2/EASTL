@@ -279,13 +279,13 @@ namespace eastl
 		static_assert(!is_volatile<value_type>::value, "list<T> value_type must be non-volatile.");
 
 	public:
-		list();
-		explicit list(const allocator_type& allocator);
+		list() EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(EASTL_LIST_DEFAULT_ALLOCATOR));
+		explicit list(const allocator_type& allocator) EA_NOEXCEPT;
 		explicit list(size_type n, const allocator_type& allocator = EASTL_LIST_DEFAULT_ALLOCATOR);
 		list(size_type n, const value_type& value, const allocator_type& allocator = EASTL_LIST_DEFAULT_ALLOCATOR);
 		list(const this_type& x);
 		list(const this_type& x, const allocator_type& allocator);
-		list(this_type&& x);
+		list(this_type&& x) EA_NOEXCEPT;
 		list(this_type&&, const allocator_type&);
 		list(std::initializer_list<value_type> ilist, const allocator_type& allocator = EASTL_LIST_DEFAULT_ALLOCATOR);
 
@@ -294,11 +294,9 @@ namespace eastl
 
 		this_type& operator=(const this_type& x);
 		this_type& operator=(std::initializer_list<value_type> ilist);
-		this_type& operator=(this_type&& x);
+		this_type& operator=(this_type&& x) EA_NOEXCEPT_IF(internal::allocator_propagates<Allocator>::value); // EASTL behaves as if propagate_on_container_move_assignment were true (see swap).
 
-		// In the case that the two containers' allocators are unequal, swap copies elements instead
-		// of replacing them in place. In this case swap is an O(n) operation instead of O(1).
-		void swap(this_type& x);
+		void swap(this_type& x) EA_NOEXCEPT_IF(internal::allocator_propagates<Allocator>::value); // EASTL behaves as if propagate_on_container_swap were true: the allocator is swapped along with the nodes (a fixed list's elements are exchanged instead).
 
 		void assign(size_type n, const value_type& value);
 
@@ -329,11 +327,11 @@ namespace eastl
 		void resize(size_type n, const value_type& value);
 		void resize(size_type n);
 
-		reference       front();
-		const_reference front() const;
+		reference       front() EA_NOEXCEPT;
+		const_reference front() const EA_NOEXCEPT;
 
-		reference       back();
-		const_reference back() const;
+		reference       back() EA_NOEXCEPT;
+		const_reference back() const EA_NOEXCEPT;
 
 		template <typename... Args>
 		reference emplace_front(Args&&... args);
@@ -351,8 +349,8 @@ namespace eastl
 		reference push_back();
 		void*     push_back_uninitialized();
 
-		void pop_front();
-		void pop_back();
+		void pop_front() EA_NOEXCEPT;
+		void pop_back() EA_NOEXCEPT;
 
 		template <typename... Args>
 		iterator emplace(const_iterator position, Args&&... args);
@@ -366,11 +364,11 @@ namespace eastl
 		template <typename InputIterator>
 		iterator insert(const_iterator position, InputIterator first, InputIterator last);
 
-		iterator erase(const_iterator position);
-		iterator erase(const_iterator first, const_iterator last);
+		iterator erase(const_iterator position) EA_NOEXCEPT;
+		iterator erase(const_iterator first, const_iterator last) EA_NOEXCEPT;
 
-		reverse_iterator erase(const_reverse_iterator position);
-		reverse_iterator erase(const_reverse_iterator first, const_reverse_iterator last);
+		reverse_iterator erase(const_reverse_iterator position) EA_NOEXCEPT;
+		reverse_iterator erase(const_reverse_iterator first, const_reverse_iterator last) EA_NOEXCEPT;
 
 		void clear() EA_NOEXCEPT;
 		void reset_lose_memory() EA_NOEXCEPT;    // This is a unilateral reset to an initially empty state. No destructors are called, no deallocation occurs.
@@ -383,18 +381,17 @@ namespace eastl
 		void reverse() EA_NOEXCEPT;
 
 		// splice inserts elements in the range [first,last) before position and removes the elements from x.
-		// In the case that the two containers' allocators are unequal, splice copies elements 
-		// instead of splicing them. In this case elements are not removed from x, and iterators 
-		// into the spliced elements from x continue to point to the original values in x.
-		void splice(const_iterator position, this_type& x);
-		void splice(const_iterator position, this_type& x, const_iterator i);
-		void splice(const_iterator position, this_type& x, const_iterator first, const_iterator last);
-		void splice(const_iterator position, this_type&& x);
-		void splice(const_iterator position, this_type&& x, const_iterator i);
-		void splice(const_iterator position, this_type&& x, const_iterator first, const_iterator last);
+		// It relinks x's nodes, so the two containers' allocators must compare equal, as in the C++ Standard
+		// (the behavior is undefined otherwise). fixed_list moves the elements of another fixed_list instead.
+		void splice(const_iterator position, this_type& x) EA_NOEXCEPT;
+		void splice(const_iterator position, this_type& x, const_iterator i) EA_NOEXCEPT;
+		void splice(const_iterator position, this_type& x, const_iterator first, const_iterator last) EA_NOEXCEPT;
+		void splice(const_iterator position, this_type&& x) EA_NOEXCEPT;
+		void splice(const_iterator position, this_type&& x, const_iterator i) EA_NOEXCEPT;
+		void splice(const_iterator position, this_type&& x, const_iterator first, const_iterator last) EA_NOEXCEPT;
 
 	public:
-		// For merge, see notes for splice regarding the handling of unequal allocators.
+		// merge relinks x's nodes like splice, so the two containers' allocators must compare equal.
 		void merge(this_type& x);
 		void merge(this_type&& x);
 
@@ -419,8 +416,8 @@ namespace eastl
 		void sort(Compare compare);
 
 	public:
-		bool validate() const;
-		int  validate_iterator(const_iterator i) const;
+		bool validate() const EA_NOEXCEPT;
+		int  validate_iterator(const_iterator i) const EA_NOEXCEPT;
 
 	protected:
 		node_type* DoCreateNode();
@@ -451,6 +448,8 @@ namespace eastl
 		void DoErase(ListNodeBase* pNode);
 
 		void DoSwap(this_type& x);
+		bool DoSwapElements(this_type& x, true_type) EA_NOEXCEPT;
+		bool DoSwapElements(this_type& x, false_type);
 
 		template <typename Compare>
 		iterator DoSort(iterator i1, iterator end2, size_type n, Compare& compare);
@@ -779,7 +778,7 @@ namespace eastl
 	///////////////////////////////////////////////////////////////////////
 
 	template <typename T, typename Allocator>
-	inline list<T, Allocator>::list()
+	inline list<T, Allocator>::list() EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(EASTL_LIST_DEFAULT_ALLOCATOR))
 		: base_type()
 	{
 		// Empty
@@ -787,7 +786,7 @@ namespace eastl
 
 
 	template <typename T, typename Allocator>
-	inline list<T, Allocator>::list(const allocator_type& allocator)
+	inline list<T, Allocator>::list(const allocator_type& allocator) EA_NOEXCEPT
 		: base_type(allocator)
 	{
 		// Empty
@@ -827,7 +826,7 @@ namespace eastl
 
 
 	template <typename T, typename Allocator>
-	inline list<T, Allocator>::list(this_type&& x)
+	inline list<T, Allocator>::list(this_type&& x) EA_NOEXCEPT
 		: base_type(eastl::move(x.internalAllocator()))
 	{
 		swap(x);
@@ -838,7 +837,20 @@ namespace eastl
 	inline list<T, Allocator>::list(this_type&& x, const allocator_type& allocator)
 		: base_type(allocator)
 	{
-		swap(x); // member swap handles the case that x has a different allocator than our allocator by doing a copy.
+		if(internalAllocator() == x.internalAllocator()) // If we can borrow from x...
+		{
+			// Take x's nodes and keep the given allocator.
+			ListNodeBase::swap((ListNodeBase&)internalNode(), (ListNodeBase&)x.internalNode());
+			#if EASTL_LIST_SIZE_CACHE
+				eastl::swap(mSize, x.mSize);
+			#endif
+		}
+		else // else move x's elements one by one into nodes from the given allocator and leave x empty.
+		{
+			for(iterator it(x.begin()), itEnd(x.end()); it != itEnd; ++it)
+				push_back(eastl::move(*it));
+			x.clear();
+		}
 	}
 
 
@@ -958,7 +970,7 @@ namespace eastl
 
 	template <typename T, typename Allocator>
 	inline typename list<T, Allocator>::reference
-	list<T, Allocator>::front()
+	list<T, Allocator>::front() EA_NOEXCEPT
 	{
 		#if EASTL_ASSERT_ENABLED && EASTL_EMPTY_REFERENCE_ASSERT_ENABLED
 			if (EASTL_UNLIKELY(static_cast<node_type*>(internalNode().mpNext) == &internalNode()))
@@ -973,7 +985,7 @@ namespace eastl
 
 	template <typename T, typename Allocator>
 	inline typename list<T, Allocator>::const_reference
-	list<T, Allocator>::front() const
+	list<T, Allocator>::front() const EA_NOEXCEPT
 	{
 		#if EASTL_ASSERT_ENABLED && EASTL_EMPTY_REFERENCE_ASSERT_ENABLED
 			if (EASTL_UNLIKELY(static_cast<node_type*>(internalNode().mpNext) == &internalNode()))
@@ -988,7 +1000,7 @@ namespace eastl
 
 	template <typename T, typename Allocator>
 	inline typename list<T, Allocator>::reference
-	list<T, Allocator>::back()
+	list<T, Allocator>::back() EA_NOEXCEPT
 	{
 		#if EASTL_ASSERT_ENABLED && EASTL_EMPTY_REFERENCE_ASSERT_ENABLED
 			if (EASTL_UNLIKELY(static_cast<node_type*>(internalNode().mpNext) == &internalNode()))
@@ -1003,7 +1015,7 @@ namespace eastl
 
 	template <typename T, typename Allocator>
 	inline typename list<T, Allocator>::const_reference
-	list<T, Allocator>::back() const
+	list<T, Allocator>::back() const EA_NOEXCEPT
 	{
 		#if EASTL_ASSERT_ENABLED && EASTL_EMPTY_REFERENCE_ASSERT_ENABLED
 			if (EASTL_UNLIKELY(static_cast<node_type*>(internalNode().mpNext) == &internalNode()))
@@ -1087,12 +1099,12 @@ namespace eastl
 
 	template <typename T, typename Allocator>
 	typename list<T, Allocator>::this_type&
-	list<T, Allocator>::operator=(this_type&& x)
+	list<T, Allocator>::operator=(this_type&& x) EA_NOEXCEPT_IF(internal::allocator_propagates<Allocator>::value)
 	{
 		if(this != &x)
 		{
 			clear();        // To consider: Are we really required to clear here? x is going away soon and will clear itself in its dtor.
-			swap(x);        // member swap handles the case that x has a different allocator than our allocator by doing a copy.
+			swap(x);        // member swap exchanges the allocators along with the nodes.
 		}
 		return *this;
 	}
@@ -1250,7 +1262,7 @@ namespace eastl
 
 
 	template <typename T, typename Allocator>
-	inline void list<T, Allocator>::pop_front()
+	inline void list<T, Allocator>::pop_front() EA_NOEXCEPT
 	{
 		#if EASTL_ASSERT_ENABLED
 			if(EASTL_UNLIKELY(static_cast<node_type*>(internalNode().mpNext) == &internalNode()))
@@ -1301,7 +1313,7 @@ namespace eastl
 
 
 	template <typename T, typename Allocator>
-	inline void list<T, Allocator>::pop_back()
+	inline void list<T, Allocator>::pop_back() EA_NOEXCEPT
 	{
 		#if EASTL_ASSERT_ENABLED
 			if(EASTL_UNLIKELY(static_cast<node_type*>(internalNode().mpNext) == &internalNode()))
@@ -1391,7 +1403,7 @@ namespace eastl
 
 	template <typename T, typename Allocator>
 	inline typename list<T, Allocator>::iterator
-	list<T, Allocator>::erase(const_iterator position)
+	list<T, Allocator>::erase(const_iterator position) EA_NOEXCEPT
 	{
 		++position;
 		DoErase(position.mpNode->mpPrev);
@@ -1401,7 +1413,7 @@ namespace eastl
 
 	template <typename T, typename Allocator>
 	typename list<T, Allocator>::iterator
-	list<T, Allocator>::erase(const_iterator first, const_iterator last)
+	list<T, Allocator>::erase(const_iterator first, const_iterator last) EA_NOEXCEPT
 	{
 		while(first != last)
 			first = erase(first);
@@ -1411,7 +1423,7 @@ namespace eastl
 
 	template <typename T, typename Allocator>
 	inline typename list<T, Allocator>::reverse_iterator
-	list<T, Allocator>::erase(const_reverse_iterator position)
+	list<T, Allocator>::erase(const_reverse_iterator position) EA_NOEXCEPT
 	{
 		return reverse_iterator(erase((++position).base()));
 	}
@@ -1419,7 +1431,7 @@ namespace eastl
 
 	template <typename T, typename Allocator>
 	typename list<T, Allocator>::reverse_iterator
-	list<T, Allocator>::erase(const_reverse_iterator first, const_reverse_iterator last)
+	list<T, Allocator>::erase(const_reverse_iterator first, const_reverse_iterator last) EA_NOEXCEPT
 	{
 		// Version which erases in order from first to last.
 		// difference_type i(first.base() - last.base());
@@ -1484,122 +1496,132 @@ namespace eastl
 
 
 	template <typename T, typename Allocator>
-	inline void list<T, Allocator>::splice(const_iterator position, this_type& x)
+	inline void list<T, Allocator>::splice(const_iterator position, this_type& x) EA_NOEXCEPT
 	{
-		// Splicing operations cannot succeed if the two containers use unequal allocators.
-		// This issue is not addressed in the C++ 1998 standard but is discussed in the 
-		// LWG defect reports, such as #431. There is no simple solution to this problem.
-		// One option is to throw an exception. Another option which probably captures the
-		// user intent most of the time is to copy the range from the source to the dest and 
-		// remove it from the source. 
+		// The C++ Standard makes splicing between unequal allocators undefined: our allocator would free x's nodes.
+		EASTL_ASSERT_MSG(internalAllocator() == x.internalAllocator(), "list::splice -- unequal allocators");
 
-		if(internalAllocator() == x.internalAllocator())
-		{
-			#if EASTL_LIST_SIZE_CACHE
-				if(x.mSize)
-				{
-					(position.mpNode)->splice(x.internalNode().mpNext, &x.internalNode());
-					mSize += x.mSize;
-					x.mSize = 0;
-				}
-			#else
-				if(!x.empty())
-					(position.mpNode)->splice(x.internalNode().mpNext, &x.internalNode());
-			#endif
-		}
-		else
-		{
-			insert(position, x.begin(), x.end());
-			x.clear();
-		}
+		#if EASTL_LIST_SIZE_CACHE
+			if(x.mSize)
+			{
+				(position.mpNode)->splice(x.internalNode().mpNext, &x.internalNode());
+				mSize += x.mSize;
+				x.mSize = 0;
+			}
+		#else
+			if(!x.empty())
+				(position.mpNode)->splice(x.internalNode().mpNext, &x.internalNode());
+		#endif
 	}
 
 	template <typename T, typename Allocator>
-	inline void list<T, Allocator>::splice(const_iterator position, this_type&& x)
+	inline void list<T, Allocator>::splice(const_iterator position, this_type&& x) EA_NOEXCEPT
 	{
 		return splice(position, x); // This will call splice(const_iterator, const this_type&);
 	}
 
 
 	template <typename T, typename Allocator>
-	inline void list<T, Allocator>::splice(const_iterator position, list& x, const_iterator i)
+	inline void list<T, Allocator>::splice(const_iterator position, list& x, const_iterator i) EA_NOEXCEPT
 	{
-		if(internalAllocator() == x.internalAllocator())
-		{
-			iterator i2(i.mpNode);
-			++i2;
-			if((position != i) && (position != i2))
-			{
-				(position.mpNode)->splice(i.mpNode, i2.mpNode);
+		EASTL_ASSERT_MSG(internalAllocator() == x.internalAllocator(), "list::splice -- unequal allocators");
 
-				#if EASTL_LIST_SIZE_CACHE
-					++mSize;
-					--x.mSize;
-				#endif
-			}
-		}
-		else
+		iterator i2(i.mpNode);
+		++i2;
+		if((position != i) && (position != i2))
 		{
-			insert(position, *i);
-			x.erase(i);
+			(position.mpNode)->splice(i.mpNode, i2.mpNode);
+
+			#if EASTL_LIST_SIZE_CACHE
+				++mSize;
+				--x.mSize;
+			#else
+				EA_UNUSED(x);
+			#endif
 		}
 	}
 
 
 	template <typename T, typename Allocator>
-	inline void list<T, Allocator>::splice(const_iterator position, list<T,Allocator>&& x, const_iterator i)
+	inline void list<T, Allocator>::splice(const_iterator position, list<T,Allocator>&& x, const_iterator i) EA_NOEXCEPT
 	{
 		return splice(position, x, i); // This will call splice(const_iterator, const this_type&, const_iterator);
 	}
-		
+
 
 	template <typename T, typename Allocator>
-	inline void list<T, Allocator>::splice(const_iterator position, this_type& x, const_iterator first, const_iterator last)
+	inline void list<T, Allocator>::splice(const_iterator position, this_type& x, const_iterator first, const_iterator last) EA_NOEXCEPT
 	{
-		if(internalAllocator() == x.internalAllocator())
-		{
-			#if EASTL_LIST_SIZE_CACHE
-				const size_type n = (size_type)eastl::distance(first, last);
+		EASTL_ASSERT_MSG(internalAllocator() == x.internalAllocator(), "list::splice -- unequal allocators");
 
-				if(n)
-				{
-					(position.mpNode)->splice(first.mpNode, last.mpNode);
-					mSize += n;
-					x.mSize -= n;
-				}
-			#else
-				if(first != last)
-					(position.mpNode)->splice(first.mpNode, last.mpNode);
-			#endif
-		}
-		else
-		{
-			insert(position, first, last);
-			x.erase(first, last);
-		}
+		#if EASTL_LIST_SIZE_CACHE
+			const size_type n = (size_type)eastl::distance(first, last);
+
+			if(n)
+			{
+				(position.mpNode)->splice(first.mpNode, last.mpNode);
+				mSize += n;
+				x.mSize -= n;
+			}
+		#else
+			EA_UNUSED(x);
+			if(first != last)
+				(position.mpNode)->splice(first.mpNode, last.mpNode);
+		#endif
 	}
 
 
 	template <typename T, typename Allocator>
-	inline void list<T, Allocator>::splice(const_iterator position, list<T,Allocator>&& x, const_iterator first, const_iterator last)
+	inline void list<T, Allocator>::splice(const_iterator position, list<T,Allocator>&& x, const_iterator first, const_iterator last) EA_NOEXCEPT
 	{
 		return splice(position, x, first, last); // This will call splice(const_iterator, const this_type&, const_iterator, const_iterator);
 	}
 
 
-	// does not propagate allocators on swap.
-	// in addition, requires T be copy constructible and copy assignable, which isn't required by the standard.
+	// swap exchanges the contents of two containers in O(1), without copying or moving any element.
+	// With respect to the containers allocators, the C++11 Standard (23.2.1/7) states that the behavior of a call to
+	// a container's swap function is undefined unless the objects being swapped have allocators that compare equal or
+	// allocator_traits<allocator_type>::propagate_on_container_swap::value is true. EASTL doesn't have allocator_traits
+	// but has the effective behavior of propagate_on_container_swap = true for all allocators: the allocators are
+	// exchanged along with the nodes, so every node is still freed by the allocator that allocated it.
 	template <typename T, typename Allocator>
-	inline void list<T, Allocator>::swap(this_type& x)
+	inline void list<T, Allocator>::swap(this_type& x) EA_NOEXCEPT_IF(internal::allocator_propagates<Allocator>::value)
 	{
-		if(internalAllocator() == x.internalAllocator()) // If allocators are equivalent...
+		if(!DoSwapElements(x, integral_constant<bool, internal::allocator_propagates<Allocator>::value>()))
 			DoSwap(x);
-		else // else swap the contents.
+	}
+
+
+	template <typename T, typename Allocator>
+	inline bool list<T, Allocator>::DoSwapElements(this_type&, true_type) EA_NOEXCEPT
+	{
+		return false; // The allocators propagate: swap exchanges them along with the nodes.
+	}
+
+
+	template <typename T, typename Allocator>
+	bool list<T, Allocator>::DoSwapElements(this_type& x, false_type)
+	{
+		if(internalAllocator() == x.internalAllocator())
+			return false;
+
+		// A fixed list's memory is part of it, so the elements are exchanged instead: the ones in both lists by swapping,
+		// the longer list's others by moving them to the other one.
+		iterator i(begin()), j(x.begin());
+		for(; (i != end()) && (j != x.end()); ++i, ++j)
+			eastl::iter_swap(i, j);
+
+		if(i != end())
 		{
-			const this_type temp(*this); // Can't call eastl::swap because that would
-			*this = x;                   // itself call this member swap function.
-			x     = temp;
+			x.insert(x.end(), eastl::make_move_iterator(i), eastl::make_move_iterator(end()));
+			erase(i, end());
 		}
+		else if(j != x.end())
+		{
+			insert(end(), eastl::make_move_iterator(j), eastl::make_move_iterator(x.end()));
+			x.erase(j, x.end());
+		}
+		return true;
 	}
 
 
@@ -1608,6 +1630,8 @@ namespace eastl
 	{
 		if(this != &x)
 		{
+			EASTL_ASSERT_MSG(internalAllocator() == x.internalAllocator(), "list::merge -- unequal allocators");
+
 			iterator       first(begin());
 			iterator       firstX(x.begin());
 			const iterator last(end());
@@ -1645,6 +1669,8 @@ namespace eastl
 	{
 		if(this != &x)
 		{
+			EASTL_ASSERT_MSG(internalAllocator() == x.internalAllocator(), "list::merge -- unequal allocators");
+
 			iterator       first(begin());
 			iterator       firstX(x.begin());
 			const iterator last(end());
@@ -2048,7 +2074,7 @@ namespace eastl
 
 
 	template <typename T, typename Allocator>
-	inline bool list<T, Allocator>::validate() const
+	inline bool list<T, Allocator>::validate() const EA_NOEXCEPT
 	{
 		#if EASTL_LIST_SIZE_CACHE
 			size_type n = 0;
@@ -2066,7 +2092,7 @@ namespace eastl
 
 
 	template <typename T, typename Allocator>
-	inline int list<T, Allocator>::validate_iterator(const_iterator i) const
+	inline int list<T, Allocator>::validate_iterator(const_iterator i) const EA_NOEXCEPT
 	{
 		// To do: Come up with a more efficient mechanism of doing this.
 
@@ -2156,7 +2182,7 @@ namespace eastl
 	}
 #endif
 	template <typename T, typename Allocator>
-	void swap(list<T, Allocator>& a, list<T, Allocator>& b)
+	void swap(list<T, Allocator>& a, list<T, Allocator>& b) EA_NOEXCEPT_IF(EA_NOEXCEPT_EXPR(a.swap(b)))
 	{
 		a.swap(b);
 	}

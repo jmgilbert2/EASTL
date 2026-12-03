@@ -881,6 +881,24 @@ bool VerifySequence(const Container& container, std::initializer_list<T> initLis
 }
 
 
+/// ElementsInObject
+///
+/// Returns whether each element of the container is inside the container object itself, as a fixed container's
+/// elements are (in its fixed buffer) unless it has overflowed.
+///
+template <typename Container>
+bool ElementsInObject(const Container& container)
+{
+	for(typename Container::const_iterator it = container.begin(); it != container.end(); ++it)
+	{
+		const char* const p = reinterpret_cast<const char*>(&*it);
+		if((p < reinterpret_cast<const char*>(&container)) || (p >= reinterpret_cast<const char*>(&container + 1)))
+			return false;
+	}
+	return true;
+}
+
+
 /// VerifySequence
 ///
 /// Allows the user to specify that a container has a given set of values.
