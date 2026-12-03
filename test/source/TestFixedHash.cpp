@@ -223,6 +223,24 @@ namespace
 		bool operator()(int a, int b) const { return (a % mModulus) == (b % mModulus); }
 	};
 
+	// A hash function that multiplies by its factor, and throws on its call number sThrowAt.
+	struct FixedHashThrowingHash
+	{
+		size_t mFactor;
+		size_t operator()(int x) const
+		{
+			#if EASTL_EXCEPTIONS_ENABLED
+				if(sCalls++ == sThrowAt)
+					throw 1;
+			#endif
+			return (size_t)x * mFactor;
+		}
+		static int sCalls;
+		static int sThrowAt;
+	};
+	int FixedHashThrowingHash::sCalls = 0;
+	int FixedHashThrowingHash::sThrowAt = -1;
+
 	// A key whose move constructor changes the moved-from key, and a hash that puts every key in the same bucket.
 	struct FixedHashChangedByMove
 	{
@@ -276,6 +294,29 @@ int TestFixedHash()
 		a.insert(3);
 		b = eastl::move(a);
 		VERIFY(a.empty() && (b.size() == 2) && (b.count(1) == 1) && (b.count(3) == 1) && (b.count(11) == 1) && b.validate());
+
+		#if EASTL_EXCEPTIONS_ENABLED
+			// When the move assignment throws, the source keeps the functions its buckets were built with (they had been
+			// exchanged with ours), so it still finds its keys.
+			typedef eastl::fixed_hash_set<int, 4, 5, true, FixedHashThrowingHash> ThrowingSet;
+			ThrowingSet g(FixedHashThrowingHash{3});
+			ThrowingSet h(FixedHashThrowingHash{1});
+			g.insert(7);
+			FixedHashThrowingHash::sCalls = 0;
+			FixedHashThrowingHash::sThrowAt = 0;
+			bool bThrew = false;
+			try
+			{
+				h = eastl::move(g);
+			}
+			catch(...)
+			{
+				bThrew = true;
+			}
+			FixedHashThrowingHash::sThrowAt = -1;
+			VERIFY(bThrew && (g.size() == 1) && (g.find(7) != g.end()) && (g.hash_function().mFactor == 3) && g.validate());
+			VERIFY(h.empty() && (h.hash_function().mFactor == 1) && h.validate());
+		#endif
 
 		// Moving a multiset keeps equal keys together: each element goes with its equal keys, found with the key in its
 		// new node (the moved-from key, here 1, put the 2s after the first 1).

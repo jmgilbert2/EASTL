@@ -1763,7 +1763,26 @@ namespace eastl
 		{
 			// x's elements go in with x's functions, so keys that x holds as different stay different. x keeps ours.
 			hash_code_base<K, V, EK, Eq, H1, H2, H, bC>::base_swap(x);
-			DoMoveElements(x);
+
+			#if EASTL_EXCEPTIONS_ENABLED
+				try
+				{
+			#endif
+					DoMoveElements(x);
+			#if EASTL_EXCEPTIONS_ENABLED
+				}
+				catch(...)
+				{
+					// x's buckets were built with its functions, so it gets them back, and we our own (emptied). If some
+					// elements were already moved, their moved-from keys in x may no longer match their buckets.
+					const bool bMoved = (mnElementCount != 0);
+					clear();
+					hash_code_base<K, V, EK, Eq, H1, H2, H, bC>::base_swap(x);
+					if(bMoved)
+						x.clear();
+					throw;
+				}
+			#endif
 		}
 	}
 
