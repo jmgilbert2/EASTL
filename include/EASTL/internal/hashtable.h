@@ -2516,7 +2516,8 @@ namespace eastl
 		// erase(value) can more quickly find equal values. The downside is that
 		// this insertion operation taking some extra time. How important is it to
 		// us that equal_range span all equal items? 
-		node_type* const pNodePrev = DoFindNode(mpBucketArray[n], k, c);
+		// k can refer to the key of the value just moved into the node, so the node's key is the one we look for.
+		node_type* const pNodePrev = DoFindNode(mpBucketArray[n], mExtractKey(pNodeNew->mValue), c);
 
 		if(pNodePrev == NULL)
 		{

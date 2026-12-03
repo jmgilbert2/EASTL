@@ -222,6 +222,21 @@ namespace
 		int mModulus;
 		bool operator()(int a, int b) const { return (a % mModulus) == (b % mModulus); }
 	};
+
+	// A key whose move constructor changes the moved-from key, and a hash that puts every key in the same bucket.
+	struct FixedHashChangedByMove
+	{
+		explicit FixedHashChangedByMove(int value = 0) : mValue(value) {}
+		FixedHashChangedByMove(const FixedHashChangedByMove&) = default;
+		FixedHashChangedByMove(FixedHashChangedByMove&& x) : mValue(x.mValue) { x.mValue = 1; }
+		FixedHashChangedByMove& operator=(const FixedHashChangedByMove&) = default;
+		bool operator==(const FixedHashChangedByMove& x) const { return mValue == x.mValue; }
+		int mValue;
+	};
+	struct FixedHashConstantHash
+	{
+		size_t operator()(const FixedHashChangedByMove&) const { return 0; }
+	};
 }
 
 
@@ -261,6 +276,18 @@ int TestFixedHash()
 		a.insert(3);
 		b = eastl::move(a);
 		VERIFY(a.empty() && (b.size() == 2) && (b.count(1) == 1) && (b.count(3) == 1) && (b.count(11) == 1) && b.validate());
+
+		// Moving a multiset keeps equal keys together: each element goes with its equal keys, found with the key in its
+		// new node (the moved-from key, here 1, put the 2s after the first 1).
+		typedef eastl::fixed_hash_multiset<FixedHashChangedByMove, 4, 3, true, FixedHashConstantHash> ChangedByMoveMultiset;
+		const FixedHashChangedByMove one(1), two(2);
+		ChangedByMoveMultiset c;
+		c.insert(one);
+		c.insert(one);
+		c.insert(two);
+		c.insert(two);
+		ChangedByMoveMultiset d(eastl::move(c));
+		VERIFY((eastl::distance(d.equal_range(one).first, d.equal_range(one).second) == 2) && (eastl::distance(d.equal_range(two).first, d.equal_range(two).second) == 2) && d.validate());
 	}
 
 	{ // fixed_hash_map

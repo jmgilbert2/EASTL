@@ -346,6 +346,22 @@ struct TransparentHash {
 	}
 };
 
+// A key whose move constructor changes the moved-from key, and a hash that puts every key in the same bucket.
+struct ChangedByMoveKey
+{
+	explicit ChangedByMoveKey(int value = 0) : mValue(value) {}
+	ChangedByMoveKey(const ChangedByMoveKey&) = default;
+	ChangedByMoveKey(ChangedByMoveKey&& x) : mValue(x.mValue) { x.mValue = 1; }
+	ChangedByMoveKey& operator=(const ChangedByMoveKey&) = default;
+	bool operator==(const ChangedByMoveKey& x) const { return mValue == x.mValue; }
+	int mValue;
+};
+
+struct ChangedByMoveKeyHash
+{
+	size_t operator()(const ChangedByMoveKey&) const { return 0; }
+};
+
 void TestHashTable_MT();
 
 int TestHash()
@@ -354,6 +370,18 @@ int TestHash()
 	TestHashTable_MT();
 
 	int nErrorCount = 0;
+
+	{
+		// An inserted rvalue goes with its equal keys, found with the key in its new node (the moved-from key, here 1, put
+		// the 2 between the 1s).
+		eastl::hash_multiset<ChangedByMoveKey, ChangedByMoveKeyHash> s;
+		ChangedByMoveKey one(1), oneAgain(1), two(2);
+		s.insert(eastl::move(one));
+		s.insert(eastl::move(oneAgain));
+		s.insert(eastl::move(two));
+		const ChangedByMoveKey keyOne(1), keyTwo(2);
+		EATEST_VERIFY((eastl::distance(s.equal_range(keyOne).first, s.equal_range(keyOne).second) == 2) && (eastl::distance(s.equal_range(keyTwo).first, s.equal_range(keyTwo).second) == 1) && s.validate());
+	}
 
 	{  // eastl::swap on hash_map, hash_multimap, hash_set, hash_multiset and the unordered_* aliases exchanges the contents.
 		eastl::hash_map<int, int> a, b;
