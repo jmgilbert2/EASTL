@@ -265,6 +265,21 @@ int TestFixedString()
 		b.shrink_to_fit();
 		EATEST_VERIFY((b == "a s") && (b.data() == pBufferB) && !b.has_overflowed() && b.validate());
 		static_assert(!noexcept(b.shrink_to_fit()), "with overflow, shrink_to_fit may allocate");
+
+		// The fixed buffer holds max_size() characters, and its whole capacity is available again once they're back in it
+		// (set_capacity compared one more than the size with max_size(), and recorded the size as the capacity, so that
+		// the next character went to the heap).
+		fixed_string<char, 8, true> d;
+		const char* const pBufferD = d.data();
+		d = pText;
+		d.resize(7);
+		d.shrink_to_fit();
+		EATEST_VERIFY((d == "a strin") && (d.data() == pBufferD) && !d.has_overflowed() && (d.capacity() == 7) && d.validate());
+		d = pText;
+		d.resize(2);
+		d.shrink_to_fit();
+		d += "abcde";
+		EATEST_VERIFY((d == "a abcde") && (d.data() == pBufferD) && !d.has_overflowed() && d.validate());
 	}
 
 	{
@@ -509,13 +524,13 @@ int TestFixedString()
 
 		fs9.set_capacity(1);
 		EATEST_VERIFY(fs9.size() == 1);
-		EATEST_VERIFY(fs9.capacity() < fs9.max_size()); // We don't test for capacity == 1, because with fixed_strings, the fixed-size capacity is the lowest it ever gets.
+		EATEST_VERIFY(fs9.capacity() == fs9.max_size()); // We don't test for capacity == 1, because with fixed_strings, the fixed-size capacity is the lowest it ever gets.
 		EATEST_VERIFY(fs9.full() == false);
 		EATEST_VERIFY(fs9.has_overflowed() == false);
 
 		fs9.set_capacity(0);
 		EATEST_VERIFY(fs9.size() == 0);
-		EATEST_VERIFY(fs9.capacity() < fs9.max_size()); // We don't test for capacity == 1, because with fixed_strings, the fixed-size capacity is the lowest it ever gets.
+		EATEST_VERIFY(fs9.capacity() == fs9.max_size()); // We don't test for capacity == 1, because with fixed_strings, the fixed-size capacity is the lowest it ever gets.
 		EATEST_VERIFY(fs9.full() == false);
 		EATEST_VERIFY(fs9.has_overflowed() == false);
 
